@@ -36,7 +36,8 @@ export function expandUpcE(code: string): string | undefined {
  */
 export function normalizeBarcode(input: string, format?: string): string | undefined {
   const code = input.replace(/\D/g, '');
-  if (format === 'upc_e') {
+  // ZXing may report UPC-E already expanded (12 or 13 digits) or as the short 6/8-digit form
+  if (format === 'upc_e' && code.length <= 8) {
     const full = expandUpcE(code.length === 6 ? `0${code}` : code);
     return full && hasValidCheckDigit(full) ? full : undefined;
   }

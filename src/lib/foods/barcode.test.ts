@@ -41,6 +41,9 @@ describe('normalizeBarcode', () => {
   it('expands UPC-E reported by the scanner', () => {
     expect(normalizeBarcode('04252614', 'upc_e')).toBe('042100005264');
     expect(normalizeBarcode('04252615', 'upc_e')).toBeUndefined();
+    // what ZXing 3.1.9 actually returned for a generated UPC-E image (checked 2026-12-16)
+    expect(normalizeBarcode('0042100005264', 'upc_e')).toBe('0042100005264');
+    expect(normalizeBarcode('042100005264', 'upc_e')).toBe('042100005264');
   });
 });
 

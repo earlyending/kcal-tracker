@@ -50,11 +50,16 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,json}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,json,wasm}'],
         navigateFallback: `${BASE}index.html`,
       },
     }),
   ],
+  build: {
+    // Main bundle ≈ 540 kB (≈ 160 kB gzip) incl. React, Dexie and Zod; loaded once and cached by the SW.
+    // The scanner (ponyfill + wasm) is already a separate lazy chunk.
+    chunkSizeWarningLimit: 700,
+  },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
