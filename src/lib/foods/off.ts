@@ -74,16 +74,17 @@ export function offProductUrl(barcode: string, appVersion: string): string {
   return `${OFF_PRODUCT_BASE}${encodeURIComponent(barcode)}?${params.toString()}`;
 }
 
-export function offSearchUrl(query: string, appVersion: string, pageSize = 20): string {
-  const params = identify(
-    new URLSearchParams({
-      q: query.trim(),
-      langs: 'ru',
-      page_size: String(pageSize),
-      fields: OFF_SEARCH_FIELDS.join(','),
-    }),
-    appVersion,
-  );
+/** Allowed Search-a-licious query parameters we use. The service rejects unknown ones with 422. */
+export const OFF_SEARCH_PARAMS = ['q', 'langs', 'page_size', 'fields'] as const;
+
+// No app_name/app_version here: Search-a-licious answers 422 "Extra inputs are not permitted".
+export function offSearchUrl(query: string, pageSize = 20): string {
+  const params = new URLSearchParams({
+    q: query.trim(),
+    langs: 'ru',
+    page_size: String(pageSize),
+    fields: OFF_SEARCH_FIELDS.join(','),
+  } satisfies Record<(typeof OFF_SEARCH_PARAMS)[number], string>);
   return `${OFF_SEARCH_BASE}?${params.toString()}`;
 }
 
@@ -184,12 +185,24 @@ const defaultFetch: FetchFn = (url, init) => fetch(url, init);
 async function readJson(response: Response): Promise<unknown> {
   try {
     return await response.json();
-  } catch {
+  } catch (error) {
+    // A timeout while reading the body must surface as a timeout, not as "bad JSON".
+    if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
+      throw error;
+    }
     return undefined;
   }
 }
 
+/** OFF servers sometimes hang; without a limit the request would spin forever. */
+export const OFF_TIMEOUT_MS = 15_000;
+
+export const OFF_TIMEOUT_MESSAGE = 'Сервер Open Food Facts не отвечает, попробуйте позже';
+
 function networkError(error: unknown): { kind: 'error'; message: string } {
+  if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
+    return { kind: 'error', message: OFF_TIMEOUT_MESSAGE };
+  }
   const detail = error instanceof Error ? error.message : String(error);
   return { kind: 'error', message: `Нет связи с сервером: ${detail}` };
 }
@@ -198,11 +211,13 @@ export async function fetchOffProduct(
   barcode: string,
   appVersion: string,
   fetchFn: FetchFn = defaultFetch,
+  timeoutMs = OFF_TIMEOUT_MS,
 ): Promise<OffProductResult> {
   const code = barcode.trim();
   if (!isValidBarcode(code)) return { kind: 'invalid_barcode' };
   try {
-    const response = await fetchFn(offProductUrl(code, appVersion));
+    const signal = AbortSignal.timeout(timeoutMs);
+    const response = await fetchFn(offProductUrl(code, appVersion), { signal });
     return parseOffProductResponse(response.status, await readJson(response), code);
   } catch (error) {
     return networkError(error);
@@ -211,11 +226,12 @@ export async function fetchOffProduct(
 
 export async function searchOff(
   query: string,
-  appVersion: string,
   fetchFn: FetchFn = defaultFetch,
+  timeoutMs = OFF_TIMEOUT_MS,
 ): Promise<OffSearchResult> {
   try {
-    const response = await fetchFn(offSearchUrl(query, appVersion));
+    const signal = AbortSignal.timeout(timeoutMs);
+    const response = await fetchFn(offSearchUrl(query), { signal });
     return parseOffSearchResponse(response.status, await readJson(response));
   } catch (error) {
     return networkError(error);

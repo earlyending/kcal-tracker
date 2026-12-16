@@ -5,6 +5,8 @@ import {
   isValidBarcode,
   offProductUrl,
   offSearchUrl,
+  OFF_SEARCH_PARAMS,
+  OFF_TIMEOUT_MESSAGE,
   parseOffProductResponse,
   parseOffSearchResponse,
   searchOff,
@@ -28,12 +30,19 @@ describe('offProductUrl', () => {
 
 describe('offSearchUrl', () => {
   it('uses Search-a-licious with Russian language and trimmed, encoded query', () => {
-    const url = new URL(offSearchUrl('  гречка ядрица ', VERSION));
+    const url = new URL(offSearchUrl('  гречка ядрица '));
     expect(url.origin + url.pathname).toBe('https://search.openfoodfacts.org/search');
     expect(url.searchParams.get('q')).toBe('гречка ядрица');
     expect(url.searchParams.get('langs')).toBe('ru');
     expect(url.searchParams.get('page_size')).toBe('20');
-    expect(url.searchParams.get('app_name')).toBe('KcalTrackerPersonal');
+  });
+
+  // Regression: Search-a-licious rejects unknown parameters (app_name, app_version) with HTTP 422.
+  it('sends only parameters the search service accepts', () => {
+    const url = new URL(offSearchUrl('гречка'));
+    expect([...url.searchParams.keys()].sort()).toEqual([...OFF_SEARCH_PARAMS].sort());
+    expect(url.searchParams.has('app_name')).toBe(false);
+    expect(url.searchParams.has('app_version')).toBe(false);
   });
 });
 
@@ -192,8 +201,37 @@ describe('fetchOffProduct / searchOff', () => {
       json(200, { status: 'success', product: { code: '12345678', product_name: 'X' } }),
     );
     const r = await fetchOffProduct(' 12345678 ', VERSION, fetchFn);
-    expect(fetchFn).toHaveBeenCalledWith(offProductUrl('12345678', VERSION));
+    expect(fetchFn).toHaveBeenCalledWith(offProductUrl('12345678', VERSION), {
+      signal: expect.any(AbortSignal),
+    });
     expect(r.kind).toBe('found');
+  });
+
+  it('fetches the search URL without app_name and parses the answer', async () => {
+    const fetchFn = vi.fn(() =>
+      json(200, { count: 1, hits: [{ code: '1', product_name: 'Гречка' }] }),
+    );
+    const r = await searchOff('гречка', fetchFn);
+    expect(fetchFn).toHaveBeenCalledWith(offSearchUrl('гречка'), {
+      signal: expect.any(AbortSignal),
+    });
+    expect(r).toMatchObject({ kind: 'ok', total: 1 });
+  });
+
+  // A server that never answers: the request is aborted and the user sees a clear message.
+  it('gives up on a hanging server after the timeout', async () => {
+    const hang = (_url: string, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+      });
+    expect(await fetchOffProduct('12345678', VERSION, hang, 20)).toEqual({
+      kind: 'error',
+      message: OFF_TIMEOUT_MESSAGE,
+    });
+    expect(await searchOff('гречка', hang, 20)).toEqual({
+      kind: 'error',
+      message: OFF_TIMEOUT_MESSAGE,
+    });
   });
 
   it('turns network failures into a readable error', async () => {
@@ -202,7 +240,7 @@ describe('fetchOffProduct / searchOff', () => {
       kind: 'error',
       message: 'Нет связи с сервером: Load failed',
     });
-    expect(await searchOff('гречка', VERSION, fetchFn)).toMatchObject({ kind: 'error' });
+    expect(await searchOff('гречка', fetchFn)).toMatchObject({ kind: 'error' });
   });
 
   it('handles a non-JSON body', async () => {

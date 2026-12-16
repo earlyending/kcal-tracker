@@ -156,7 +156,7 @@ export function DiagnosticsPage() {
 
   async function checkSearch() {
     setBusy('search');
-    setSearchOutcome(await timed(() => searchOff('гречка', __APP_VERSION__)));
+    setSearchOutcome(await timed(() => searchOff('гречка')));
     setBusy(null);
   }
 
