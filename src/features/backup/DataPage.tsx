@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import {
   LAST_BACKUP_KEY,
   backupFileName,
@@ -231,6 +231,11 @@ export function DataPage() {
           Экспорт в CSV
         </SecondaryButton>
       </Card>
+      <p className="mt-6 text-center">
+        <Link to="/profile/diagnostics" className="text-muted text-xs underline">
+          Диагностика (для поиска неполадок)
+        </Link>
+      </p>
     </div>
   );
 }

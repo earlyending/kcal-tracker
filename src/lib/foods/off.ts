@@ -1,5 +1,6 @@
-// Minimal Open Food Facts client (phase 1 diagnostics; extended in phase 4).
-// See docs/DATA_SOURCES.md §1 for endpoints, limits and identification rules.
+// Open Food Facts client. See docs/DATA_SOURCES.md §1 for endpoints, limits and identification rules.
+import { z } from 'zod';
+import type { Nutrients } from '../db/types';
 
 export const OFF_APP_NAME = 'KcalTrackerPersonal';
 export const OFF_PRODUCT_BASE = 'https://world.openfoodfacts.org/api/v3/product/';
@@ -22,6 +23,8 @@ export const OFF_SEARCH_FIELDS = [
   'product_name',
   'product_name_ru',
   'brands',
+  'serving_size',
+  'serving_quantity',
   'nutriments',
 ] as const;
 
@@ -29,18 +32,17 @@ export const OFF_SEARCH_FIELDS = [
 export const KJ_PER_KCAL = 4.184;
 
 /** Values per 100 g; `undefined` means "no data", never 0. */
-export type OffNutrientsPer100g = {
-  kcal?: number;
-  protein?: number;
-  fat?: number;
-  carbs?: number;
-};
+export type OffNutrientsPer100g = Nutrients;
 
 export type OffProduct = {
   code: string;
   name?: string;
   brand?: string;
   per100g: OffNutrientsPer100g;
+  /** Serving from the package, e.g. { label: '1 батончик (40 g)', grams: 40 } */
+  serving?: { label: string; grams: number };
+  /** Net quantity as printed, e.g. "500 g" */
+  quantity?: string;
 };
 
 export type OffProductResult =
@@ -118,29 +120,101 @@ function firstBrand(value: unknown): string | undefined {
   return brand?.replace(/^[a-z]{2}:/, '');
 }
 
-export function extractNutrients(nutriments: unknown): OffNutrientsPer100g {
-  if (!isRecord(nutriments)) return {};
-  let kcal = toNutrientValue(nutriments['energy-kcal_100g']);
-  if (kcal === undefined) {
-    const kj = toNutrientValue(nutriments['energy-kj_100g']);
-    if (kj !== undefined) kcal = kj / KJ_PER_KCAL;
-  }
-  return {
-    kcal,
-    protein: toNutrientValue(nutriments['proteins_100g']),
-    fat: toNutrientValue(nutriments['fat_100g']),
-    carbs: toNutrientValue(nutriments['carbohydrates_100g']),
-  };
+/**
+ * Upper limits per 100 g. A value above them is a data-entry error (e.g. per-package value,
+ * mg typed as g) and is treated as "no data" rather than shown. Pure fat = 900 kcal.
+ */
+export const PLAUSIBLE_MAX_PER_100G = {
+  kcal: 950,
+  protein: 100,
+  fat: 100,
+  carbs: 100,
+  fiber: 100,
+  sugar: 100,
+  satFat: 100,
+  salt: 100,
+  alcohol: 100,
+} as const;
+
+/** Sodium (g) → salt (g), DATA_SOURCES / NUTRITION_MATH: salt = sodium × 2.5 */
+export const SALT_PER_SODIUM = 2.5;
+
+function plausible(key: keyof typeof PLAUSIBLE_MAX_PER_100G, value: number | undefined) {
+  return value !== undefined && value <= PLAUSIBLE_MAX_PER_100G[key] ? value : undefined;
 }
 
-export function toOffProduct(raw: unknown, fallbackCode = ''): OffProduct | undefined {
-  if (!isRecord(raw)) return undefined;
-  return {
-    code: text(raw['code']) ?? fallbackCode,
-    name: text(raw['product_name_ru']) ?? text(raw['product_name']),
-    brand: firstBrand(raw['brands']),
-    per100g: extractNutrients(raw['nutriments']),
+export function extractNutrients(nutriments: unknown): OffNutrientsPer100g {
+  if (!isRecord(nutriments)) return {};
+  const get = (key: string) => toNutrientValue(nutriments[key]);
+  let kcal = get('energy-kcal_100g');
+  if (kcal === undefined) {
+    const kj =
+      get('energy-kj_100g') ??
+      (nutriments['energy_unit'] === 'kJ' ? get('energy_100g') : undefined);
+    if (kj !== undefined) kcal = kj / KJ_PER_KCAL;
+  }
+  let salt = get('salt_100g');
+  if (salt === undefined) {
+    const sodium = get('sodium_100g');
+    if (sodium !== undefined) salt = sodium * SALT_PER_SODIUM;
+  }
+  const out: Nutrients = {};
+  const values = {
+    kcal,
+    protein: get('proteins_100g'),
+    fat: get('fat_100g'),
+    carbs: get('carbohydrates_100g'),
+    fiber: get('fiber_100g'),
+    sugar: get('sugars_100g'),
+    satFat: get('saturated-fat_100g'),
+    salt,
+    alcohol: get('alcohol_100g'),
   };
+  for (const [key, value] of Object.entries(values) as [
+    keyof typeof values,
+    number | undefined,
+  ][]) {
+    const v = plausible(key, value);
+    if (v !== undefined) out[key] = v;
+  }
+  return out;
+}
+
+/** Package serving: OFF gives serving_quantity in g (or ml) and a free-text serving_size. */
+export function extractServing(raw: Record<string, unknown>): OffProduct['serving'] {
+  const grams = toNutrientValue(raw['serving_quantity']);
+  if (grams === undefined || grams <= 0 || grams > 2000) return undefined;
+  const size = text(raw['serving_size']);
+  return { label: size ? `порция: ${size}` : 'порция с упаковки', grams };
+}
+
+// Shape check: anything may be missing or of a wrong type; values are cleaned up afterwards.
+const rawProductSchema = z.looseObject({
+  code: z.unknown().optional(),
+  product_name: z.unknown().optional(),
+  product_name_ru: z.unknown().optional(),
+  brands: z.unknown().optional(),
+  quantity: z.unknown().optional(),
+  serving_size: z.unknown().optional(),
+  serving_quantity: z.unknown().optional(),
+  nutriments: z.record(z.string(), z.unknown()).optional().catch(undefined),
+});
+
+export function toOffProduct(raw: unknown, fallbackCode = ''): OffProduct | undefined {
+  const parsed = rawProductSchema.safeParse(raw);
+  if (!parsed.success || !isRecord(raw)) return undefined;
+  const p = parsed.data;
+  const product: OffProduct = {
+    code: text(p.code) ?? fallbackCode,
+    name: text(p.product_name_ru) ?? text(p.product_name),
+    brand: firstBrand(p.brands),
+    per100g: extractNutrients(p.nutriments),
+  };
+  const serving = extractServing(raw);
+  if (serving) product.serving = serving;
+  const quantity = text(p.quantity);
+  if (quantity) product.quantity = quantity;
+  return product;
 }
 
 function isRateLimited(status: number): boolean {

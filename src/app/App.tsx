@@ -14,6 +14,9 @@ import { Onboarding } from '../features/profile/Onboarding';
 import { useProfileData } from '../features/profile/useProfileData';
 import { DiagnosticsPage } from '../features/diagnostics/DiagnosticsPage';
 import { DataPage } from '../features/backup/DataPage';
+import { CustomFoodPage } from '../features/foods/CustomFoodPage';
+import { ScanPage } from '../features/scanner/ScanPage';
+import { BarcodeLookupPage } from '../features/scanner/BarcodeLookupPage';
 import { db } from '../lib/db/db';
 import { ensureLocalBase } from '../lib/foods/localBase';
 import { ToastProvider } from '../ui/Toast';
@@ -38,7 +41,10 @@ export function App() {
         <Route element={<Layout />}>
           <Route index element={<DiaryPage />} />
           <Route path="add" element={<SearchPage />} />
+          <Route path="food/new" element={<CustomFoodPage />} />
           <Route path="food/:id" element={<FoodPage />} />
+          <Route path="scan" element={<ScanPage />} />
+          <Route path="barcode/:code" element={<BarcodeLookupPage />} />
           <Route path="quick" element={<QuickAddPage />} />
           <Route path="entry/:id" element={<EntryEditPage />} />
           <Route path="stats" element={<StatsPage />} />

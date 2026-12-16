@@ -113,7 +113,16 @@ function FoodCard({ food }: { food: Food }) {
         ‹ Назад
       </button>
       <div className="mb-4 flex items-start gap-3">
-        <h1 className="flex-1 text-xl font-bold">{food.name}</h1>
+        <div className="flex-1">
+          <h1 className="text-xl font-bold">{food.name}</h1>
+          {(food.brand || food.barcode) && (
+            <p className="text-muted text-sm">
+              {[food.brand, food.barcode ? `штрихкод ${food.barcode}` : undefined]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+          )}
+        </div>
         <button
           type="button"
           aria-label={food.favorite ? 'Убрать из избранного' : 'В избранное'}
@@ -250,6 +259,13 @@ function FoodCard({ food }: { food: Food }) {
             Данные: USDA FoodData Central{food.sourceId ? `, fdcId ${food.sourceId}` : ''}.
           </p>
         )}
+        {food.source === 'off' && (
+          <p className="text-muted mt-3 text-xs">
+            Данные о продуктах: Open Food Facts (ODbL). Их вносят пользователи — сверяйте с
+            упаковкой.
+          </p>
+        )}
+        {food.source === 'custom' && <p className="text-muted mt-3 text-xs">Свой продукт.</p>}
       </Card>
 
       <PrimaryButton onClick={() => void add()}>Добавить в дневник</PrimaryButton>

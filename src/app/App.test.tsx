@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { App } from './App';
@@ -21,8 +21,15 @@ vi.mock('virtual:pwa-register/react', () => ({
 }));
 
 // The app fetches the bundled food base; serve the real file from public/.
+// Open Food Facts requests go to `offAnswer`, set per test.
+let offAnswer: (url: string) => Promise<Response>;
 beforeEach(() => {
-  vi.stubGlobal('fetch', () => Promise.resolve(new Response(foodsJson, { status: 200 })));
+  offAnswer = () => Promise.reject(new Error('OFF must not be called in this test'));
+  vi.stubGlobal('fetch', (url: string) =>
+    url.includes('foods.ru.json')
+      ? Promise.resolve(new Response(foodsJson, { status: 200 }))
+      : offAnswer(url),
+  );
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -58,6 +65,8 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  // Unmount first: live queries of a still-mounted screen would fail on a closed database
+  cleanup();
   db.close();
 });
 
@@ -346,5 +355,132 @@ describe('data page', () => {
     await user.click(screen.getByRole('button', { name: 'Заменить данные' }));
     expect(await screen.findByText('Из копии')).toBeInTheDocument();
     expect(await db.weights.toArray()).toEqual([{ date: '2026-12-01', kg: 79 }]);
+  });
+});
+
+describe('barcode and Open Food Facts', () => {
+  beforeEach(async () => {
+    await saveProfileWithWeight(db, example, 80, localDateString());
+  });
+  const json = (body: unknown, status = 200) =>
+    Promise.resolve(new Response(JSON.stringify(body), { status }));
+
+  it('typed barcode → OFF product card → diary; second time from the phone without network', async () => {
+    const user = userEvent.setup();
+    const calls: string[] = [];
+    offAnswer = (url) => {
+      calls.push(url);
+      return json({
+        status: 'success',
+        product: {
+          code: '3017624010701',
+          product_name: 'Nutella',
+          brands: 'Ferrero',
+          serving_quantity: 15,
+          serving_size: '15 g',
+          nutriments: {
+            'energy-kcal_100g': 539,
+            proteins_100g: 6.3,
+            fat_100g: 30.9,
+            carbohydrates_100g: 57.5,
+          },
+        },
+      });
+    };
+    renderAt('/scan?meal=breakfast');
+    await user.type(await screen.findByLabelText('Ввести цифры под штрихкодом'), '3017624010702');
+    await user.click(screen.getByRole('button', { name: 'Найти' }));
+    expect(screen.getByText(/Проверьте цифры/)).toBeInTheDocument();
+    await user.clear(screen.getByLabelText('Ввести цифры под штрихкодом'));
+    await user.type(screen.getByLabelText('Ввести цифры под штрихкодом'), '3017624010701');
+    await user.click(screen.getByRole('button', { name: 'Найти' }));
+
+    expect(await screen.findByRole('heading', { name: 'Nutella' })).toBeInTheDocument();
+    expect(screen.getByText(/Open Food Facts \(ODbL\)/)).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Порции' }));
+    expect(screen.getByLabelText('Порция')).toHaveDisplayValue(/порция: 15 g/);
+    // 1 × 15 g × 539 / 100 = 80.85 → 81
+    expect(screen.getByText('81 ккал')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Добавить в дневник' }));
+    // the first-run food base import may still hold the foods table: wait for the diary itself
+    expect(
+      await screen.findByRole('heading', { name: 'Сегодня' }, { timeout: 5000 }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText('Nutella', {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toContain('/api/v3/product/3017624010701');
+
+    // Offline: the product is already on the phone
+    offAnswer = () => Promise.reject(new TypeError('Load failed'));
+    renderAt('/barcode/3017624010701');
+    expect(await screen.findAllByRole('heading', { name: 'Nutella' })).not.toHaveLength(0);
+  });
+
+  it('not found → own product with the barcode → found by barcode next time', async () => {
+    const user = userEvent.setup();
+    offAnswer = () => json({ status: 'failure', result: { id: 'product_not_found' } }, 404);
+    renderAt('/barcode/4601674085292');
+    expect(await screen.findByText('Товар не найден в Open Food Facts')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Создать свой продукт' }));
+
+    expect(await screen.findByLabelText('Штрихкод (необязательно)')).toHaveValue('4601674085292');
+    await user.click(screen.getByRole('button', { name: 'Сохранить продукт' }));
+    expect(screen.getByText('Укажите название')).toBeInTheDocument();
+    expect(screen.getByText('Укажите калории')).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Название'), 'Кетчуп домашний');
+    await user.type(screen.getByLabelText('Калории'), '93');
+    await user.type(screen.getByLabelText('Углеводы'), '22,5');
+    await user.click(screen.getByRole('button', { name: 'Сохранить продукт' }));
+
+    expect(await screen.findByRole('heading', { name: 'Кетчуп домашний' })).toBeInTheDocument();
+    expect(screen.getByText('Свой продукт.')).toBeInTheDocument();
+    const [food] = await db.foods.where('barcode').equals('4601674085292').toArray();
+    expect(food).toMatchObject({ source: 'custom', per100g: { kcal: 93, carbs: 22.5 } });
+    expect(food?.per100g.protein).toBeUndefined(); // empty field = no data
+
+    offAnswer = () => Promise.reject(new Error('must not be called'));
+    renderAt('/barcode/4601674085292');
+    expect(await screen.findAllByRole('heading', { name: 'Кетчуп домашний' })).not.toHaveLength(0);
+  });
+
+  it('search button asks OFF only on tap and opens a result', async () => {
+    const user = userEvent.setup();
+    const calls: string[] = [];
+    offAnswer = (url) => {
+      calls.push(url);
+      return json({
+        count: 42,
+        hits: [
+          {
+            code: '4607001771111',
+            product_name: 'Йогурт клубничный',
+            brands: ['xx:Простоквашино'],
+            nutriments: { 'energy-kcal_100g': 90, proteins_100g: 3 },
+          },
+          { code: '4607001772222', product_name: 'Йогурт без данных', nutriments: {} },
+        ],
+      });
+    };
+    renderAt('/add');
+    await screen.findByText(/В базе \d+ продуктов/, {}, { timeout: 5000 });
+    await user.type(screen.getByLabelText('Поиск продукта'), 'йогурт клубничный');
+    expect(calls).toHaveLength(0); // no search-as-you-type
+    await user.click(
+      await screen.findByRole('button', { name: /Искать «йогурт клубничный» в Open Food Facts/ }),
+    );
+    expect(await screen.findByText('Open Food Facts: показано 2 из 42')).toBeInTheDocument();
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toContain('search.openfoodfacts.org');
+    expect(screen.getByText('нет калорий')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Йогурт клубничный/ }));
+    expect(await screen.findByRole('heading', { name: 'Йогурт клубничный' })).toBeInTheDocument();
+    expect(screen.getByText(/Простоквашино · штрихкод 4607001771111/)).toBeInTheDocument();
+  });
+
+  it('OFF error is shown with «Повторить»', async () => {
+    offAnswer = () => Promise.reject(new TypeError('Load failed'));
+    renderAt('/barcode/4601674085292');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Нет связи с сервером');
+    expect(screen.getByRole('button', { name: 'Повторить' })).toBeInTheDocument();
   });
 });
