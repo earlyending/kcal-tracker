@@ -37,3 +37,20 @@ describe('dates', () => {
     expect(parseLocalDate('2026-1-1')).toBeUndefined();
   });
 });
+
+describe('addDays / formatDayTitle', () => {
+  it('crosses months, years and leap days', async () => {
+    const { addDays } = await import('./date');
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+    expect(addDays('2024-03-01', -1)).toBe('2024-02-29');
+    expect(addDays('2026-03-29', 1)).toBe('2026-03-30'); // DST change in many zones
+  });
+  it('human titles', async () => {
+    const { formatDayTitle } = await import('./date');
+    expect(formatDayTitle('2026-12-16', '2026-12-16')).toBe('Сегодня');
+    expect(formatDayTitle('2026-12-15', '2026-12-16')).toBe('Вчера');
+    expect(formatDayTitle('2026-12-17', '2026-12-16')).toBe('Завтра');
+    expect(formatDayTitle('2026-12-01', '2026-12-16')).toBe('вторник, 1 декабря');
+    expect(formatDayTitle('2025-12-01', '2026-12-16')).toBe('понедельник, 1 декабря 2025');
+  });
+});

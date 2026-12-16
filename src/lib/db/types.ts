@@ -52,6 +52,10 @@ export type LogEntry = {
   foodId?: string;
   snapshot: { name: string; brand?: string; per100g: Nutrients };
   grams: number;
+  /** How the amount was entered, for display: "2 × 1 шт (крупное)", "250 мл". Not indexed. */
+  amountLabel?: string;
+  /** «Только калории»: snapshot.per100g holds the totals and grams = 100. Not indexed. */
+  quick?: boolean;
   createdAt: number;
 };
 

@@ -1,0 +1,1741 @@
+[
+  {
+    "usda": "Buckwheat groats, roasted, dry",
+    "name": "Гречка (крупа, сухая)",
+    "aliases": ["гречневая крупа", "ядрица", "гречка сухая"],
+    "portions": [["cup", "1 чашка (US)"]]
+  },
+  {
+    "usda": "Buckwheat groats, roasted, cooked",
+    "name": "Гречка варёная",
+    "aliases": ["гречневая каша", "каша гречневая"],
+    "portions": [["cup", "1 чашка (US)"]]
+  },
+  {
+    "usda": "Rice, white, long-grain, regular, raw, enriched",
+    "name": "Рис белый длиннозёрный (сухой)",
+    "aliases": ["рис", "рис сухой"],
+    "portions": [["cup", "1 чашка (US)"]]
+  },
+  {
+    "usda": "Rice, white, long-grain, regular, enriched, cooked",
+    "name": "Рис белый варёный",
+    "aliases": ["рис отварной", "рис"],
+    "portions": [["cup", "1 чашка (US)"]]
+  },
+  {
+    "usda": "Rice, white, medium-grain, raw, enriched",
+    "name": "Рис белый среднезёрный (сухой)",
+    "aliases": ["рис круглый", "рис для плова"]
+  },
+  {
+    "usda": "Rice, white, short-grain, raw, unenriched",
+    "name": "Рис круглозёрный (сухой)",
+    "aliases": ["рис для каши", "рис для суши"]
+  },
+  {
+    "usda": "Rice, brown, long-grain, raw (Includes foods for USDA's Food Distribution Program)",
+    "name": "Рис бурый (сухой)",
+    "aliases": ["рис коричневый", "рис нешлифованный"]
+  },
+  {
+    "usda": "Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program)",
+    "name": "Рис бурый варёный",
+    "aliases": ["рис коричневый варёный"]
+  },
+  { "usda": "Wild rice, raw", "name": "Рис дикий (сухой)", "aliases": ["дикий рис"] },
+  {
+    "usda": "Cereals, oats, regular and quick, not fortified, dry",
+    "name": "Овсяные хлопья (сухие)",
+    "aliases": ["овсянка", "геркулес", "овсяная каша сухая"],
+    "portions": [["cup", "1 чашка (US)"]]
+  },
+  {
+    "usda": "Cereals, oats, regular and quick, unenriched, cooked with water (includes boiling and microwaving), without salt",
+    "name": "Овсянка на воде (готовая)",
+    "aliases": ["овсяная каша", "геркулес на воде"],
+    "portions": [["cup", "1 чашка (US)"]]
+  },
+  {
+    "usda": "Barley, pearled, raw",
+    "name": "Перловка (сухая)",
+    "aliases": ["перловая крупа", "ячмень перловый"]
+  },
+  { "usda": "Barley, pearled, cooked", "name": "Перловка варёная", "aliases": ["перловая каша"] },
+  { "usda": "Millet, raw", "name": "Пшено (сухое)", "aliases": ["пшённая крупа"] },
+  { "usda": "Millet, cooked", "name": "Пшено варёное", "aliases": ["пшённая каша"] },
+  { "usda": "Semolina, enriched", "name": "Манная крупа (сухая)", "aliases": ["манка"] },
+  { "usda": "Bulgur, dry", "name": "Булгур (сухой)", "aliases": ["булгур"] },
+  { "usda": "Bulgur, cooked", "name": "Булгур варёный", "aliases": [] },
+  { "usda": "Couscous, dry", "name": "Кускус (сухой)", "aliases": [] },
+  { "usda": "Couscous, cooked", "name": "Кускус готовый", "aliases": [] },
+  { "usda": "Quinoa, uncooked", "name": "Киноа (сухая)", "aliases": ["кино"] },
+  { "usda": "Quinoa, cooked", "name": "Киноа варёная", "aliases": [] },
+  {
+    "usda": "Cornmeal, whole-grain, yellow",
+    "name": "Кукурузная крупа / мука",
+    "aliases": ["кукурузная мука", "полента сухая"]
+  },
+  {
+    "usda": "Pasta, dry, enriched",
+    "name": "Макароны (сухие)",
+    "aliases": ["паста", "спагетти сухие", "макаронные изделия"]
+  },
+  {
+    "usda": "Pasta, cooked, enriched, without added salt",
+    "name": "Макароны варёные",
+    "aliases": ["паста варёная", "спагетти варёные"],
+    "portions": [["cup", "1 чашка (US)"]]
+  },
+  {
+    "usda": "Pasta, whole-wheat, dry (Includes foods for USDA's Food Distribution Program)",
+    "name": "Макароны цельнозерновые (сухие)",
+    "aliases": ["паста цельнозерновая"]
+  },
+  {
+    "usda": "Pasta, whole-wheat, cooked (Includes foods for USDA's Food Distribution Program)",
+    "name": "Макароны цельнозерновые варёные",
+    "aliases": []
+  },
+  { "usda": "Noodles, egg, dry, enriched", "name": "Лапша яичная (сухая)", "aliases": ["лапша"] },
+  { "usda": "Noodles, egg, enriched, cooked", "name": "Лапша яичная варёная", "aliases": [] },
+  { "usda": "Rice noodles, dry", "name": "Лапша рисовая (сухая)", "aliases": ["рисовая лапша"] },
+  { "usda": "Rice noodles, cooked", "name": "Лапша рисовая варёная", "aliases": [] },
+  {
+    "usda": "Wheat flour, white, all-purpose, enriched, bleached",
+    "name": "Мука пшеничная",
+    "aliases": ["мука"],
+    "portions": [["cup", "1 чашка (US)"]]
+  },
+  {
+    "usda": "Wheat flour, whole-grain (Includes foods for USDA's Food Distribution Program)",
+    "name": "Мука пшеничная цельнозерновая",
+    "aliases": ["цельнозерновая мука"]
+  },
+  { "usda": "Rye flour, dark", "name": "Мука ржаная", "aliases": [] },
+  {
+    "usda": "Bread, white, commercially prepared (includes soft bread crumbs)",
+    "name": "Хлеб белый",
+    "aliases": ["батон", "белый хлеб"],
+    "portions": [["slice", "1 ломтик"]]
+  },
+  {
+    "usda": "Bread, whole-wheat, commercially prepared",
+    "name": "Хлеб цельнозерновой",
+    "aliases": ["хлеб цельнозерновой"],
+    "portions": [["slice", "1 ломтик"]]
+  },
+  {
+    "usda": "Bread, rye",
+    "name": "Хлеб ржаной",
+    "aliases": ["чёрный хлеб", "ржаной хлеб", "бородинский"],
+    "portions": [["slice", "1 ломтик"]]
+  },
+  {
+    "usda": "Bread, pumpernickel",
+    "name": "Хлеб ржаной тёмный (пумперникель)",
+    "aliases": ["чёрный хлеб"]
+  },
+  {
+    "usda": "Bread, multi-grain (includes whole-grain)",
+    "name": "Хлеб многозерновой",
+    "aliases": ["зерновой хлеб"],
+    "portions": [["slice", "1 ломтик"]]
+  },
+  { "usda": "Bread, pita, white, enriched", "name": "Пита / лаваш", "aliases": ["лаваш", "пита"] },
+  {
+    "usda": "Tortillas, ready-to-bake or -fry, flour, refrigerated",
+    "name": "Тортилья пшеничная",
+    "aliases": ["лаваш тонкий", "тортилья"]
+  },
+  {
+    "usda": "Crackers, crispbread, rye",
+    "name": "Хлебцы ржаные",
+    "aliases": ["хлебцы", "сухари ржаные"]
+  },
+  {
+    "usda": "Snacks, rice cakes, brown rice, plain, unsalted",
+    "name": "Хлебцы рисовые",
+    "aliases": ["рисовые хлебцы"]
+  },
+  {
+    "usda": "Bread, crumbs, dry, grated, plain",
+    "name": "Сухари панировочные",
+    "aliases": ["панировка"]
+  },
+  { "usda": "Croissants, butter", "name": "Круассан", "aliases": [] },
+  {
+    "usda": "Cookies, oatmeal, commercially prepared, regular",
+    "name": "Печенье овсяное",
+    "aliases": ["овсяное печенье"]
+  },
+  { "usda": "Crackers, standard snack-type, regular", "name": "Крекеры", "aliases": [] },
+  {
+    "usda": "Cereals ready-to-eat, granola, homemade",
+    "name": "Гранола",
+    "aliases": ["мюсли запечённые"]
+  },
+  {
+    "usda": "Cereals ready-to-eat, RALSTON Corn Flakes",
+    "name": "Кукурузные хлопья",
+    "aliases": ["хлопья кукурузные", "корнфлекс"]
+  },
+  {
+    "usda": "Milk, whole, 3.25% milkfat, with added vitamin D",
+    "name": "Молоко 3,2%",
+    "aliases": ["молоко", "молоко цельное"],
+    "portions": [["cup", "1 стакан (240 мл)"]],
+    "liquid": true
+  },
+  {
+    "usda": "Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D",
+    "name": "Молоко 2%",
+    "aliases": ["молоко", "молоко 2,5%"],
+    "portions": [["cup", "1 стакан (240 мл)"]],
+    "liquid": true
+  },
+  {
+    "usda": "Milk, lowfat, fluid, 1% milkfat, with added vitamin A and vitamin D",
+    "name": "Молоко 1%",
+    "aliases": ["молоко"],
+    "portions": [["cup", "1 стакан (240 мл)"]],
+    "liquid": true
+  },
+  {
+    "usda": "Milk, nonfat, fluid, with added vitamin A and vitamin D (fat free or skim)",
+    "name": "Молоко обезжиренное",
+    "aliases": ["молоко 0%"],
+    "portions": [["cup", "1 стакан (240 мл)"]],
+    "liquid": true
+  },
+  {
+    "usda": "Milk, buttermilk, fluid, cultured, lowfat",
+    "name": "Кефир / пахта 1%",
+    "aliases": ["кефир", "пахта", "айран"],
+    "portions": [["cup", "1 стакан (240 мл)"]],
+    "liquid": true
+  },
+  {
+    "usda": "Kefir, lowfat, plain, LIFEWAY",
+    "name": "Кефир 1%",
+    "aliases": ["кефир"],
+    "liquid": true
+  },
+  {
+    "usda": "Yogurt, plain, whole milk",
+    "name": "Йогурт натуральный 3,2%",
+    "aliases": ["йогурт", "простокваша"],
+    "portions": [["cup", "1 стакан (US)"]]
+  },
+  { "usda": "Yogurt, plain, low fat", "name": "Йогурт натуральный 1,5%", "aliases": ["йогурт"] },
+  {
+    "usda": "Yogurt, plain, skim milk",
+    "name": "Йогурт натуральный обезжиренный",
+    "aliases": ["йогурт 0%"]
+  },
+  {
+    "usda": "Yogurt, Greek, plain, nonfat (Includes foods for USDA's Food Distribution Program)",
+    "name": "Греческий йогурт 0%",
+    "aliases": ["йогурт греческий"]
+  },
+  {
+    "usda": "Yogurt, Greek, plain, whole milk",
+    "name": "Греческий йогурт жирный",
+    "aliases": ["йогурт греческий"]
+  },
+  {
+    "usda": "Yogurt, fruit, low fat, 10 grams protein per 8 ounce",
+    "name": "Йогурт фруктовый 1,5%",
+    "aliases": ["йогурт с фруктами"]
+  },
+  {
+    "usda": "Cheese, cottage, creamed, large or small curd",
+    "name": "Творог зернёный (cottage cheese) 4%",
+    "aliases": ["творог", "зернёный творог", "творог 5%"],
+    "portions": [["cup", "1 чашка (US)"]]
+  },
+  {
+    "usda": "Cheese, cottage, lowfat, 2% milkfat",
+    "name": "Творог зернёный 2%",
+    "aliases": ["творог"]
+  },
+  {
+    "usda": "Cheese, cottage, lowfat, 1% milkfat",
+    "name": "Творог зернёный 1%",
+    "aliases": ["творог"]
+  },
+  {
+    "usda": "Cheese, cottage, nonfat, uncreamed, dry, large or small curd",
+    "name": "Творог обезжиренный",
+    "aliases": ["творог 0%"]
+  },
+  { "usda": "Cheese, ricotta, whole milk", "name": "Рикотта", "aliases": [] },
+  {
+    "usda": "Cheese, ricotta, part skim milk",
+    "name": "Рикотта частично обезжиренная",
+    "aliases": ["рикотта"]
+  },
+  {
+    "usda": "Cream, sour, cultured",
+    "name": "Сметана 20%",
+    "aliases": ["сметана"],
+    "portions": [["tbsp", "1 ст. л."]]
+  },
+  {
+    "usda": "Cream, sour, reduced fat, cultured",
+    "name": "Сметана 10–15%",
+    "aliases": ["сметана"]
+  },
+  {
+    "usda": "Cream, fluid, half and half",
+    "name": "Сливки 10–12%",
+    "aliases": ["сливки"],
+    "liquid": true
+  },
+  {
+    "usda": "Cream, fluid, light (coffee cream or table cream)",
+    "name": "Сливки 20%",
+    "aliases": ["сливки"],
+    "liquid": true
+  },
+  {
+    "usda": "Cream, fluid, heavy whipping",
+    "name": "Сливки 33–36%",
+    "aliases": ["сливки жирные", "сливки для взбивания"],
+    "liquid": true
+  },
+  {
+    "usda": "Butter, salted",
+    "name": "Масло сливочное солёное",
+    "aliases": ["сливочное масло"],
+    "portions": [
+      ["tbsp", "1 ст. л."],
+      ["pat", "1 кусочек"]
+    ]
+  },
+  {
+    "usda": "Butter, without salt",
+    "name": "Масло сливочное",
+    "aliases": ["сливочное масло", "масло 82%"],
+    "portions": [
+      ["tbsp", "1 ст. л."],
+      ["pat", "1 кусочек"]
+    ]
+  },
+  {
+    "usda": "Butter oil, anhydrous",
+    "name": "Масло топлёное (гхи)",
+    "aliases": ["гхи", "топлёное масло"]
+  },
+  {
+    "usda": "Milk, canned, condensed, sweetened",
+    "name": "Сгущённое молоко",
+    "aliases": ["сгущёнка"]
+  },
+  {
+    "usda": "Milk, canned, evaporated, with added vitamin D and without added vitamin A",
+    "name": "Молоко сгущённое без сахара",
+    "aliases": ["сгущёнка без сахара"]
+  },
+  {
+    "usda": "Milk, dry, nonfat, regular, without added vitamin A and vitamin D",
+    "name": "Сухое обезжиренное молоко",
+    "aliases": ["сухое молоко"]
+  },
+  {
+    "usda": "Ice creams, vanilla",
+    "name": "Мороженое ванильное",
+    "aliases": ["пломбир", "мороженое"]
+  },
+  { "usda": "Ice creams, chocolate", "name": "Мороженое шоколадное", "aliases": ["мороженое"] },
+  {
+    "usda": "Cheese, cheddar (Includes foods for USDA's Food Distribution Program)",
+    "name": "Сыр чеддер",
+    "aliases": ["сыр твёрдый", "сыр"],
+    "portions": [["slice", "1 ломтик"]]
+  },
+  { "usda": "Cheese, gouda", "name": "Сыр гауда", "aliases": ["сыр", "сыр твёрдый"] },
+  { "usda": "Cheese, edam", "name": "Сыр эдам", "aliases": ["сыр"] },
+  {
+    "usda": "Cheese, swiss",
+    "name": "Сыр швейцарский",
+    "aliases": ["сыр", "маасдам", "эмменталь"]
+  },
+  { "usda": "Cheese, parmesan, hard", "name": "Пармезан", "aliases": ["сыр пармезан"] },
+  { "usda": "Cheese, parmesan, grated", "name": "Пармезан тёртый", "aliases": ["сыр тёртый"] },
+  { "usda": "Cheese, mozzarella, whole milk", "name": "Моцарелла", "aliases": ["сыр моцарелла"] },
+  {
+    "usda": "Cheese, mozzarella, part skim milk",
+    "name": "Моцарелла частично обезжиренная",
+    "aliases": ["моцарелла"]
+  },
+  { "usda": "Cheese, feta", "name": "Сыр фета / брынза", "aliases": ["брынза", "фета"] },
+  {
+    "usda": "Cheese, cream",
+    "name": "Сливочный сыр",
+    "aliases": ["крем-чиз", "филадельфия", "творожный сыр"]
+  },
+  { "usda": "Cheese, brie", "name": "Сыр бри", "aliases": ["бри"] },
+  { "usda": "Cheese, camembert", "name": "Сыр камамбер", "aliases": ["камамбер"] },
+  {
+    "usda": "Cheese, blue",
+    "name": "Сыр с голубой плесенью",
+    "aliases": ["дор блю", "горгонзола"]
+  },
+  { "usda": "Cheese, provolone", "name": "Сыр проволоне", "aliases": [] },
+  { "usda": "Cheese, muenster", "name": "Сыр мюнстер", "aliases": [] },
+  {
+    "usda": "Cheese, pasteurized process, American, fortified with vitamin D",
+    "name": "Сыр плавленый",
+    "aliases": ["плавленый сыр", "сыр для бургеров"]
+  },
+  { "usda": "Cheese, goat, soft type", "name": "Козий сыр мягкий", "aliases": ["козий сыр"] },
+  {
+    "usda": "Egg, whole, raw, fresh",
+    "name": "Яйцо куриное",
+    "aliases": ["яйца", "яйцо"],
+    "portions": [
+      ["large", "1 шт (крупное, С0)"],
+      ["medium", "1 шт (среднее, С1)"],
+      ["small", "1 шт (мелкое, С2)"]
+    ]
+  },
+  {
+    "usda": "Egg, whole, cooked, hard-boiled",
+    "name": "Яйцо варёное вкрутую",
+    "aliases": ["яйца варёные", "яйцо отварное"],
+    "portions": [["large", "1 шт (крупное)"]]
+  },
+  {
+    "usda": "Egg, whole, cooked, fried",
+    "name": "Яичница (жареное яйцо)",
+    "aliases": ["глазунья", "яйцо жареное"],
+    "portions": [["large", "1 яйцо (крупное)"]]
+  },
+  {
+    "usda": "Egg, whole, cooked, scrambled",
+    "name": "Омлет / болтунья",
+    "aliases": ["омлет", "скрэмбл"],
+    "portions": [["large", "из 1 крупного яйца"]]
+  },
+  { "usda": "Egg, whole, cooked, poached", "name": "Яйцо пашот", "aliases": [] },
+  {
+    "usda": "Egg, white, raw, fresh",
+    "name": "Белок яичный",
+    "aliases": ["яичный белок", "белки"],
+    "portions": [["large", "белок 1 крупного яйца"]]
+  },
+  {
+    "usda": "Egg, yolk, raw, fresh",
+    "name": "Желток яичный",
+    "aliases": ["желток"],
+    "portions": [["large", "желток 1 крупного яйца"]]
+  },
+  {
+    "usda": "Egg, quail, whole, fresh, raw",
+    "name": "Яйцо перепелиное",
+    "aliases": ["перепелиные яйца"],
+    "portions": [["egg", "1 шт"]]
+  },
+  {
+    "usda": "Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw",
+    "name": "Куриная грудка сырая (филе)",
+    "aliases": ["курица", "филе курицы", "грудка"]
+  },
+  {
+    "usda": "Chicken, broilers or fryers, breast, meat only, cooked, roasted",
+    "name": "Куриная грудка запечённая",
+    "aliases": ["курица", "филе курицы запечённое", "грудка"]
+  },
+  {
+    "usda": "Chicken, broilers or fryers, breast, meat only, cooked, stewed",
+    "name": "Куриная грудка варёная / тушёная",
+    "aliases": ["курица варёная", "грудка отварная"]
+  },
+  {
+    "usda": "Chicken, broilers or fryers, breast, meat only, cooked, fried",
+    "name": "Куриная грудка жареная",
+    "aliases": ["курица жареная"]
+  },
+  {
+    "usda": "Chicken, broilers or fryers, dark meat, thigh, meat only, raw",
+    "name": "Куриное бедро без кожи сырое",
+    "aliases": ["бедро", "курица", "окорочок"]
+  },
+  {
+    "usda": "Chicken, broilers or fryers, thigh, meat only, cooked, roasted",
+    "name": "Куриное бедро без кожи запечённое",
+    "aliases": ["бедро", "курица"]
+  },
+  {
+    "usda": "Chicken, broilers or fryers, thigh, meat and skin, raw",
+    "name": "Куриное бедро с кожей сырое",
+    "aliases": ["бедро", "окорочок"]
+  },
+  {
+    "usda": "Chicken, broilers or fryers, thigh, meat and skin, cooked, roasted",
+    "name": "Куриное бедро с кожей запечённое",
+    "aliases": ["бедро", "окорочок запечённый"]
+  },
+  {
+    "usda": "Chicken, broilers or fryers, dark meat, drumstick, meat only, raw",
+    "name": "Куриная голень без кожи сырая",
+    "aliases": ["голень", "ножка", "курица"]
+  },
+  {
+    "usda": "Chicken, broilers or fryers, drumstick, meat and skin, cooked, roasted",
+    "name": "Куриная голень с кожей запечённая",
+    "aliases": ["голень", "ножка"]
+  },
+  {
+    "usda": "Chicken, broilers or fryers, wing, meat and skin, raw",
+    "name": "Куриные крылья сырые",
+    "aliases": ["крылышки", "крылья"]
+  },
+  {
+    "usda": "Chicken, broilers or fryers, wing, meat and skin, cooked, roasted",
+    "name": "Куриные крылья запечённые",
+    "aliases": ["крылышки", "крылья"]
+  },
+  {
+    "usda": "Chicken, broilers or fryers, meat and skin, raw",
+    "name": "Курица целая с кожей сырая",
+    "aliases": ["курица", "тушка"]
+  },
+  {
+    "usda": "Chicken, broilers or fryers, meat and skin, cooked, roasted",
+    "name": "Курица целая запечённая",
+    "aliases": ["курица гриль", "курица"]
+  },
+  { "usda": "Chicken, ground, raw", "name": "Фарш куриный", "aliases": ["куриный фарш"] },
+  {
+    "usda": "Chicken, liver, all classes, raw",
+    "name": "Печень куриная сырая",
+    "aliases": ["куриная печень", "печёнка"]
+  },
+  {
+    "usda": "Chicken, liver, all classes, cooked, simmered",
+    "name": "Печень куриная тушёная",
+    "aliases": ["куриная печень", "печёнка"]
+  },
+  {
+    "usda": "Chicken, gizzard, all classes, raw",
+    "name": "Желудки куриные сырые",
+    "aliases": ["пупки", "куриные желудки"]
+  },
+  {
+    "usda": "Chicken, heart, all classes, raw",
+    "name": "Сердечки куриные сырые",
+    "aliases": ["куриные сердца"]
+  },
+  {
+    "usda": "Turkey, whole, breast, meat only, raw",
+    "name": "Индейка, грудка сырая",
+    "aliases": ["индейка", "филе индейки"]
+  },
+  {
+    "usda": "Turkey, whole, breast, meat only, cooked, roasted",
+    "name": "Индейка, грудка запечённая",
+    "aliases": ["индейка"]
+  },
+  {
+    "usda": "Turkey, thigh, from whole bird, meat only, raw",
+    "name": "Индейка, бедро сырое",
+    "aliases": ["индейка", "бедро индейки"]
+  },
+  { "usda": "Turkey, Ground, raw", "name": "Фарш из индейки", "aliases": ["фарш индейки"] },
+  {
+    "usda": "Duck, domesticated, meat only, raw",
+    "name": "Утка без кожи сырая",
+    "aliases": ["утка", "утиное мясо"]
+  },
+  {
+    "usda": "Duck, domesticated, meat and skin, cooked, roasted",
+    "name": "Утка с кожей запечённая",
+    "aliases": ["утка"]
+  },
+  {
+    "usda": "Beef, ground, 85% lean meat / 15% fat, raw (Includes foods for USDA's Food Distribution Program)",
+    "name": "Фарш говяжий 15% жира",
+    "aliases": ["говяжий фарш", "фарш"]
+  },
+  {
+    "usda": "Beef, ground, 85% lean meat / 15% fat, patty, cooked, pan-broiled",
+    "name": "Котлета из говяжьего фарша 15% жарен.",
+    "aliases": ["котлета говяжья", "бургер"]
+  },
+  {
+    "usda": "Beef, ground, 90% lean meat / 10% fat, raw",
+    "name": "Фарш говяжий 10% жира",
+    "aliases": ["говяжий фарш", "фарш"]
+  },
+  {
+    "usda": "Beef, ground, 80% lean meat / 20% fat, raw",
+    "name": "Фарш говяжий 20% жира",
+    "aliases": ["говяжий фарш", "фарш"]
+  },
+  {
+    "usda": "Beef, ground, 95% lean meat / 5% fat, raw",
+    "name": "Фарш говяжий 5% жира",
+    "aliases": ["говяжий фарш постный"]
+  },
+  {
+    "usda": "Beef, tenderloin, steak, separable lean only, trimmed to 1/8\" fat, all grades, raw",
+    "name": "Говядина, вырезка сырая",
+    "aliases": ["говядина", "вырезка", "филе миньон"]
+  },
+  {
+    "usda": "Beef, round, top round steak, boneless, separable lean only, trimmed to 0\" fat, all grades, raw",
+    "name": "Говядина постная (огузок) сырая",
+    "aliases": ["говядина", "говядина постная"]
+  },
+  {
+    "usda": "Beef, chuck, blade roast, separable lean and fat, trimmed to 0\" fat, all grades, cooked, braised",
+    "name": "Говядина тушёная (лопатка)",
+    "aliases": ["говядина тушёная", "гуляш"]
+  },
+  {
+    "usda": "Beef, rib eye, small end (ribs 10-12), separable lean and fat, trimmed to 0\" fat, select, cooked, broiled",
+    "name": "Стейк рибай жареный",
+    "aliases": ["стейк", "рибай"]
+  },
+  {
+    "usda": "Beef, brisket, whole, separable lean and fat, trimmed to 1/8\" fat, all grades, raw",
+    "name": "Говядина, грудинка сырая",
+    "aliases": ["говяжья грудинка"]
+  },
+  {
+    "usda": "Beef, variety meats and by-products, liver, raw",
+    "name": "Печень говяжья сырая",
+    "aliases": ["говяжья печень", "печёнка"]
+  },
+  {
+    "usda": "Beef, variety meats and by-products, liver, cooked, pan-fried",
+    "name": "Печень говяжья жареная",
+    "aliases": ["говяжья печень жареная"]
+  },
+  {
+    "usda": "Beef, variety meats and by-products, tongue, raw",
+    "name": "Язык говяжий сырой",
+    "aliases": ["говяжий язык"]
+  },
+  {
+    "usda": "Beef, variety meats and by-products, heart, raw",
+    "name": "Сердце говяжье сырое",
+    "aliases": []
+  },
+  {
+    "usda": "Veal, leg (top round), separable lean only, raw",
+    "name": "Телятина постная сырая",
+    "aliases": ["телятина"]
+  },
+  {
+    "usda": "Pork, fresh, loin, tenderloin, separable lean only, raw",
+    "name": "Свинина, вырезка сырая",
+    "aliases": ["свинина", "свиная вырезка"]
+  },
+  {
+    "usda": "Pork, fresh, loin, tenderloin, separable lean only, cooked, roasted",
+    "name": "Свинина, вырезка запечённая",
+    "aliases": ["свинина"]
+  },
+  {
+    "usda": "Pork, fresh, loin, center loin (chops), bone-in, separable lean and fat, raw",
+    "name": "Свинина, корейка сырая",
+    "aliases": ["свинина", "отбивная", "карбонад"]
+  },
+  {
+    "usda": "Pork, fresh, shoulder, whole, separable lean and fat, raw",
+    "name": "Свинина, лопатка сырая",
+    "aliases": ["свинина", "свиная лопатка"]
+  },
+  {
+    "usda": "Pork, fresh, shoulder, whole, separable lean and fat, cooked, roasted",
+    "name": "Свинина, лопатка запечённая",
+    "aliases": ["свинина запечённая"]
+  },
+  {
+    "usda": "Pork, fresh, belly, raw",
+    "name": "Свиная грудинка сырая",
+    "aliases": ["грудинка", "свиная грудинка"]
+  },
+  { "usda": "Pork, fresh, backfat, raw", "name": "Сало свиное", "aliases": ["сало", "шпик"] },
+  { "usda": "Pork, fresh, ground, raw", "name": "Фарш свиной", "aliases": ["свиной фарш"] },
+  { "usda": "Pork, fresh, ground, cooked", "name": "Фарш свиной жареный", "aliases": [] },
+  {
+    "usda": "Pork, fresh, variety meats and by-products, liver, raw",
+    "name": "Печень свиная сырая",
+    "aliases": ["свиная печень"]
+  },
+  {
+    "usda": "Lamb, leg, whole (shank and sirloin), separable lean and fat, trimmed to 1/4\" fat, choice, raw",
+    "name": "Баранина, нога сырая",
+    "aliases": ["баранина"]
+  },
+  {
+    "usda": "Lamb, leg, whole (shank and sirloin), separable lean and fat, trimmed to 1/4\" fat, choice, cooked, roasted",
+    "name": "Баранина запечённая",
+    "aliases": ["баранина"]
+  },
+  { "usda": "Lamb, ground, raw", "name": "Фарш бараний", "aliases": ["бараний фарш"] },
+  {
+    "usda": "Game meat, rabbit, domesticated, composite of cuts, raw",
+    "name": "Кролик сырой",
+    "aliases": ["крольчатина", "кролик"]
+  },
+  {
+    "usda": "Game meat, rabbit, domesticated, composite of cuts, cooked, stewed",
+    "name": "Кролик тушёный",
+    "aliases": ["крольчатина"]
+  },
+  { "usda": "Pork, cured, bacon, unprepared", "name": "Бекон сырой", "aliases": ["бекон"] },
+  {
+    "usda": "Pork, cured, bacon, pre-sliced, cooked, pan-fried",
+    "name": "Бекон жареный",
+    "aliases": ["бекон"],
+    "portions": [["slice", "1 ломтик"]]
+  },
+  {
+    "usda": "Pork, cured, ham, boneless, regular (approximately 11% fat), roasted",
+    "name": "Ветчина",
+    "aliases": ["окорок"]
+  },
+  {
+    "usda": "Ham, sliced, regular (approximately 11% fat)",
+    "name": "Ветчина нарезка",
+    "aliases": ["ветчина"],
+    "portions": [["slice", "1 ломтик"]]
+  },
+  {
+    "usda": "Frankfurter, beef, unheated",
+    "name": "Сосиски говяжьи",
+    "aliases": ["сосиски", "сардельки"],
+    "portions": [["hot dog", "1 шт"]]
+  },
+  {
+    "usda": "Frankfurter, chicken",
+    "name": "Сосиски куриные",
+    "aliases": ["сосиски"],
+    "portions": [["link", "1 шт"]]
+  },
+  {
+    "usda": "Bologna, beef and pork",
+    "name": "Колбаса варёная (типа докторской)",
+    "aliases": ["докторская", "варёная колбаса", "колбаса"]
+  },
+  {
+    "usda": "Salami, dry or hard, pork, beef",
+    "name": "Колбаса сырокопчёная (салями)",
+    "aliases": ["салями", "колбаса"]
+  },
+  {
+    "usda": "Sausage, Italian, pork, mild, raw",
+    "name": "Колбаски свиные сырые",
+    "aliases": ["колбаски для жарки"]
+  },
+  {
+    "usda": "Pepperoni, beef and pork, sliced",
+    "name": "Пепперони",
+    "aliases": ["колбаса пепперони"]
+  },
+  { "usda": "Liverwurst spread", "name": "Паштет печёночный", "aliases": ["паштет"] },
+  {
+    "usda": "Fish, salmon, Atlantic, farmed, raw",
+    "name": "Лосось атлантический (сёмга) сырой",
+    "aliases": ["сёмга", "лосось", "красная рыба"]
+  },
+  {
+    "usda": "Fish, salmon, Atlantic, farmed, cooked, dry heat",
+    "name": "Лосось (сёмга) запечённый",
+    "aliases": ["сёмга", "лосось"]
+  },
+  {
+    "usda": "Fish, salmon, pink, raw",
+    "name": "Горбуша сырая",
+    "aliases": ["горбуша", "красная рыба"]
+  },
+  {
+    "usda": "Fish, salmon, pink, cooked, dry heat",
+    "name": "Горбуша запечённая",
+    "aliases": ["горбуша"]
+  },
+  {
+    "usda": "Fish, salmon, pink, canned, without salt, solids with bone and liquid",
+    "name": "Горбуша консервированная",
+    "aliases": ["консервы горбуша"]
+  },
+  {
+    "usda": "Fish, salmon, sockeye, raw",
+    "name": "Нерка сырая",
+    "aliases": ["нерка", "красная рыба"]
+  },
+  { "usda": "Fish, salmon, coho, wild, raw", "name": "Кижуч сырой", "aliases": ["кижуч"] },
+  { "usda": "Fish, salmon, chum, raw", "name": "Кета сырая", "aliases": ["кета"] },
+  {
+    "usda": "Fish, salmon, chinook, smoked",
+    "name": "Лосось копчёный / слабосолёный",
+    "aliases": ["сёмга слабосолёная", "лосось копчёный"]
+  },
+  { "usda": "Fish, trout, rainbow, farmed, raw", "name": "Форель сырая", "aliases": ["форель"] },
+  {
+    "usda": "Fish, trout, rainbow, farmed, cooked, dry heat",
+    "name": "Форель запечённая",
+    "aliases": ["форель"]
+  },
+  { "usda": "Fish, cod, Atlantic, raw", "name": "Треска сырая", "aliases": ["треска"] },
+  {
+    "usda": "Fish, cod, Atlantic, cooked, dry heat",
+    "name": "Треска запечённая",
+    "aliases": ["треска"]
+  },
+  { "usda": "Fish, pollock, Alaska, raw", "name": "Минтай сырой", "aliases": ["минтай"] },
+  { "usda": "Fish, pollock, Alaska, cooked", "name": "Минтай запечённый", "aliases": ["минтай"] },
+  { "usda": "Fish, haddock, raw", "name": "Пикша сырая", "aliases": ["пикша"] },
+  {
+    "usda": "Fish, halibut, Atlantic and Pacific, raw",
+    "name": "Палтус сырой",
+    "aliases": ["палтус"]
+  },
+  { "usda": "Fish, mackerel, Atlantic, raw", "name": "Скумбрия сырая", "aliases": ["скумбрия"] },
+  {
+    "usda": "Fish, mackerel, Atlantic, cooked, dry heat",
+    "name": "Скумбрия запечённая",
+    "aliases": ["скумбрия"]
+  },
+  {
+    "usda": "Fish, herring, Atlantic, raw",
+    "name": "Сельдь сырая",
+    "aliases": ["селёдка", "сельдь"]
+  },
+  {
+    "usda": "Fish, herring, Atlantic, pickled",
+    "name": "Сельдь маринованная",
+    "aliases": ["селёдка", "сельдь"]
+  },
+  {
+    "usda": "Fish, herring, Atlantic, kippered",
+    "name": "Сельдь копчёная",
+    "aliases": ["селёдка копчёная"]
+  },
+  {
+    "usda": "Fish, tuna, fresh, yellowfin, raw",
+    "name": "Тунец свежий сырой",
+    "aliases": ["тунец"]
+  },
+  {
+    "usda": "Fish, tuna, light, canned in water, drained solids (Includes foods for USDA's Food Distribution Program)",
+    "name": "Тунец консервированный в собственном соку",
+    "aliases": ["тунец консервы", "тунец"]
+  },
+  {
+    "usda": "Fish, tuna, light, canned in oil, drained solids",
+    "name": "Тунец консервированный в масле",
+    "aliases": ["тунец в масле"]
+  },
+  {
+    "usda": "Fish, sardine, Atlantic, canned in oil, drained solids with bone",
+    "name": "Сардины в масле",
+    "aliases": ["сардины", "шпроты"]
+  },
+  { "usda": "Fish, tilapia, raw", "name": "Тилапия сырая", "aliases": ["тилапия"] },
+  { "usda": "Fish, tilapia, cooked, dry heat", "name": "Тилапия запечённая", "aliases": [] },
+  { "usda": "Fish, carp, raw", "name": "Карп сырой", "aliases": ["карп", "сазан"] },
+  { "usda": "Fish, pike, northern, raw", "name": "Щука сырая", "aliases": ["щука"] },
+  { "usda": "Fish, perch, mixed species, raw", "name": "Окунь сырой", "aliases": ["окунь"] },
+  {
+    "usda": "Fish, sea bass, mixed species, raw",
+    "name": "Сибас сырой",
+    "aliases": ["сибас", "лаврак"]
+  },
+  {
+    "usda": "Fish, flatfish (flounder and sole species), raw",
+    "name": "Камбала сырая",
+    "aliases": ["камбала"]
+  },
+  {
+    "usda": "Fish, roe, mixed species, raw",
+    "name": "Икра рыбная",
+    "aliases": ["икра", "красная икра"]
+  },
+  {
+    "usda": "Fish, caviar, black and red, granular",
+    "name": "Икра (чёрная и красная, зернистая)",
+    "aliases": ["икра", "красная икра"]
+  },
+  { "usda": "Crustaceans, shrimp, raw", "name": "Креветки сырые", "aliases": ["креветки"] },
+  { "usda": "Crustaceans, shrimp, cooked", "name": "Креветки варёные", "aliases": ["креветки"] },
+  {
+    "usda": "Crustaceans, crab, alaska king, raw",
+    "name": "Краб камчатский сырой",
+    "aliases": ["краб"]
+  },
+  {
+    "usda": "Mollusks, squid, mixed species, raw",
+    "name": "Кальмар сырой",
+    "aliases": ["кальмар"]
+  },
+  { "usda": "Mollusks, mussel, blue, raw", "name": "Мидии сырые", "aliases": ["мидии"] },
+  {
+    "usda": "Mollusks, mussel, blue, cooked, moist heat",
+    "name": "Мидии варёные",
+    "aliases": ["мидии"]
+  },
+  { "usda": "Mollusks, octopus, common, raw", "name": "Осьминог сырой", "aliases": ["осьминог"] },
+  {
+    "usda": "Fish, surimi",
+    "name": "Сурими (крабовые палочки)",
+    "aliases": ["крабовые палочки", "крабовое мясо"]
+  },
+  {
+    "usda": "Potatoes, flesh and skin, raw",
+    "name": "Картофель сырой",
+    "aliases": ["картошка", "картофель"]
+  },
+  {
+    "usda": "Potatoes, boiled, cooked without skin, flesh, without salt",
+    "name": "Картофель варёный",
+    "aliases": ["картошка варёная", "картофель отварной"]
+  },
+  {
+    "usda": "Potatoes, baked, flesh and skin, without salt",
+    "name": "Картофель запечённый в кожуре",
+    "aliases": ["картошка печёная"]
+  },
+  {
+    "usda": "Potatoes, mashed, home-prepared, whole milk and butter added",
+    "name": "Картофельное пюре (молоко, масло)",
+    "aliases": ["пюре", "пюре картофельное"]
+  },
+  {
+    "usda": "Potatoes, french fried, all types, salt added in processing, frozen, home-prepared, oven heated",
+    "name": "Картофель фри (из духовки)",
+    "aliases": ["фри", "картошка фри"]
+  },
+  {
+    "usda": "Fast foods, potato, french fried in vegetable oil",
+    "name": "Картофель фри (фастфуд)",
+    "aliases": ["фри", "картошка фри"]
+  },
+  {
+    "usda": "Sweet potato, raw, unprepared (Includes foods for USDA's Food Distribution Program)",
+    "name": "Батат сырой",
+    "aliases": ["батат", "сладкий картофель"]
+  },
+  {
+    "usda": "Sweet potato, cooked, baked in skin, flesh, without salt",
+    "name": "Батат запечённый",
+    "aliases": ["батат"]
+  },
+  {
+    "usda": "Carrots, raw",
+    "name": "Морковь сырая",
+    "aliases": ["морковка", "морковь"],
+    "portions": [["medium", "1 шт (средняя)"]]
+  },
+  {
+    "usda": "Carrots, cooked, boiled, drained, without salt",
+    "name": "Морковь варёная",
+    "aliases": ["морковь"]
+  },
+  { "usda": "Beets, raw", "name": "Свёкла сырая", "aliases": ["свекла", "буряк"] },
+  {
+    "usda": "Beets, cooked, boiled, drained",
+    "name": "Свёкла варёная",
+    "aliases": ["свекла варёная"]
+  },
+  { "usda": "Cabbage, raw", "name": "Капуста белокочанная", "aliases": ["капуста"] },
+  {
+    "usda": "Cabbage, cooked, boiled, drained, without salt",
+    "name": "Капуста варёная / тушёная",
+    "aliases": ["капуста тушёная"]
+  },
+  { "usda": "Cabbage, red, raw", "name": "Капуста краснокочанная", "aliases": ["капуста красная"] },
+  {
+    "usda": "Cabbage, chinese (pe-tsai), raw",
+    "name": "Капуста пекинская",
+    "aliases": ["пекинка"]
+  },
+  {
+    "usda": "Sauerkraut, canned, solids and liquids",
+    "name": "Капуста квашеная",
+    "aliases": ["квашеная капуста"]
+  },
+  { "usda": "Cauliflower, raw", "name": "Капуста цветная", "aliases": ["цветная капуста"] },
+  {
+    "usda": "Cauliflower, cooked, boiled, drained, without salt",
+    "name": "Капуста цветная варёная",
+    "aliases": ["цветная капуста"]
+  },
+  { "usda": "Broccoli, raw", "name": "Брокколи", "aliases": ["брокколи"] },
+  {
+    "usda": "Broccoli, cooked, boiled, drained, without salt",
+    "name": "Брокколи варёная",
+    "aliases": ["брокколи"]
+  },
+  {
+    "usda": "Brussels sprouts, raw",
+    "name": "Капуста брюссельская",
+    "aliases": ["брюссельская капуста"]
+  },
+  { "usda": "Kohlrabi, raw", "name": "Кольраби", "aliases": [] },
+  {
+    "usda": "Cucumber, with peel, raw",
+    "name": "Огурец",
+    "aliases": ["огурцы", "огурец свежий"],
+    "portions": [["cucumber", "1 шт"]]
+  },
+  {
+    "usda": "Pickles, cucumber, dill or kosher dill",
+    "name": "Огурец солёный / маринованный",
+    "aliases": ["огурцы солёные", "корнишоны"]
+  },
+  {
+    "usda": "Tomatoes, red, ripe, raw, year round average",
+    "name": "Помидор",
+    "aliases": ["помидоры", "томат", "томаты"],
+    "portions": [
+      ["medium", "1 шт (средний)"],
+      ["cherry", "1 черри"]
+    ]
+  },
+  { "usda": "Tomatoes, sun-dried", "name": "Вяленые томаты", "aliases": ["вяленые помидоры"] },
+  {
+    "usda": "Peppers, sweet, red, raw",
+    "name": "Перец сладкий красный",
+    "aliases": ["болгарский перец", "перец"]
+  },
+  {
+    "usda": "Peppers, sweet, green, raw",
+    "name": "Перец сладкий зелёный",
+    "aliases": ["болгарский перец", "перец"]
+  },
+  {
+    "usda": "Peppers, sweet, yellow, raw",
+    "name": "Перец сладкий жёлтый",
+    "aliases": ["болгарский перец"]
+  },
+  {
+    "usda": "Peppers, hot chili, red, raw",
+    "name": "Перец чили",
+    "aliases": ["острый перец", "чили"]
+  },
+  {
+    "usda": "Onions, raw",
+    "name": "Лук репчатый",
+    "aliases": ["лук"],
+    "portions": [["medium", "1 шт (средняя)"]]
+  },
+  { "usda": "Onions, cooked, boiled, drained, without salt", "name": "Лук варёный", "aliases": [] },
+  {
+    "usda": "Onions, spring or scallions (includes tops and bulb), raw",
+    "name": "Лук зелёный",
+    "aliases": ["зелёный лук"]
+  },
+  {
+    "usda": "Leeks, (bulb and lower leaf-portion), raw",
+    "name": "Лук-порей",
+    "aliases": ["порей"]
+  },
+  {
+    "usda": "Garlic, raw",
+    "name": "Чеснок",
+    "aliases": ["чеснок"],
+    "portions": [["clove", "1 зубчик"]]
+  },
+  {
+    "usda": "Squash, summer, zucchini, includes skin, raw",
+    "name": "Кабачок",
+    "aliases": ["кабачки", "цукини"]
+  },
+  {
+    "usda": "Squash, summer, zucchini, includes skin, cooked, boiled, drained, without salt",
+    "name": "Кабачок варёный",
+    "aliases": ["кабачок тушёный"]
+  },
+  { "usda": "Pumpkin, raw", "name": "Тыква", "aliases": ["тыква"] },
+  { "usda": "Eggplant, raw", "name": "Баклажан", "aliases": ["баклажаны"] },
+  {
+    "usda": "Eggplant, cooked, boiled, drained, without salt",
+    "name": "Баклажан варёный",
+    "aliases": []
+  },
+  { "usda": "Radishes, raw", "name": "Редис", "aliases": ["редиска"] },
+  { "usda": "Radishes, oriental, raw", "name": "Редька / дайкон", "aliases": ["дайкон", "редька"] },
+  { "usda": "Turnips, raw", "name": "Репа", "aliases": [] },
+  { "usda": "Celery, raw", "name": "Сельдерей черешковый", "aliases": ["сельдерей"] },
+  { "usda": "Celeriac, raw", "name": "Сельдерей корневой", "aliases": ["корень сельдерея"] },
+  { "usda": "Parsnips, raw", "name": "Пастернак", "aliases": [] },
+  { "usda": "Spinach, raw", "name": "Шпинат", "aliases": [] },
+  { "usda": "Lettuce, cos or romaine, raw", "name": "Салат ромэн", "aliases": ["салат", "ромэн"] },
+  {
+    "usda": "Lettuce, iceberg (includes crisphead types), raw",
+    "name": "Салат айсберг",
+    "aliases": ["салат", "айсберг"]
+  },
+  {
+    "usda": "Lettuce, green leaf, raw",
+    "name": "Салат листовой",
+    "aliases": ["салат", "листья салата"]
+  },
+  { "usda": "Arugula, raw", "name": "Руккола", "aliases": ["рукола"] },
+  { "usda": "Parsley, fresh", "name": "Петрушка", "aliases": ["зелень"] },
+  { "usda": "Dill weed, fresh", "name": "Укроп", "aliases": ["зелень"] },
+  {
+    "usda": "Coriander (cilantro) leaves, raw",
+    "name": "Кинза",
+    "aliases": ["кориандр", "зелень"]
+  },
+  { "usda": "Basil, fresh", "name": "Базилик", "aliases": ["зелень"] },
+  { "usda": "Dock, raw", "name": "Щавель", "aliases": [] },
+  { "usda": "Asparagus, raw", "name": "Спаржа", "aliases": [] },
+  {
+    "usda": "Beans, snap, green, raw",
+    "name": "Фасоль стручковая",
+    "aliases": ["стручковая фасоль", "зелёная фасоль"]
+  },
+  {
+    "usda": "Beans, snap, green, cooked, boiled, drained, without salt",
+    "name": "Фасоль стручковая варёная",
+    "aliases": ["стручковая фасоль"]
+  },
+  { "usda": "Peas, green, raw", "name": "Горошек зелёный свежий", "aliases": ["горошек"] },
+  {
+    "usda": "Peas, green, frozen, cooked, boiled, drained, without salt",
+    "name": "Горошек зелёный варёный (замороженный)",
+    "aliases": ["горошек"]
+  },
+  {
+    "usda": "Peas, green, canned, no salt added, drained solids",
+    "name": "Горошек консервированный",
+    "aliases": ["горошек", "зелёный горошек консервы"]
+  },
+  {
+    "usda": "Corn, sweet, yellow, raw",
+    "name": "Кукуруза сладкая",
+    "aliases": ["кукуруза", "початок"]
+  },
+  {
+    "usda": "Corn, sweet, yellow, cooked, boiled, drained, without salt",
+    "name": "Кукуруза варёная",
+    "aliases": ["кукуруза", "початок варёный"]
+  },
+  {
+    "usda": "Corn, sweet, yellow, canned, whole kernel, drained solids",
+    "name": "Кукуруза консервированная",
+    "aliases": ["кукуруза"]
+  },
+  { "usda": "Mushrooms, white, raw", "name": "Шампиньоны", "aliases": ["грибы", "шампиньоны"] },
+  {
+    "usda": "Mushrooms, white, cooked, boiled, drained, without salt",
+    "name": "Шампиньоны варёные",
+    "aliases": ["грибы"]
+  },
+  {
+    "usda": "Mushrooms, white, stir-fried",
+    "name": "Шампиньоны жареные",
+    "aliases": ["грибы жареные"]
+  },
+  { "usda": "Mushrooms, oyster, raw", "name": "Вёшенки", "aliases": ["грибы", "вешенки"] },
+  { "usda": "Mushrooms, shiitake, raw", "name": "Шиитаке", "aliases": ["грибы"] },
+  { "usda": "Mushrooms, Chanterelle, raw", "name": "Лисички", "aliases": ["грибы"] },
+  {
+    "usda": "Avocados, raw, all commercial varieties",
+    "name": "Авокадо",
+    "aliases": [],
+    "portions": [["avocado", "1 шт без кожуры"]]
+  },
+  {
+    "usda": "Olives, ripe, canned (small-extra large)",
+    "name": "Маслины",
+    "aliases": ["маслины", "оливки чёрные"]
+  },
+  {
+    "usda": "Olives, pickled, canned or bottled, green",
+    "name": "Оливки зелёные",
+    "aliases": ["оливки"]
+  },
+  { "usda": "Lentils, raw", "name": "Чечевица (сухая)", "aliases": ["чечевица"] },
+  {
+    "usda": "Lentils, mature seeds, cooked, boiled, without salt",
+    "name": "Чечевица варёная",
+    "aliases": ["чечевица"]
+  },
+  {
+    "usda": "Chickpeas (garbanzo beans, bengal gram), mature seeds, raw",
+    "name": "Нут (сухой)",
+    "aliases": ["нут", "турецкий горох"]
+  },
+  {
+    "usda": "Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt",
+    "name": "Нут варёный",
+    "aliases": ["нут"]
+  },
+  {
+    "usda": "Beans, kidney, red, mature seeds, raw",
+    "name": "Фасоль красная (сухая)",
+    "aliases": ["фасоль"]
+  },
+  {
+    "usda": "Beans, kidney, red, mature seeds, cooked, boiled, without salt",
+    "name": "Фасоль красная варёная",
+    "aliases": ["фасоль"]
+  },
+  {
+    "usda": "Beans, kidney, red, mature seeds, canned, drained solids",
+    "name": "Фасоль красная консервированная",
+    "aliases": ["фасоль консервы"]
+  },
+  {
+    "usda": "Beans, white, mature seeds, raw",
+    "name": "Фасоль белая (сухая)",
+    "aliases": ["фасоль"]
+  },
+  {
+    "usda": "Beans, white, mature seeds, cooked, boiled, without salt",
+    "name": "Фасоль белая варёная",
+    "aliases": ["фасоль"]
+  },
+  {
+    "usda": "Beans, black, mature seeds, cooked, boiled, without salt",
+    "name": "Фасоль чёрная варёная",
+    "aliases": ["фасоль"]
+  },
+  {
+    "usda": "Peas, split, mature seeds, cooked, boiled, without salt",
+    "name": "Горох варёный",
+    "aliases": ["гороховое пюре", "горох"]
+  },
+  { "usda": "Mung beans, mature seeds, raw", "name": "Маш (сухой)", "aliases": ["маш"] },
+  { "usda": "Soybeans, mature seeds, raw", "name": "Соя (бобы, сухие)", "aliases": ["соя"] },
+  {
+    "usda": "Tofu, raw, firm, prepared with calcium sulfate",
+    "name": "Тофу твёрдый",
+    "aliases": ["тофу", "соевый сыр"]
+  },
+  {
+    "usda": "Soymilk, original and vanilla, unfortified",
+    "name": "Соевое молоко",
+    "aliases": ["молоко соевое"],
+    "liquid": true
+  },
+  { "usda": "Edamame, frozen, prepared", "name": "Эдамаме", "aliases": ["соевые бобы зелёные"] },
+  { "usda": "Hummus, commercial", "name": "Хумус", "aliases": [] },
+  {
+    "usda": "Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)",
+    "name": "Яблоко",
+    "aliases": ["яблоки"],
+    "portions": [
+      ["medium", "1 шт (среднее)"],
+      ["small", "1 шт (маленькое)"],
+      ["large", "1 шт (большое)"]
+    ]
+  },
+  { "usda": "Apples, raw, without skin", "name": "Яблоко без кожуры", "aliases": ["яблоки"] },
+  {
+    "usda": "Apples, raw, without skin, cooked, boiled",
+    "name": "Яблоко печёное / варёное",
+    "aliases": ["яблоко запечённое"]
+  },
+  {
+    "usda": "Pears, raw",
+    "name": "Груша",
+    "aliases": ["груши"],
+    "portions": [["medium", "1 шт (средняя)"]]
+  },
+  {
+    "usda": "Bananas, raw",
+    "name": "Банан",
+    "aliases": ["бананы"],
+    "portions": [
+      ["medium", "1 шт (средний, без кожуры)"],
+      ["small", "1 шт (маленький)"],
+      ["large", "1 шт (большой)"]
+    ]
+  },
+  {
+    "usda": "Oranges, raw, all commercial varieties",
+    "name": "Апельсин",
+    "aliases": ["апельсины"],
+    "portions": [["fruit", "1 шт без кожуры"]]
+  },
+  {
+    "usda": "Tangerines, (mandarin oranges), raw",
+    "name": "Мандарин",
+    "aliases": ["мандарины"],
+    "portions": [
+      ["medium", "1 шт (средний)"],
+      ["small", "1 шт (маленький)"]
+    ]
+  },
+  { "usda": "Grapefruit, raw, pink and red, all areas", "name": "Грейпфрут", "aliases": [] },
+  { "usda": "Lemons, raw, without peel", "name": "Лимон", "aliases": [] },
+  { "usda": "Limes, raw", "name": "Лайм", "aliases": [] },
+  {
+    "usda": "Grapes, red or green (European type, such as Thompson seedless), raw",
+    "name": "Виноград",
+    "aliases": []
+  },
+  {
+    "usda": "Kiwifruit, green, raw",
+    "name": "Киви",
+    "aliases": [],
+    "portions": [["fruit", "1 шт"]]
+  },
+  {
+    "usda": "Peaches, yellow, raw",
+    "name": "Персик",
+    "aliases": ["персики"],
+    "portions": [["medium", "1 шт (средний)"]]
+  },
+  { "usda": "Nectarines, raw", "name": "Нектарин", "aliases": [] },
+  {
+    "usda": "Apricots, raw",
+    "name": "Абрикос",
+    "aliases": ["абрикосы"],
+    "portions": [["apricot", "1 шт"]]
+  },
+  { "usda": "Plums, raw", "name": "Слива", "aliases": ["сливы"], "portions": [["fruit", "1 шт"]] },
+  { "usda": "Cherries, sweet, raw", "name": "Черешня", "aliases": [] },
+  { "usda": "Cherries, sour, red, raw", "name": "Вишня", "aliases": [] },
+  { "usda": "Strawberries, raw", "name": "Клубника", "aliases": ["клубника", "земляника"] },
+  { "usda": "Raspberries, raw", "name": "Малина", "aliases": [] },
+  { "usda": "Blueberries, raw", "name": "Голубика / черника", "aliases": ["черника", "голубика"] },
+  { "usda": "Blackberries, raw", "name": "Ежевика", "aliases": [] },
+  { "usda": "Currants, european black, raw", "name": "Смородина чёрная", "aliases": ["смородина"] },
+  { "usda": "Currants, red and white, raw", "name": "Смородина красная", "aliases": ["смородина"] },
+  { "usda": "Gooseberries, raw", "name": "Крыжовник", "aliases": [] },
+  { "usda": "Cranberries, raw", "name": "Клюква", "aliases": [] },
+  { "usda": "Watermelon, raw", "name": "Арбуз", "aliases": [] },
+  { "usda": "Melons, cantaloupe, raw", "name": "Дыня (канталупа)", "aliases": ["дыня"] },
+  { "usda": "Melons, honeydew, raw", "name": "Дыня медовая", "aliases": ["дыня"] },
+  { "usda": "Pineapple, raw, all varieties", "name": "Ананас", "aliases": [] },
+  { "usda": "Mangos, raw", "name": "Манго", "aliases": [] },
+  { "usda": "Pomegranates, raw", "name": "Гранат", "aliases": [] },
+  { "usda": "Persimmons, japanese, raw", "name": "Хурма", "aliases": [] },
+  { "usda": "Figs, raw", "name": "Инжир свежий", "aliases": ["инжир"] },
+  { "usda": "Figs, dried, uncooked", "name": "Инжир сушёный", "aliases": ["инжир"] },
+  {
+    "usda": "Dates, medjool",
+    "name": "Финики",
+    "aliases": ["финик"],
+    "portions": [["date", "1 шт"]]
+  },
+  {
+    "usda": "Raisins, dark, seedless (Includes foods for USDA's Food Distribution Program)",
+    "name": "Изюм",
+    "aliases": []
+  },
+  {
+    "usda": "Apricots, dried, sulfured, uncooked",
+    "name": "Курага",
+    "aliases": ["сушёные абрикосы"]
+  },
+  { "usda": "Plums, dried (prunes), uncooked", "name": "Чернослив", "aliases": [] },
+  {
+    "usda": "Cranberries, dried, sweetened (Includes foods for USDA's Food Distribution Program)",
+    "name": "Клюква сушёная",
+    "aliases": ["вяленая клюква"]
+  },
+  {
+    "usda": "Apples, dried, sulfured, uncooked",
+    "name": "Яблоки сушёные",
+    "aliases": ["сушка яблочная"]
+  },
+  { "usda": "Nuts, coconut meat, raw", "name": "Кокос (мякоть)", "aliases": ["кокос"] },
+  {
+    "usda": "Nuts, coconut meat, dried (desiccated), not sweetened",
+    "name": "Кокосовая стружка",
+    "aliases": ["кокос сушёный"]
+  },
+  {
+    "usda": "Nuts, walnuts, english",
+    "name": "Грецкий орех",
+    "aliases": ["орехи", "грецкие орехи"]
+  },
+  { "usda": "Nuts, almonds", "name": "Миндаль", "aliases": ["орехи"] },
+  { "usda": "Nuts, hazelnuts or filberts", "name": "Фундук", "aliases": ["лесной орех", "орехи"] },
+  { "usda": "Nuts, cashew nuts, raw", "name": "Кешью", "aliases": ["орехи"] },
+  {
+    "usda": "Nuts, pistachio nuts, dry roasted, with salt added",
+    "name": "Фисташки жареные солёные",
+    "aliases": ["фисташки", "орехи"]
+  },
+  {
+    "usda": "Nuts, pine nuts, dried",
+    "name": "Кедровые орехи",
+    "aliases": ["кедровый орех", "орехи"]
+  },
+  { "usda": "Nuts, pecans", "name": "Пекан", "aliases": ["орехи"] },
+  {
+    "usda": "Nuts, brazilnuts, dried, unblanched",
+    "name": "Бразильский орех",
+    "aliases": ["орехи"]
+  },
+  { "usda": "Nuts, macadamia nuts, raw", "name": "Макадамия", "aliases": ["орехи"] },
+  {
+    "usda": "Peanuts, all types, raw",
+    "name": "Арахис сырой",
+    "aliases": ["арахис", "земляной орех"]
+  },
+  {
+    "usda": "Peanuts, all types, dry-roasted, without salt",
+    "name": "Арахис жареный",
+    "aliases": ["арахис"]
+  },
+  {
+    "usda": "Peanut butter, smooth style, without salt",
+    "name": "Арахисовая паста",
+    "aliases": ["арахисовое масло"],
+    "portions": [["tbsp", "1 ст. л."]]
+  },
+  {
+    "usda": "Seeds, sunflower seed kernels, dried",
+    "name": "Семечки подсолнечника (очищенные)",
+    "aliases": ["семечки"]
+  },
+  {
+    "usda": "Seeds, sunflower seed kernels, dry roasted, without salt",
+    "name": "Семечки подсолнечника жареные",
+    "aliases": ["семечки"]
+  },
+  {
+    "usda": "Seeds, pumpkin and squash seed kernels, dried",
+    "name": "Тыквенные семечки",
+    "aliases": ["семечки тыквенные"]
+  },
+  {
+    "usda": "Seeds, flaxseed",
+    "name": "Семена льна",
+    "aliases": ["лён"],
+    "portions": [["tbsp, whole", "1 ст. л."]]
+  },
+  { "usda": "Seeds, chia seeds, dried", "name": "Семена чиа", "aliases": ["чиа"] },
+  { "usda": "Seeds, sesame seeds, whole, dried", "name": "Кунжут", "aliases": [] },
+  {
+    "usda": "Seeds, sesame butter, tahini, from roasted and toasted kernels (most common type)",
+    "name": "Тахини (кунжутная паста)",
+    "aliases": ["тахини"]
+  },
+  {
+    "usda": "Oil, sunflower, linoleic, (approx. 65%)",
+    "name": "Масло подсолнечное",
+    "aliases": ["подсолнечное масло", "растительное масло"],
+    "portions": [
+      ["tbsp", "1 ст. л."],
+      ["tsp", "1 ч. л."]
+    ],
+    "liquid": true
+  },
+  {
+    "usda": "Oil, olive, salad or cooking",
+    "name": "Масло оливковое",
+    "aliases": ["оливковое масло"],
+    "portions": [
+      ["tablespoon", "1 ст. л."],
+      ["tsp", "1 ч. л."]
+    ],
+    "liquid": true
+  },
+  {
+    "usda": "Oil, corn, peanut, and olive",
+    "name": "Масло растительное (смесь)",
+    "aliases": ["растительное масло"],
+    "liquid": true
+  },
+  {
+    "usda": "Oil, canola",
+    "name": "Масло рапсовое",
+    "aliases": ["рапсовое масло"],
+    "liquid": true
+  },
+  { "usda": "Oil, coconut", "name": "Масло кокосовое", "aliases": ["кокосовое масло"] },
+  {
+    "usda": "Oil, flaxseed, cold pressed",
+    "name": "Масло льняное",
+    "aliases": ["льняное масло"],
+    "liquid": true
+  },
+  {
+    "usda": "Oil, sesame, salad or cooking",
+    "name": "Масло кунжутное",
+    "aliases": ["кунжутное масло"],
+    "liquid": true
+  },
+  {
+    "usda": "Margarine, regular, 80% fat, composite, stick, with salt",
+    "name": "Маргарин",
+    "aliases": ["спред"]
+  },
+  { "usda": "Lard", "name": "Смалец (топлёный свиной жир)", "aliases": ["смалец", "жир свиной"] },
+  {
+    "usda": "Salad dressing, mayonnaise, regular",
+    "name": "Майонез",
+    "aliases": ["майонез"],
+    "portions": [["tbsp", "1 ст. л."]]
+  },
+  { "usda": "Salad dressing, mayonnaise, light", "name": "Майонез лёгкий", "aliases": ["майонез"] },
+  {
+    "usda": "Sugars, granulated",
+    "name": "Сахар",
+    "aliases": ["сахар-песок", "рафинад"],
+    "portions": [
+      ["tsp", "1 ч. л."],
+      ["serving 1 cube", "1 кубик рафинада"]
+    ]
+  },
+  { "usda": "Sugars, brown", "name": "Сахар коричневый", "aliases": ["тростниковый сахар"] },
+  { "usda": "Sugars, powdered", "name": "Сахарная пудра", "aliases": [] },
+  { "usda": "Honey", "name": "Мёд", "aliases": ["мед"], "portions": [["tbsp", "1 ст. л."]] },
+  {
+    "usda": "Jams and preserves",
+    "name": "Варенье / джем",
+    "aliases": ["варенье", "джем", "конфитюр"],
+    "portions": [["tbsp", "1 ст. л."]]
+  },
+  { "usda": "Syrups, maple", "name": "Кленовый сироп", "aliases": ["сироп"] },
+  {
+    "usda": "Chocolate, dark, 70-85% cacao solids",
+    "name": "Шоколад горький 70–85%",
+    "aliases": ["шоколад", "тёмный шоколад"]
+  },
+  {
+    "usda": "Chocolate, dark, 45- 59% cacao solids",
+    "name": "Шоколад тёмный 45–59%",
+    "aliases": ["шоколад"]
+  },
+  { "usda": "Candies, milk chocolate", "name": "Шоколад молочный", "aliases": ["шоколад"] },
+  { "usda": "Candies, white chocolate", "name": "Шоколад белый", "aliases": ["шоколад"] },
+  { "usda": "Cocoa, dry powder, unsweetened", "name": "Какао-порошок", "aliases": ["какао"] },
+  {
+    "usda": "Candies, marshmallows",
+    "name": "Маршмеллоу / зефир",
+    "aliases": ["зефир", "пастила"]
+  },
+  { "usda": "Candies, halavah, plain", "name": "Халва", "aliases": [] },
+  { "usda": "Candies, hard", "name": "Карамель / леденцы", "aliases": ["леденцы", "конфеты"] },
+  {
+    "usda": "Cake, pound, commercially prepared, butter (includes fresh and frozen)",
+    "name": "Кекс",
+    "aliases": ["бисквит", "кекс"]
+  },
+  {
+    "usda": "Doughnuts, cake-type, plain (includes unsugared, old-fashioned)",
+    "name": "Пончик",
+    "aliases": ["пончики"]
+  },
+  {
+    "usda": "Pancakes, plain, prepared from recipe",
+    "name": "Блины / оладьи",
+    "aliases": ["блины", "оладьи", "панкейки"]
+  },
+  {
+    "usda": "Waffles, plain, prepared from recipe",
+    "name": "Вафли домашние",
+    "aliases": ["вафли"]
+  },
+  { "usda": "Gelatin desserts, dry mix, prepared with water", "name": "Желе", "aliases": [] },
+  {
+    "usda": "Beverages, coffee, brewed, prepared with tap water",
+    "name": "Кофе чёрный",
+    "aliases": ["кофе", "американо"],
+    "portions": [["cup", "1 чашка (240 мл)"]],
+    "liquid": true
+  },
+  {
+    "usda": "Beverages, coffee, brewed, espresso, restaurant-prepared",
+    "name": "Эспрессо",
+    "aliases": ["кофе"],
+    "liquid": true
+  },
+  {
+    "usda": "Beverages, tea, black, brewed, prepared with tap water",
+    "name": "Чай чёрный",
+    "aliases": ["чай"],
+    "portions": [["cup", "1 чашка (240 мл)"]],
+    "liquid": true
+  },
+  {
+    "usda": "Beverages, tea, green, brewed, regular",
+    "name": "Чай зелёный",
+    "aliases": ["чай"],
+    "liquid": true
+  },
+  {
+    "usda": "Orange juice, raw (Includes foods for USDA's Food Distribution Program)",
+    "name": "Сок апельсиновый свежевыжатый",
+    "aliases": ["фреш", "апельсиновый сок"],
+    "portions": [["cup", "1 стакан (240 мл)"]],
+    "liquid": true
+  },
+  {
+    "usda": "Orange juice, chilled, includes from concentrate",
+    "name": "Сок апельсиновый (пакет)",
+    "aliases": ["апельсиновый сок", "сок"],
+    "liquid": true
+  },
+  {
+    "usda": "Apple juice, canned or bottled, unsweetened, without added ascorbic acid",
+    "name": "Сок яблочный",
+    "aliases": ["яблочный сок", "сок"],
+    "liquid": true
+  },
+  {
+    "usda": "Tomato juice, canned, without salt added",
+    "name": "Сок томатный",
+    "aliases": ["томатный сок"],
+    "liquid": true
+  },
+  {
+    "usda": "Grape juice, canned or bottled, unsweetened, without added ascorbic acid",
+    "name": "Сок виноградный",
+    "aliases": ["сок"],
+    "liquid": true
+  },
+  {
+    "usda": "Beverages, carbonated, cola, regular",
+    "name": "Кола",
+    "aliases": ["газировка", "пепси", "кока-кола"],
+    "liquid": true
+  },
+  {
+    "usda": "Beverages, carbonated, low calorie, cola or pepper-type, with aspartame, contains caffeine",
+    "name": "Кола без сахара",
+    "aliases": ["кола зеро", "диетическая кола"],
+    "liquid": true
+  },
+  {
+    "usda": "Beverages, Energy drink, RED BULL",
+    "name": "Энергетик (Red Bull)",
+    "aliases": ["энергетик", "ред булл"],
+    "liquid": true
+  },
+  {
+    "usda": "Alcoholic beverage, beer, regular, all",
+    "name": "Пиво светлое",
+    "aliases": ["пиво"],
+    "portions": [["can", "1 банка (355 мл)"]],
+    "liquid": true
+  },
+  {
+    "usda": "Alcoholic beverage, beer, light",
+    "name": "Пиво лёгкое",
+    "aliases": ["пиво"],
+    "liquid": true
+  },
+  {
+    "usda": "Alcoholic beverage, wine, table, red",
+    "name": "Вино красное сухое",
+    "aliases": ["вино"],
+    "portions": [["fl oz", "1 бокал (150 мл) — 5 fl oz"]],
+    "liquid": true
+  },
+  {
+    "usda": "Alcoholic beverage, wine, table, white",
+    "name": "Вино белое сухое",
+    "aliases": ["вино"],
+    "liquid": true
+  },
+  {
+    "usda": "Alcoholic beverage, distilled, all (gin, rum, vodka, whiskey) 80 proof",
+    "name": "Водка / виски / ром 40%",
+    "aliases": ["водка", "виски", "коньяк", "ром"],
+    "liquid": true
+  },
+  {
+    "usda": "Beverages, almond milk, unsweetened, shelf stable",
+    "name": "Миндальное молоко без сахара",
+    "aliases": ["растительное молоко"],
+    "liquid": true
+  },
+  { "usda": "Catsup", "name": "Кетчуп", "aliases": ["кетчуп"], "portions": [["tbsp", "1 ст. л."]] },
+  { "usda": "Mustard, prepared, yellow", "name": "Горчица", "aliases": [] },
+  {
+    "usda": "Sauce, ready-to-serve, pepper or hot",
+    "name": "Соус острый",
+    "aliases": ["острый соус"]
+  },
+  {
+    "usda": "Soy sauce made from soy (tamari)",
+    "name": "Соевый соус",
+    "aliases": ["соевый соус"],
+    "portions": [["tbsp", "1 ст. л."]],
+    "liquid": true
+  },
+  {
+    "usda": "Sauce, pasta, spaghetti/marinara, ready-to-serve",
+    "name": "Соус томатный для пасты",
+    "aliases": ["томатный соус", "маринара"]
+  },
+  {
+    "usda": "Tomato products, canned, paste, without salt added (Includes foods for USDA's Food Distribution Program)",
+    "name": "Томатная паста",
+    "aliases": []
+  },
+  {
+    "usda": "Tomato products, canned, sauce",
+    "name": "Томатный соус (пассата)",
+    "aliases": ["пассата"]
+  },
+  { "usda": "Sauce, pesto, ready-to-serve, refrigerated", "name": "Песто", "aliases": [] },
+  { "usda": "Vinegar, cider", "name": "Уксус яблочный", "aliases": ["уксус"], "liquid": true },
+  { "usda": "Salt, table", "name": "Соль", "aliases": [], "portions": [["tsp", "1 ч. л."]] },
+  { "usda": "Spices, pepper, black", "name": "Перец чёрный молотый", "aliases": ["перец"] },
+  { "usda": "Spices, paprika", "name": "Паприка", "aliases": [] },
+  { "usda": "Spices, cinnamon, ground", "name": "Корица", "aliases": [] },
+  { "usda": "Spices, turmeric, ground", "name": "Куркума", "aliases": [] },
+  { "usda": "Ginger root, raw", "name": "Имбирь свежий", "aliases": ["имбирь"] },
+  {
+    "usda": "Soup, chicken noodle, canned, prepared with equal volume water",
+    "name": "Суп куриный с лапшой (консерв.)",
+    "aliases": ["куриный суп", "суп с лапшой"],
+    "liquid": true
+  },
+  {
+    "usda": "Soup, stock, chicken, home-prepared",
+    "name": "Бульон куриный",
+    "aliases": ["бульон"],
+    "liquid": true
+  },
+  {
+    "usda": "Soup, stock, beef, home-prepared",
+    "name": "Бульон говяжий",
+    "aliases": ["бульон"],
+    "liquid": true
+  },
+  {
+    "usda": "Pizza, cheese topping, regular crust, frozen, cooked",
+    "name": "Пицца сырная",
+    "aliases": ["пицца", "маргарита"]
+  },
+  {
+    "usda": "Fast foods, hamburger; single, regular patty; plain",
+    "name": "Гамбургер",
+    "aliases": ["бургер"]
+  },
+  {
+    "usda": "Fast foods, cheeseburger; single, regular patty; plain",
+    "name": "Чизбургер",
+    "aliases": ["бургер"]
+  },
+  {
+    "usda": "Chicken, broilers or fryers, breast, meat and skin, cooked, fried, batter",
+    "name": "Курица в кляре жареная",
+    "aliases": ["наггетсы", "курица в панировке"]
+  },
+  {
+    "usda": "Fast foods, chicken tenders",
+    "name": "Куриные стрипсы / наггетсы",
+    "aliases": ["наггетсы", "стрипсы"]
+  },
+  {
+    "usda": "Snacks, potato chips, plain, salted",
+    "name": "Чипсы картофельные",
+    "aliases": ["чипсы"]
+  },
+  { "usda": "Snacks, popcorn, air-popped", "name": "Попкорн без масла", "aliases": ["попкорн"] },
+  {
+    "usda": "Snacks, popcorn, oil-popped, microwave, regular flavor, no trans fat",
+    "name": "Попкорн в масле",
+    "aliases": ["попкорн"]
+  }
+]

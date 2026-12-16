@@ -1,13 +1,15 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { App } from './App';
 import { db } from '../lib/db/db';
 import { saveProfileWithWeight } from '../lib/db/profileRepo';
-import { localDateString } from '../lib/date';
+import { addDays, localDateString } from '../lib/date';
 import type { Profile } from '../lib/nutrition/types';
+// Served from public/ as a raw string (Vite `?raw`)
+import foodsJson from '../../public/data/foods.ru.json?raw';
 
 // The service worker does not exist in tests.
 vi.mock('virtual:pwa-register/react', () => ({
@@ -17,6 +19,14 @@ vi.mock('virtual:pwa-register/react', () => ({
     updateServiceWorker: () => Promise.resolve(),
   }),
 }));
+
+// The app fetches the bundled food base; serve the real file from public/.
+beforeEach(() => {
+  vi.stubGlobal('fetch', () => Promise.resolve(new Response(foodsJson, { status: 200 })));
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 /** Birth date that makes the person exactly `years` old today (birthday 10 days ago). */
 function birthDateForAge(years: number): string {
@@ -85,8 +95,10 @@ describe('first launch (onboarding)', () => {
     await user.click(screen.getByRole('button', { name: 'Рассчитать норму' }));
 
     // Saved → main app with the norm
-    expect(await screen.findByText('2210 ккал')).toBeInTheDocument();
-    expect(screen.getByText('Б 144 · Ж 64 · У 265')).toBeInTheDocument();
+    expect(await screen.findByTestId('target')).toHaveTextContent('2210');
+    expect(screen.getByText('0 / 144')).toBeInTheDocument();
+    expect(screen.getByText('0 / 64')).toBeInTheDocument();
+    expect(screen.getByText('0 / 265')).toBeInTheDocument();
     expect(await db.weights.toArray()).toEqual([{ date: localDateString(), kg: 80 }]);
   });
 
@@ -111,7 +123,8 @@ describe('with a saved profile', () => {
 
   it('shows the four tabs and the norm on the diary', async () => {
     renderAt('/');
-    expect(await screen.findByText('2210 ккал')).toBeInTheDocument();
+    expect(await screen.findByTestId('target')).toHaveTextContent('2210');
+    expect(screen.getByTestId('balance')).toHaveTextContent('2210');
     const nav = screen.getByRole('navigation', { name: 'Основная навигация' });
     for (const label of ['Дневник', 'Добавить', 'Статистика', 'Профиль']) {
       expect(nav).toHaveTextContent(label);
@@ -183,6 +196,84 @@ describe('with a saved profile', () => {
 
   it('redirects unknown addresses to the diary', async () => {
     renderAt('/nope');
-    expect(await screen.findByRole('heading', { name: 'Дневник' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Сегодня' })).toBeInTheDocument();
+  });
+});
+
+describe('diary flow', () => {
+  beforeEach(async () => {
+    await saveProfileWithWeight(db, example, 80, localDateString());
+  });
+
+  it('search «гречка» → 150 g for lunch → diary shows kcal and «осталось»; delete + undo', async () => {
+    const user = userEvent.setup();
+    renderAt('/add?meal=lunch');
+
+    const search = await screen.findByLabelText('Поиск продукта');
+    // wait for the base import
+    await screen.findByText(/В базе \d+ продуктов/, {}, { timeout: 5000 });
+    await user.type(search, 'Гречка');
+    // USDA 170685: buckwheat groats, 346 kcal / 100 g
+    await user.click(await screen.findByRole('link', { name: /Гречка \(крупа, сухая\)/ }));
+
+    const amount = await screen.findByLabelText('Сколько граммов');
+    await user.clear(amount);
+    await user.type(amount, '150');
+    // 346 × 1.5 = 519
+    expect(screen.getByText('519 ккал')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Добавить в дневник' }));
+
+    expect(await screen.findByRole('heading', { name: 'Сегодня' })).toBeInTheDocument();
+    expect(await screen.findByText('Гречка (крупа, сухая)')).toBeInTheDocument();
+    expect(screen.getByTestId('balance')).toHaveTextContent('1691'); // 2210 − 519
+    const [entry] = await db.log.toArray();
+    expect(entry).toMatchObject({ meal: 'lunch', grams: 150, date: localDateString() });
+    expect(entry?.snapshot.per100g.kcal).toBe(346);
+
+    // Search now lists it under «Недавние»
+    await user.click(screen.getByRole('link', { name: /^Гречка \(крупа, сухая\)150 г/ }));
+    await user.click(await screen.findByRole('button', { name: 'Удалить' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Удалено: Гречка (крупа, сухая)');
+    await waitFor(() => expect(screen.getByTestId('balance')).toHaveTextContent('2210'));
+    await user.click(screen.getByRole('button', { name: 'Отменить' }));
+    expect(await screen.findByText('Гречка (крупа, сухая)')).toBeInTheDocument();
+    expect(await db.log.count()).toBe(1);
+  });
+
+  it('quick entry over the goal shows «Перебор» in red', async () => {
+    const user = userEvent.setup();
+    renderAt('/quick?meal=dinner');
+    await user.click(await screen.findByRole('button', { name: 'Добавить' }));
+    expect(screen.getByText('Укажите калории')).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Калории'), '2500');
+    await user.click(screen.getByRole('button', { name: 'Добавить' }));
+    expect(await screen.findByText('Перебор')).toBeInTheDocument();
+    const balance = screen.getByTestId('balance');
+    expect(balance).toHaveTextContent('290');
+    expect(balance).toHaveClass('text-danger');
+    expect(screen.getByText(/нет данных о БЖУ/)).toBeInTheDocument();
+  });
+
+  it('«Повторить как вчера» copies yesterday’s meal; arrows change the day', async () => {
+    const user = userEvent.setup();
+    const today = localDateString();
+    await db.log.add({
+      id: 'y1',
+      date: addDays(today, -1),
+      meal: 'breakfast',
+      snapshot: { name: 'Овсянка', per100g: { kcal: 370 } },
+      grams: 50,
+      createdAt: 1,
+    });
+    renderAt('/');
+    await user.click(await screen.findByRole('button', { name: 'Действия: Завтрак' }));
+    await user.click(screen.getByRole('button', { name: 'Повторить как вчера' }));
+    expect(await screen.findByText('Овсянка')).toBeInTheDocument();
+    expect(await db.log.where('date').equals(today).count()).toBe(1);
+
+    await user.click(screen.getByRole('button', { name: 'Предыдущий день' }));
+    expect(await screen.findByRole('heading', { name: 'Вчера' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Сегодня' }));
+    expect(await screen.findByRole('heading', { name: 'Сегодня' })).toBeInTheDocument();
   });
 });

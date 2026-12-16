@@ -1,7 +1,11 @@
+import { useEffect } from 'react';
 import { Navigate, Route, Routes } from 'react-router';
 import { Layout } from './Layout';
 import { DiaryPage } from '../features/diary/DiaryPage';
+import { EntryEditPage } from '../features/diary/EntryEditPage';
+import { QuickAddPage } from '../features/diary/QuickAddPage';
 import { SearchPage } from '../features/search/SearchPage';
+import { FoodPage } from '../features/search/FoodPage';
 import { StatsPage } from '../features/stats/StatsPage';
 import { ProfilePage } from '../features/profile/ProfilePage';
 import { ProfileEditPage } from '../features/profile/ProfileEditPage';
@@ -9,10 +13,18 @@ import { NormsSettingsPage } from '../features/profile/NormsSettingsPage';
 import { Onboarding } from '../features/profile/Onboarding';
 import { useProfileData } from '../features/profile/useProfileData';
 import { DiagnosticsPage } from '../features/diagnostics/DiagnosticsPage';
+import { db } from '../lib/db/db';
+import { ensureLocalBase } from '../lib/foods/localBase';
+import { ToastProvider } from '../ui/Toast';
 import { UpdateBanner } from './UpdateBanner';
 
 export function App() {
   const data = useProfileData();
+
+  // Load the bundled food base into IndexedDB once per base version (works offline via the SW cache)
+  useEffect(() => {
+    ensureLocalBase(db).catch((error: unknown) => console.error('Local food base', error));
+  }, []);
 
   let content;
   if (data.status === 'loading') {
@@ -25,6 +37,9 @@ export function App() {
         <Route element={<Layout />}>
           <Route index element={<DiaryPage />} />
           <Route path="add" element={<SearchPage />} />
+          <Route path="food/:id" element={<FoodPage />} />
+          <Route path="quick" element={<QuickAddPage />} />
+          <Route path="entry/:id" element={<EntryEditPage />} />
           <Route path="stats" element={<StatsPage />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="profile/edit" element={<ProfileEditPage />} />
@@ -37,9 +52,9 @@ export function App() {
   }
 
   return (
-    <>
+    <ToastProvider>
       {content}
       <UpdateBanner />
-    </>
+    </ToastProvider>
   );
 }

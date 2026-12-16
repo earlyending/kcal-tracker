@@ -1,7 +1,7 @@
 {
   "name": "kcal-tracker",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,7 +12,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "format": "prettier --write .",
-    "icons": "pwa-assets-generator"
+    "icons": "pwa-assets-generator",
+    "build:foods": "node scripts/build-foods/build.ts"
   },
   "dependencies": {
     "dexie": "^4.4.7",

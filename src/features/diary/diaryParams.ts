@@ -1,0 +1,37 @@
+import { useSearchParams } from 'react-router';
+import { localDateString, parseLocalDate } from '../../lib/date';
+import { MEALS } from '../../lib/db/diaryRepo';
+import type { Meal } from '../../lib/db/types';
+
+/** Meal suggested by the time of day (local clock). */
+export function mealForTime(date: Date = new Date()): Meal {
+  const h = date.getHours();
+  if (h >= 4 && h < 11) return 'breakfast';
+  if (h >= 11 && h < 16) return 'lunch';
+  if (h >= 16 && h < 21) return 'dinner';
+  return 'snack';
+}
+
+export function isMeal(value: string | null): value is Meal {
+  return MEALS.some((m) => m.value === value);
+}
+
+export function mealTitle(meal: Meal): string {
+  return MEALS.find((m) => m.value === meal)?.title ?? meal;
+}
+
+/** ?date=YYYY-MM-DD&meal=lunch, with safe defaults. */
+export function useDiaryParams(): { date: string; meal: Meal; today: string } {
+  const [params] = useSearchParams();
+  const today = localDateString();
+  const rawDate = params.get('date');
+  const date = rawDate && parseLocalDate(rawDate) ? rawDate : today;
+  const rawMeal = params.get('meal');
+  return { date, meal: isMeal(rawMeal) ? rawMeal : mealForTime(), today };
+}
+
+export function diaryQuery(date: string, meal?: Meal): string {
+  const p = new URLSearchParams({ date });
+  if (meal) p.set('meal', meal);
+  return `?${p.toString()}`;
+}
