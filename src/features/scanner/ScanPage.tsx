@@ -14,6 +14,9 @@ type CameraState =
   | { status: 'found'; code: string }
   | { status: 'error'; message: string };
 
+const READER_FAILED_MESSAGE =
+  'Не удалось запустить распознавание штрихкодов. Проверьте интернет (при первом запуске сканер загружается) и откройте экран заново, или введите цифры.';
+
 function cameraErrorMessage(error: unknown): string {
   const name = error instanceof DOMException || error instanceof Error ? error.name : '';
   if (name === 'NotAllowedError' || name === 'SecurityError') {
@@ -54,26 +57,34 @@ export function ScanPage() {
         setCamera({ status: 'error', message: cameraErrorMessage(undefined) });
         return;
       }
+      // Load the reader while the camera starts; keep the stream in `stream` at once,
+      // so the camera is turned off even if something later fails.
+      const detectorLoading = getDetector();
+      detectorLoading.catch(() => undefined); // handled below
       try {
-        const [media, detector] = await Promise.all([
-          navigator.mediaDevices.getUserMedia({
-            audio: false,
-            video: {
-              facingMode: { ideal: 'environment' },
-              width: { ideal: 1280 },
-              height: { ideal: 720 },
-            },
-          }),
-          getDetector(),
-        ]);
-        stream = media;
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: false,
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+          },
+        });
+      } catch (e) {
+        stop();
+        setCamera({ status: 'error', message: cameraErrorMessage(e) });
+        return;
+      }
+      try {
         const video = videoRef.current;
         if (stopped || !video) {
           stop();
           return;
         }
-        video.srcObject = media;
+        video.srcObject = stream;
         await video.play();
+        const detector = await detectorLoading;
+        if (stopped) return;
         setCamera({ status: 'running' });
         const confirmer = new ReadConfirmer();
         let busy = false;
@@ -96,9 +107,9 @@ export function ScanPage() {
               busy = false;
             });
         }, SCAN_INTERVAL_MS);
-      } catch (e) {
+      } catch {
         stop();
-        setCamera({ status: 'error', message: cameraErrorMessage(e) });
+        setCamera({ status: 'error', message: READER_FAILED_MESSAGE });
       }
     }
 

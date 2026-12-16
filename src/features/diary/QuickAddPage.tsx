@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useOnce } from '../../ui/useOnce';
 import { useNavigate } from 'react-router';
 import { db } from '../../lib/db/db';
 import { MEALS, addQuickEntry } from '../../lib/db/diaryRepo';
@@ -37,6 +38,8 @@ export function QuickAddPage() {
     const v = parse(f);
     if (texts[f].trim() !== '' && (v === undefined || v < 0)) errors[f] = 'Число не меньше 0';
   }
+
+  const [busy, once] = useOnce();
 
   async function save() {
     if (Object.keys(errors).length > 0 || kcal === undefined) {
@@ -100,7 +103,9 @@ export function QuickAddPage() {
           </div>
         </div>
       </Card>
-      <PrimaryButton onClick={() => void save()}>Добавить</PrimaryButton>
+      <PrimaryButton onClick={() => void once(save)} disabled={busy}>
+        Добавить
+      </PrimaryButton>
     </div>
   );
 }

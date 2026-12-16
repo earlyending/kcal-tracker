@@ -117,7 +117,12 @@ function firstBrand(value: unknown): string | undefined {
       ? value.split(',')[0]
       : undefined;
   const brand = text(raw);
-  return brand?.replace(/^[a-z]{2}:/, '');
+  if (!brand) return undefined;
+  // Search-a-licious gives tags like "xx:северодвинск-молоко": make them readable
+  const tag = /^[a-z]{2}:/.exec(brand);
+  if (!tag) return brand;
+  const words = brand.slice(tag[0].length).replaceAll('-', ' ').trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : undefined;
 }
 
 /**

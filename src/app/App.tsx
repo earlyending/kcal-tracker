@@ -26,8 +26,16 @@ export function App() {
   const data = useProfileData();
 
   // Load the bundled food base into IndexedDB once per base version (works offline via the SW cache)
+  // If the very first start is offline, try again as soon as the network is back.
   useEffect(() => {
-    ensureLocalBase(db).catch((error: unknown) => console.error('Local food base', error));
+    const load = () =>
+      ensureLocalBase(db).then(
+        () => window.removeEventListener('online', load),
+        (error: unknown) => console.error('Local food base', error),
+      );
+    window.addEventListener('online', load);
+    void load();
+    return () => window.removeEventListener('online', load);
   }, []);
 
   let content;

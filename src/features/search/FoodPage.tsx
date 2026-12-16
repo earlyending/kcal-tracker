@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useOnce } from '../../ui/useOnce';
 import { Link, useNavigate, useParams } from 'react-router';
 import { db } from '../../lib/db/db';
 import { MEALS, addFoodEntry, setFavorite } from '../../lib/db/diaryRepo';
@@ -91,6 +92,8 @@ function FoodCard({ food }: { food: Food }) {
     setUnit(next);
     setAmount(next === 'serving' ? '1' : next === 'ml' ? '250' : '100');
   }
+
+  const [busy, once] = useOnce();
 
   async function add() {
     if (grams <= 0) {
@@ -268,7 +271,9 @@ function FoodCard({ food }: { food: Food }) {
         {food.source === 'custom' && <p className="text-muted mt-3 text-xs">Свой продукт.</p>}
       </Card>
 
-      <PrimaryButton onClick={() => void add()}>Добавить в дневник</PrimaryButton>
+      <PrimaryButton onClick={() => void once(add)} disabled={busy}>
+        Добавить в дневник
+      </PrimaryButton>
     </div>
   );
 }

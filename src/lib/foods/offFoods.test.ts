@@ -89,6 +89,12 @@ describe('OFF parsing additions', () => {
     ).toEqual({ fat: 3 });
   });
 
+  it('makes brand tags from search readable', () => {
+    expect(toOffProduct({ code: '1', brands: ['xx:северодвинск-молоко', 'xx:other'] })?.brand).toBe(
+      'Северодвинск молоко',
+    );
+  });
+
   it('ignores a wrong serving and wrong field types', () => {
     const p = toOffProduct({ code: '1', serving_quantity: 0, nutriments: 'oops', product_name: 5 });
     expect(p).toEqual({ code: '1', name: undefined, brand: undefined, per100g: {} });

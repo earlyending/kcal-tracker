@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useOnce } from '../../ui/useOnce';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { db } from '../../lib/db/db';
 import { newId } from '../../lib/db/diaryRepo';
@@ -46,6 +47,8 @@ export function CustomFoodPage() {
   const result = validateCustomFood(draft);
   const errors = showErrors && !result.ok ? result.errors : {};
   const suspicious = result.ok && qualityFlag(result.per100g) === 'suspicious';
+
+  const [busy, once] = useOnce();
 
   async function save() {
     if (!result.ok) {
@@ -124,7 +127,9 @@ export function CustomFoodPage() {
           возможно, на упаковке значения на порцию, а не на 100 г.
         </Warning>
       )}
-      <PrimaryButton onClick={() => void save()}>Сохранить продукт</PrimaryButton>
+      <PrimaryButton onClick={() => void once(save)} disabled={busy}>
+        Сохранить продукт
+      </PrimaryButton>
     </div>
   );
 }
