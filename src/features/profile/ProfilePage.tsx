@@ -160,6 +160,7 @@ export function ProfilePage() {
 
       <NavRow to="/profile/edit">Изменить данные</NavRow>
       <NavRow to="/profile/norms">Настроить норму вручную</NavRow>
+      <NavRow to="/profile/data">Данные и резервная копия</NavRow>
       <NavRow to="/profile/diagnostics">Диагностика</NavRow>
       <p className="text-muted mt-6 text-center text-xs">Версия {__APP_VERSION__}</p>
     </section>

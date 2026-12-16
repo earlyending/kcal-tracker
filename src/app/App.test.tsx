@@ -277,3 +277,66 @@ describe('diary flow', () => {
     expect(await screen.findByRole('heading', { name: 'Сегодня' })).toBeInTheDocument();
   });
 });
+
+describe('data page', () => {
+  beforeEach(async () => {
+    await saveProfileWithWeight(db, example, 80, localDateString());
+  });
+
+  it('«Сохранить копию» downloads a file and remembers the date', async () => {
+    const user = userEvent.setup();
+    const created: Blob[] = [];
+    URL.createObjectURL = (blob: Blob) => {
+      created.push(blob);
+      return 'blob:test';
+    };
+    URL.revokeObjectURL = () => undefined;
+    renderAt('/profile/data');
+    expect(await screen.findByText(/ещё не было/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Сохранить копию' }));
+    expect(await screen.findByText(/Файл сохранён: tracker-backup-/)).toBeInTheDocument();
+    expect(screen.queryByText(/ещё не было/)).not.toBeInTheDocument();
+    const text = await (created[0] as Blob).text();
+    expect(JSON.parse(text)).toMatchObject({ app: 'kcal-tracker', format: 1 });
+  });
+
+  it('restore: broken file is rejected, valid file replaces data after confirmation', async () => {
+    const user = userEvent.setup();
+    renderAt('/profile/data');
+    const input = await screen.findByLabelText('Выбрать файл копии…');
+
+    await user.upload(input, new File(['{oops'], 'bad.json', { type: 'application/json' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('не удалось прочитать JSON');
+
+    const backup = {
+      app: 'kcal-tracker',
+      format: 1,
+      exportedAt: '2026-12-01T10:00:00.000Z',
+      data: {
+        profile: [{ ...example, id: 'me', updatedAt: 1 }],
+        settings: [],
+        weights: [{ date: '2026-12-01', kg: 79 }],
+        foods: [],
+        recipes: [],
+        log: [
+          {
+            id: 'r1',
+            date: localDateString(),
+            meal: 'lunch',
+            snapshot: { name: 'Из копии', per100g: { kcal: 500 } },
+            grams: 100,
+            createdAt: 1,
+          },
+        ],
+      },
+    };
+    await user.upload(
+      input,
+      new File([JSON.stringify(backup)], 'ok.json', { type: 'application/json' }),
+    );
+    expect(await screen.findByText(/записей в дневнике — 1/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Заменить данные' }));
+    expect(await screen.findByText('Из копии')).toBeInTheDocument();
+    expect(await db.weights.toArray()).toEqual([{ date: '2026-12-01', kg: 79 }]);
+  });
+});

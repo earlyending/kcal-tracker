@@ -34,15 +34,18 @@ export function PrimaryButton({
 export function SecondaryButton({
   children,
   onClick,
+  disabled,
 }: {
   children: ReactNode;
   onClick: () => void;
+  disabled?: boolean;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="border-border text-text min-h-12 w-full rounded-xl border px-4"
+      disabled={disabled}
+      className="border-border text-text min-h-12 w-full rounded-xl border px-4 disabled:opacity-50"
     >
       {children}
     </button>

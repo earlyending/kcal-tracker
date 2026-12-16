@@ -13,6 +13,7 @@ import { NormsSettingsPage } from '../features/profile/NormsSettingsPage';
 import { Onboarding } from '../features/profile/Onboarding';
 import { useProfileData } from '../features/profile/useProfileData';
 import { DiagnosticsPage } from '../features/diagnostics/DiagnosticsPage';
+import { DataPage } from '../features/backup/DataPage';
 import { db } from '../lib/db/db';
 import { ensureLocalBase } from '../lib/foods/localBase';
 import { ToastProvider } from '../ui/Toast';
@@ -45,6 +46,7 @@ export function App() {
           <Route path="profile/edit" element={<ProfileEditPage />} />
           <Route path="profile/norms" element={<NormsSettingsPage />} />
           <Route path="profile/diagnostics" element={<DiagnosticsPage />} />
+          <Route path="profile/data" element={<DataPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
