@@ -1,6 +1,7 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { PageTitle } from '../../ui/Placeholder';
+import { isStandalone, isStoragePersisted } from '../../lib/platform';
 import {
   fetchOffProduct,
   searchOff,
@@ -127,12 +128,8 @@ function SearchOutcome({ outcome }: { outcome: Timed<OffSearchResult> }) {
   );
 }
 
-function isStandalone(): boolean {
-  const nav = navigator as Navigator & { standalone?: boolean };
-  return nav.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
-}
-
-function yesNo(value: boolean): string {
+function yesNo(value: boolean | undefined): string {
+  if (value === undefined) return 'не поддерживается';
   return value ? 'да' : 'нет';
 }
 
@@ -147,6 +144,17 @@ export function DiagnosticsPage() {
   const [productOutcome, setProductOutcome] = useState<Timed<OffProductResult>>();
   const [searchOutcome, setSearchOutcome] = useState<Timed<OffSearchResult>>();
   const [busy, setBusy] = useState<'product' | 'search' | null>(null);
+  const [persisted, setPersisted] = useState<boolean | undefined | 'loading'>('loading');
+
+  useEffect(() => {
+    let alive = true;
+    void isStoragePersisted().then((v) => {
+      if (alive) setPersisted(v);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   async function checkProduct() {
     setBusy('product');
@@ -224,6 +232,8 @@ export function DiagnosticsPage() {
           <dd>{yesNo(navigator.onLine)}</dd>
           <dt className="text-muted">Офлайн-кеш работает</dt>
           <dd>{yesNo(swActive)}</dd>
+          <dt className="text-muted">Постоянное хранилище</dt>
+          <dd>{persisted === 'loading' ? '…' : yesNo(persisted)}</dd>
           <dt className="text-muted">Версия</dt>
           <dd>{__APP_VERSION__}</dd>
           <dt className="text-muted">Сборка</dt>

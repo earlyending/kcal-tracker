@@ -1,0 +1,63 @@
+// Data model from docs/ARCHITECTURE.md. foods/recipes/log are created in schema v1 but used from phase 3.
+import type { Profile } from '../nutrition/types';
+
+/** Everything per 100 g; undefined = no data (never 0). */
+export type Nutrients = {
+  kcal?: number;
+  protein?: number;
+  fat?: number;
+  carbs?: number;
+  fiber?: number;
+  sugar?: number;
+  satFat?: number;
+  salt?: number;
+  alcohol?: number;
+  micro?: Record<string, number>;
+};
+
+export type Serving = { label: string; grams: number };
+
+export type Food = {
+  id: string;
+  source: 'local' | 'off' | 'usda' | 'custom' | 'recipe';
+  sourceId?: string;
+  barcode?: string;
+  name: string;
+  brand?: string;
+  aliases?: string[];
+  per100g: Nutrients;
+  servings: Serving[];
+  densityGPerMl?: number;
+  qualityFlag?: 'ok' | 'suspicious';
+  favorite?: boolean;
+  lastUsedAt?: number;
+  updatedAt: number;
+};
+
+export type Recipe = {
+  id: string;
+  name: string;
+  ingredients: { foodId: string; grams: number }[];
+  cookedWeightG?: number;
+  servingsCount?: number;
+  foodId: string;
+};
+
+export type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snack';
+
+export type LogEntry = {
+  id: string;
+  date: string; // local 'YYYY-MM-DD'
+  meal: Meal;
+  foodId?: string;
+  snapshot: { name: string; brand?: string; per100g: Nutrients };
+  grams: number;
+  createdAt: number;
+};
+
+export type WeightEntry = { date: string; kg: number };
+
+/** The single profile row */
+export type ProfileRecord = Profile & { id: 'me'; updatedAt: number };
+
+export type SettingRecord = { key: string; value: unknown };
