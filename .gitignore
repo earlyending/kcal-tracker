@@ -1,0 +1,21 @@
+node_modules/
+dist/
+dev-dist/
+coverage/
+.vite/
+
+# Сырые выгрузки USDA (большие, скачиваются скриптом)
+scripts/build-foods/raw/
+
+# Локальные настройки и секреты
+.env
+.env.*
+CLAUDE.local.md
+.claude/settings.local.json
+
+# ОС и редакторы
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+*.log
