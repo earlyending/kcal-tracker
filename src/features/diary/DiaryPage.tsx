@@ -3,7 +3,13 @@ import { useRef, useState, type TouchEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { addDays, formatDayTitle } from '../../lib/date';
 import { db } from '../../lib/db/db';
-import { MEALS, copyEntries, entriesForDay } from '../../lib/db/diaryRepo';
+import {
+  MEALS,
+  clearMeal,
+  copyEntries,
+  entriesForDay,
+  restoreEntries,
+} from '../../lib/db/diaryRepo';
 import type { LogEntry, Meal } from '../../lib/db/types';
 import { balance, sumEntries, type Totals } from '../../lib/nutrition/entries';
 import { computeNorms, type Norms } from '../../lib/nutrition/norms';
@@ -170,6 +176,16 @@ function MealSection({
     });
   }
 
+  async function clearAll() {
+    setMenu(false);
+    const removed = await clearMeal(db, date, meal);
+    toast({
+      text: `Очищено: ${mealTitle(meal)} (${removed.length})`,
+      actionLabel: 'Отменить',
+      onAction: () => void restoreEntries(db, removed),
+    });
+  }
+
   async function copyTo(target: string) {
     setCopying(false);
     setMenu(false);
@@ -208,6 +224,11 @@ function MealSection({
           {entries.length > 0 && (
             <button type="button" className="text-accent min-h-11" onClick={() => setCopying(true)}>
               Копировать на дату…
+            </button>
+          )}
+          {entries.length > 0 && (
+            <button type="button" className="text-danger min-h-11" onClick={() => void clearAll()}>
+              Очистить всё
             </button>
           )}
           <Link

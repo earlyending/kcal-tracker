@@ -4,9 +4,11 @@ import { TrackerDB } from './db';
 import {
   addFoodEntry,
   addQuickEntry,
+  clearMeal,
   copyEntries,
   deleteEntry,
   entriesForDay,
+  restoreEntries,
   restoreEntry,
   setFavorite,
   updateEntry,
@@ -133,6 +135,20 @@ describe('diary entries', () => {
     ]);
     expect(new Set((await db.log.toArray()).map((e) => e.id)).size).toBe(9);
     expect(await copyEntries(db, { date: '2020-01-01' }, { date: '2026-12-16' })).toBe(0);
+  });
+
+  it('clears one meal of one day and can restore it', async () => {
+    await addQuickEntry(db, { date: '2026-12-16', meal: 'breakfast', kcal: 300 });
+    await addQuickEntry(db, { date: '2026-12-16', meal: 'breakfast', kcal: 100 });
+    await addQuickEntry(db, { date: '2026-12-16', meal: 'lunch', kcal: 500 });
+    await addQuickEntry(db, { date: '2026-12-15', meal: 'breakfast', kcal: 200 });
+    const removed = await clearMeal(db, '2026-12-16', 'breakfast');
+    expect(removed).toHaveLength(2);
+    expect((await entriesForDay(db, '2026-12-16')).map((e) => e.meal)).toEqual(['lunch']);
+    expect(await db.log.count()).toBe(2); // other day untouched
+    await restoreEntries(db, removed);
+    expect(await db.log.count()).toBe(4);
+    expect(await clearMeal(db, '2026-12-16', 'snack')).toEqual([]);
   });
 
   it('favourite toggle', async () => {

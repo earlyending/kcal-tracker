@@ -271,6 +271,14 @@ describe('diary flow', () => {
     expect(await screen.findByText('Овсянка')).toBeInTheDocument();
     expect(await db.log.where('date').equals(today).count()).toBe(1);
 
+    // «Очистить всё» empties the meal, «Отменить» brings it back
+    await user.click(screen.getByRole('button', { name: 'Действия: Завтрак' }));
+    await user.click(screen.getByRole('button', { name: 'Очистить всё' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Очищено: Завтрак (1)');
+    await waitFor(() => expect(screen.queryByText('Овсянка')).not.toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: 'Отменить' }));
+    expect(await screen.findByText('Овсянка')).toBeInTheDocument();
+
     await user.click(screen.getByRole('button', { name: 'Предыдущий день' }));
     expect(await screen.findByRole('heading', { name: 'Вчера' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Сегодня' }));

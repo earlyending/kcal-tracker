@@ -130,3 +130,16 @@ export async function copyEntries(
 export async function setFavorite(db: TrackerDB, foodId: string, favorite: boolean): Promise<void> {
   await db.foods.update(foodId, { favorite });
 }
+
+/** Deletes all entries of one meal on a day and returns them, so the UI can offer «Отменить». */
+export async function clearMeal(db: TrackerDB, date: string, meal: Meal): Promise<LogEntry[]> {
+  return db.transaction('rw', db.log, async () => {
+    const entries = (await entriesForDay(db, date)).filter((e) => e.meal === meal);
+    await db.log.bulkDelete(entries.map((e) => e.id));
+    return entries;
+  });
+}
+
+export async function restoreEntries(db: TrackerDB, entries: LogEntry[]): Promise<void> {
+  await db.log.bulkPut(entries);
+}
