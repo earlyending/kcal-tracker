@@ -26,19 +26,20 @@
 /*
  * Design tokens: shadcn/ui «Zinc» dark + a small dark-blue accent.
  * Source of truth for the rules: DESIGN.md (owner decisions A/A, 2026-12-17).
- * Colour goes only to data (macros, status, charts) and the one primary action.
+ * Colour goes to data (macros, status, charts), the primary action and category icons
+ * (IconTile: each section has its own hue, owner request 2026-12-17).
  * No gradients, glows, coloured shadows or background blur.
  */
 @theme {
   --font-sans: 'Inter Variable', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 
   --color-bg: #09090b; /* zinc-950: page, tab bar, inputs */
-  --color-surface: #18181b; /* zinc-900: cards, menus, dialogs */
-  --color-surface-2: #27272a; /* zinc-800: secondary buttons, tracks, selected segment */
-  --color-border: #27272a; /* zinc-800: card borders, dividers */
-  --color-input: #66666f; /* input and outline-button borders: 3.5:1 on bg, 3.1:1 on surface (WCAG 1.4.11) */
+  --color-surface: #1c1c20; /* cards, menus, dialogs: a clear step above the page */
+  --color-surface-2: #2c2c31; /* secondary buttons, tracks, segment track */
+  --color-border: #2f2f35; /* card borders, dividers */
+  --color-input: #6a6a73; /* input and outline-button borders: 3.7:1 on bg, 3.2:1 on surface (WCAG 1.4.11) */
   --color-text: #fafafa; /* zinc-50 */
-  --color-muted: #a1a1aa; /* zinc-400: secondary text (6.4:1 on surface) */
+  --color-muted: #a1a1aa; /* zinc-400: secondary text */
 
   --color-primary: #e4e4e7; /* zinc-200: the primary button (shadcn standard) */
   --color-primary-hover: #d4d4d8; /* zinc-300: pressed */

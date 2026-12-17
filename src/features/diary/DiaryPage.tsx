@@ -25,6 +25,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
+import { IconTile } from '../../ui/IconTile';
+import { TONE_TEXT, type Tone } from '../../ui/tones';
 import { addDays, formatDayTitle, formatLongDate } from '../../lib/date';
 import { db } from '../../lib/db/db';
 import {
@@ -171,7 +173,7 @@ function Summary({
         <dl className="grid flex-1 gap-3.5">
           <div>
             <dt className="text-muted flex items-center gap-1.5 text-xs">
-              <Utensils className="size-3.5" aria-hidden="true" />
+              <Utensils className={cn('size-3.5', TONE_TEXT.amber)} aria-hidden="true" />
               Съедено
             </dt>
             <dd className="text-xl font-semibold tabular-nums">
@@ -180,7 +182,7 @@ function Summary({
           </div>
           <div>
             <dt className="text-muted flex items-center gap-1.5 text-xs">
-              <Target className="size-3.5" aria-hidden="true" />
+              <Target className={cn('size-3.5', TONE_TEXT.blue)} aria-hidden="true" />
               Цель
             </dt>
             <dd data-testid="target" className="text-xl font-semibold tabular-nums">
@@ -224,9 +226,9 @@ function Summary({
       )}
       <Link
         to={`/micros${diaryQuery(date)}`}
-        className="text-muted active:text-text -mb-1 mt-3 flex min-h-11 items-center gap-2 border-t border-border pt-1 text-sm"
+        className="text-muted active:text-text -mb-1 mt-3 flex min-h-12 items-center gap-3 border-t border-border pt-3 text-sm"
       >
-        <Pill className="size-4" aria-hidden="true" />
+        <IconTile icon={Pill} tone="emerald" size="sm" />
         <span className="text-text flex-1">Витамины и минералы</span>
         <ChevronRight className="size-4" aria-hidden="true" />
       </Link>
@@ -306,9 +308,16 @@ const MEAL_ICONS: Record<Meal, LucideIcon> = {
   snack: Apple,
 };
 
+/** Each meal keeps its own colour everywhere (DESIGN.md «Icon tile»). */
+const MEAL_TONE: Record<Meal, Tone> = {
+  breakfast: 'amber',
+  lunch: 'orange',
+  dinner: 'indigo',
+  snack: 'emerald',
+};
+
 function MealIcon({ meal }: { meal: Meal }) {
-  const Icon = MEAL_ICONS[meal];
-  return <Icon className="text-muted size-5 shrink-0" aria-hidden="true" />;
+  return <IconTile icon={MEAL_ICONS[meal]} tone={MEAL_TONE[meal]} />;
 }
 
 function MealSection({

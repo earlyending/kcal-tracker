@@ -26,7 +26,10 @@ export function BackupReminder() {
   if (!state?.show) return null;
 
   return (
-    <div role="note" className="surface-card mb-3 flex items-center gap-3 rounded-xl p-3 pl-3.5">
+    <div
+      role="note"
+      className="mb-3 flex items-center gap-3 rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 pl-3.5"
+    >
       <DatabaseBackup className="text-warning size-5 shrink-0" aria-hidden="true" />
       <p className="min-w-0 flex-1 text-sm">
         {state.days === undefined

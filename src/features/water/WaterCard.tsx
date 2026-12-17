@@ -10,6 +10,7 @@ import { Button } from '../../ui/button';
 import { inputClass } from '../../ui/buttonVariants';
 import { cn } from '../../ui/cn';
 import { Card } from '../../ui/controls';
+import { IconTile } from '../../ui/IconTile';
 import { useToast } from '../../ui/Toast';
 
 const MAX_GLASSES = 12;
@@ -66,7 +67,7 @@ export function WaterCard({ date, goalMl }: { date: string; goalMl: number }) {
   return (
     <Card>
       <div className="flex items-center gap-3">
-        <Droplet className="text-muted size-5 shrink-0" aria-hidden="true" />
+        <IconTile icon={Droplet} tone="sky" />
         <div className="min-w-0 flex-1">
           <h2 className="leading-tight font-semibold">Вода</h2>
           <p className="text-muted text-xs tabular-nums" data-testid="water-total">
@@ -106,7 +107,7 @@ export function WaterCard({ date, goalMl }: { date: string; goalMl: number }) {
               aria-hidden="true"
               className={cn(
                 'size-6 flex-1 transition-colors',
-                filled ? 'fill-chart text-chart' : 'text-input',
+                filled ? 'fill-sky-400 text-sky-300' : 'text-input',
               )}
             />
           );

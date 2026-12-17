@@ -11,7 +11,7 @@ const TABS: Tab[] = [
   { to: '/profile', label: 'Профиль', icon: UserRound },
 ];
 
-/** Full-width iOS tab bar (DESIGN.md «Tab bar»): top hairline, safe area below, no fills. */
+/** Full-width iOS tab bar (DESIGN.md «Tab bar»): top hairline, safe area below, tinted pill on the active tab. */
 export function BottomNav() {
   return (
     <nav
@@ -38,11 +38,18 @@ export function BottomNav() {
           >
             {({ isActive }) => (
               <>
-                <Icon
-                  className={cn('size-6', isActive && 'text-accent')}
-                  style={isActive ? { strokeWidth: 2 } : undefined}
-                  aria-hidden="true"
-                />
+                <span
+                  className={cn(
+                    'flex h-7 w-14 items-center justify-center rounded-full transition-colors',
+                    isActive && 'bg-accent/15 text-accent',
+                  )}
+                >
+                  <Icon
+                    className="size-6"
+                    style={isActive ? { strokeWidth: 2 } : undefined}
+                    aria-hidden="true"
+                  />
+                </span>
                 {label}
               </>
             )}

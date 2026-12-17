@@ -14,6 +14,8 @@ import { ACTIVITY_OPTIONS, GOAL_OPTIONS, MIN_SAFE_KCAL } from '../../lib/nutriti
 import { computeNorms, type NormKey, type Norms } from '../../lib/nutrition/norms';
 import type { Profile } from '../../lib/nutrition/types';
 import { Card, Warning } from '../../ui/controls';
+import { IconTile } from '../../ui/IconTile';
+import type { Tone } from '../../ui/tones';
 import { PageTitle } from '../../ui/Placeholder';
 import { useProfileData } from './useProfileData';
 
@@ -94,27 +96,32 @@ function NormWarnings({ norms, profile }: { norms: Norms; profile: Profile }) {
   );
 }
 
-const NAV: { to: string; label: string; icon: LucideIcon }[] = [
-  { to: '/profile/edit', label: 'Изменить данные', icon: UserPen },
-  { to: '/profile/norms', label: 'Настроить норму вручную', icon: SlidersHorizontal },
-  { to: '/profile/data', label: 'Данные и резервная копия', icon: DatabaseBackup },
-  { to: '/profile/about', label: 'О приложении', icon: Info },
+const NAV: { to: string; label: string; icon: LucideIcon; tone: Tone }[] = [
+  { to: '/profile/edit', label: 'Изменить данные', icon: UserPen, tone: 'blue' },
+  {
+    to: '/profile/norms',
+    label: 'Настроить норму вручную',
+    icon: SlidersHorizontal,
+    tone: 'amber',
+  },
+  { to: '/profile/data', label: 'Данные и резервная копия', icon: DatabaseBackup, tone: 'emerald' },
+  { to: '/profile/about', label: 'О приложении', icon: Info, tone: 'violet' },
 ];
 
-/** iOS-settings-like group of links; plain muted icons (DESIGN.md: no coloured tiles). */
+/** iOS-settings-like group of links, each with its own colour (DESIGN.md «Icon tile»). */
 function NavGroup() {
   return (
     <nav
       aria-label="Настройки"
       className="surface-card overflow-hidden rounded-xl [&>a:last-child>span:last-child]:border-b-0"
     >
-      {NAV.map(({ to, label, icon: Icon }) => (
+      {NAV.map(({ to, label, icon, tone }) => (
         <Link
           key={to}
           to={to}
           className="flex min-h-[52px] items-center gap-3 pl-4 transition-colors active:bg-surface-2"
         >
-          <Icon className="text-muted size-5 shrink-0" aria-hidden="true" />
+          <IconTile icon={icon} tone={tone} size="sm" />
           <span className="flex min-h-[52px] flex-1 items-center justify-between border-b border-border pr-3">
             {label}
             <ChevronRight aria-hidden="true" className="text-muted/70 size-4" />
@@ -138,9 +145,7 @@ export function ProfilePage() {
     <section>
       <PageTitle>Профиль</PageTitle>
       <Card className="flex items-center gap-4">
-        <span className="bg-surface-2 text-muted flex size-14 shrink-0 items-center justify-center rounded-full">
-          <UserRound className="size-7" aria-hidden="true" />
-        </span>
+        <IconTile icon={UserRound} tone="blue" size="lg" className="rounded-full" />
         <div className="min-w-0">
           <h2 className="font-semibold">
             {profile.sex === 'male' ? 'Мужчина' : 'Женщина'}
@@ -152,7 +157,7 @@ export function ProfilePage() {
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
             <span className="border-input rounded-md border px-2 py-0.5">{activityTitle}</span>
-            <span className="border-input rounded-md border px-2 py-0.5">
+            <span className="bg-accent/15 text-accent rounded-md px-2 py-0.5">
               {goalTitle}
               {profile.goal !== 'maintain' && result.ok
                 ? `, ${formatNum(result.norms.rateKgPerWeek, 2)} кг/нед`

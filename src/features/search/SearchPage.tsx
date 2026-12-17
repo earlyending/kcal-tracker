@@ -17,6 +17,8 @@ import { Link, useNavigate } from 'react-router';
 import { ButtonLink } from '../../ui/button';
 import { buttonVariants, inputClass } from '../../ui/buttonVariants';
 import { cn } from '../../ui/cn';
+import { IconTile } from '../../ui/IconTile';
+import type { Tone } from '../../ui/tones';
 import { db } from '../../lib/db/db';
 import type { OffProduct } from '../../lib/foods/off';
 import { offProductToFood, saveOffFood, searchOffFoods } from '../../lib/foods/offFoods';
@@ -47,9 +49,16 @@ const SOURCE_ICON: Record<Food['source'], LucideIcon> = {
   recipe: CookingPot,
 };
 
+const SOURCE_TONE: Record<Food['source'], Tone> = {
+  local: 'emerald',
+  usda: 'emerald',
+  off: 'sky',
+  custom: 'violet',
+  recipe: 'orange',
+};
+
 function SourceIcon({ source }: { source: Food['source'] }) {
-  const Icon = SOURCE_ICON[source];
-  return <Icon className="text-muted size-5 shrink-0" aria-hidden="true" />;
+  return <IconTile icon={SOURCE_ICON[source]} tone={SOURCE_TONE[source]} />;
 }
 
 function FoodRow({ food, date, meal }: { food: Food; date: string; meal: Meal }) {
@@ -242,17 +251,17 @@ export function SearchPage() {
       </div>
       <nav aria-label="Ещё способы добавить" className="mb-5 grid grid-cols-2 gap-2">
         {[
-          { to: '/quick', label: 'Быстрая запись', icon: Zap },
-          { to: '/recipes', label: 'Рецепты', icon: CookingPot },
-          { to: '/sets', label: 'Наборы', icon: Layers },
-          { to: '/foods', label: 'Мои продукты', icon: Package },
-        ].map(({ to, label, icon: Icon }) => (
+          { to: '/quick', label: 'Быстрая запись', icon: Zap, tone: 'amber' },
+          { to: '/recipes', label: 'Рецепты', icon: CookingPot, tone: 'orange' },
+          { to: '/sets', label: 'Наборы', icon: Layers, tone: 'violet' },
+          { to: '/foods', label: 'Мои продукты', icon: Package, tone: 'sky' },
+        ].map(({ to, label, icon, tone }) => (
           <Link
             key={to}
             to={`${to}${diaryQuery(date, meal)}`}
-            className="surface-card active:bg-surface-2 flex min-h-12 items-center gap-2.5 rounded-lg px-3 text-sm font-medium transition-colors"
+            className="surface-card active:bg-surface-2 flex min-h-14 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors"
           >
-            <Icon className="text-muted size-5 shrink-0" aria-hidden="true" />
+            <IconTile icon={icon} tone={tone as Tone} size="sm" />
             {label}
           </Link>
         ))}

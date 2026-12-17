@@ -98,7 +98,7 @@ export function AboutPage() {
 
       <Card>
         <h2 className="mb-2 flex items-center gap-2 font-semibold">
-          <ShieldCheck className="text-muted size-5" aria-hidden="true" />
+          <ShieldCheck className="size-5 text-emerald-300" aria-hidden="true" />
           Ваши данные
         </h2>
         <p className="text-muted text-sm">

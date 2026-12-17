@@ -18,7 +18,7 @@ x-zsd:
   intent:
     audience: One person on an iPhone. The app is on the Home Screen and is often used with one hand.
     primary-task: Log food in the diary and read the kcal and macros that remain today.
-    character: shadcn/ui Zinc dark. Flat surfaces, hairline borders, one near-white primary action, a small dark-blue accent.
+    character: shadcn/ui Zinc dark. Flat surfaces, hairline borders, one near-white primary action, a dark-blue accent, one colour per section.
     density: comfortable
     theme: dark
     references:
@@ -28,16 +28,16 @@ x-zsd:
     must-use:
       - Near-white primary button with dark text (owner decision A, 2026-12-17).
       - Flat full-width bottom tab bar with a top hairline (owner decision A, 2026-12-17).
-      - Blue only for the focus ring, the active tab, links and chart series.
+      - Blue for the focus ring, the active tab, links and chart series.
+      - One fixed category colour per section on a flat tinted icon tile (owner request 2026-12-17, "добавь больше цветов").
       - Macro colours only for protein, fat and carbs data.
       - Visible text labels for controls; 44 px touch targets.
     must-avoid:
       - Gradients on surfaces, buttons or the page background.
       - Glow shadows, coloured shadows and drop shadows on cards.
       - Frosted glass (background blur).
-      - Coloured tiles or circles behind icons.
       - Icons with a tinted fill.
-      - Colour with no data function.
+      - "Random colours. A section always keeps its one category colour."
     preserve:
       - Dark theme only.
       - Zinc neutral scale.
@@ -55,6 +55,8 @@ x-zsd:
       - src/ui/menu.tsx
       - src/ui/Toast.tsx
       - src/app/BottomNav.tsx
+      - src/ui/IconTile.tsx
+      - src/ui/tones.ts
     style-sources:
       - src/index.css
     font-assets:
@@ -82,12 +84,12 @@ x-zsd:
 colors:
   background: "#09090B"
   on-background: "#FAFAFA"
-  surface: "#18181B"
+  surface: "#1C1C20"
   on-surface: "#FAFAFA"
-  surface-muted: "#27272A"
+  surface-muted: "#2C2C31"
   on-surface-muted: "#A1A1AA"
-  border: "#27272A"
-  input: "#66666F"
+  border: "#2F2F35"
+  input: "#6A6A73"
   primary: "#E4E4E7"
   primary-hover: "#D4D4D8"
   on-primary: "#18181B"
@@ -101,6 +103,13 @@ colors:
   on-error: "#09090B"
   success: "#4ADE80"
   warning: "#FBBF24"
+  category-amber: "#FCD34D"
+  category-orange: "#FDBA74"
+  category-indigo: "#A5B4FC"
+  category-emerald: "#6EE7B7"
+  category-sky: "#7DD3FC"
+  category-violet: "#C4B5FD"
+  category-rose: "#FDA4AF"
 typography:
   headline-lg:
     fontFamily: "Inter Variable, -apple-system, system-ui, sans-serif"
@@ -242,6 +251,38 @@ components:
     textColor: "{colors.on-error}"
     typography: "{typography.label-sm}"
     rounded: "{rounded.full}"
+  icon-tile-amber:
+    textColor: "{colors.category-amber}"
+    rounded: "{rounded.md}"
+    size: 36px
+  icon-tile-orange:
+    textColor: "{colors.category-orange}"
+    rounded: "{rounded.md}"
+    size: 36px
+  icon-tile-indigo:
+    textColor: "{colors.category-indigo}"
+    rounded: "{rounded.md}"
+    size: 36px
+  icon-tile-emerald:
+    textColor: "{colors.category-emerald}"
+    rounded: "{rounded.md}"
+    size: 36px
+  icon-tile-sky:
+    textColor: "{colors.category-sky}"
+    rounded: "{rounded.md}"
+    size: 36px
+  icon-tile-violet:
+    textColor: "{colors.category-violet}"
+    rounded: "{rounded.md}"
+    size: 36px
+  icon-tile-rose:
+    textColor: "{colors.category-rose}"
+    rounded: "{rounded.md}"
+    size: 36px
+  icon-tile-blue:
+    textColor: "{colors.accent}"
+    rounded: "{rounded.md}"
+    size: 36px
   alert-error:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.error}"
@@ -256,7 +297,7 @@ components:
 
 Tracker is a food diary for one person on an iPhone.
 The look is shadcn/ui Zinc dark with a small dark-blue accent.
-Colour shows data or the one primary action. Decoration gets no colour.
+Colour shows data, the one primary action and the section of an item.
 
 ### Implementation
 
@@ -279,6 +320,7 @@ Reuse `Button`, `Card`, `Segmented`, `TextInput`, `ProgressBar` and the dialog, 
 - `chart`: Use for the kcal series in charts and the kcal ring.
 - `protein`, `fat`, `carbs`: Use only for macro data (dots, bars, chart series). Text near them stays `on-surface`.
 - `on-error`: Use for text on an `error` badge.
+- `category-amber`, `category-orange`, `category-indigo`, `category-emerald`, `category-sky`, `category-violet`, `category-rose`: Use only as the icon colour of an icon tile. The tile fill is the same hue at 15% opacity.
 - `error`, `success`, `warning`: Use for status text and status icons. Show status with an icon and a word too.
 
 ## Typography
@@ -337,7 +379,7 @@ On focus, set the border to `ring`. For an invalid value, set the border to `err
 ### Card
 
 Use `card` for one group of related data with an optional `headline-md` title.
-Icons in a card title are plain `on-surface-muted` lucide icons with no tile behind them.
+A card title can start with an icon tile that shows the section.
 
 ### Tab bar
 
@@ -352,6 +394,14 @@ Use a `surface-muted` track and a `background` thumb for the selected item. Do n
 ### Alert
 
 Use `alert-error` and the warning variant for problems. Show an icon, a title and the next action.
+
+### Icon tile
+
+Use `icon-tile-*` to show the section of a row or card. Use `src/ui/IconTile.tsx`.
+
+Use one fixed colour per section. Meals: breakfast amber, lunch orange, dinner indigo, snack emerald.
+Other sections: water sky, sets violet, own products violet, recipes orange, store products sky, local foods emerald.
+Profile links: data blue, norms amber, backup emerald, about violet. Do not add a gradient, a shadow or a filled icon.
 
 ### Macro
 
@@ -387,7 +437,7 @@ Use `badge-error` for a small count or "over" label on the error colour.
 - Do give colour only to data and the primary action.
 - Do use tabular figures for numbers in lists and cards.
 - Do not add gradients, glows, coloured shadows or background blur.
-- Do not put icons on coloured tiles or circles.
+- Do not change the colour of a section from screen to screen.
 - Do not use more than one primary button in a group.
 - Do not use colour as the only status signal.
 - Do not use all caps for labels.
@@ -400,7 +450,7 @@ Do not animate page entry. With reduced motion, change states immediately.
 ## Iconography
 
 Use lucide icons at 20 px in lists and 24 px in the tab bar, stroke width 1.75.
-Icons are `on-surface-muted`, or `accent` for the active tab. Give icon-only buttons an accessible name.
+Icons are `on-surface-muted`, a category colour in an icon tile, or `accent` for the active tab. Give icon-only buttons an accessible name.
 
 ## Accessibility
 
