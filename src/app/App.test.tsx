@@ -720,3 +720,85 @@ describe('day swipe zones', () => {
     expect(await screen.findByRole('heading', { name: 'Вчера' })).toBeInTheDocument();
   });
 });
+
+describe('recipes (phase 5)', () => {
+  beforeEach(async () => {
+    await saveProfileWithWeight(db, example, 80, localDateString());
+  });
+
+  it('new recipe: add ingredients, cooked weight, servings → card → diary', async () => {
+    const user = userEvent.setup();
+    renderAt('/recipe/new?meal=lunch');
+    await waitFor(async () => expect(await db.foods.count()).toBeGreaterThan(400), {
+      timeout: 5000,
+    });
+    await user.type(await screen.findByLabelText('Название'), 'Каша с маслом');
+    await user.type(screen.getByLabelText('Добавить продукт в рецепт'), 'гречка варёная');
+    await user.click(
+      await screen.findByRole('button', { name: /Гречка варёная/ }, { timeout: 5000 }),
+    );
+    const g1 = screen.getByLabelText('Граммы: Гречка варёная');
+    await user.clear(g1);
+    await user.type(g1, '200');
+    await user.type(screen.getByLabelText('Добавить продукт в рецепт'), 'масло сливочное');
+    await user.click(await screen.findByRole('button', { name: /^Масло сливочное717/ }));
+    const g2 = screen.getByLabelText('Граммы: Масло сливочное');
+    await user.clear(g2);
+    await user.type(g2, '10');
+    await user.type(screen.getByLabelText('Порций'), '2');
+    // USDA: buckwheat 92, butter 717 → 255,7 kcal over 210 g → 122 / 100 g, 128 per serving
+    expect(screen.getByText('Всё блюдо, 210 г').closest('tr')).toHaveTextContent('256');
+    expect(screen.getByText(/Порция ≈ 105 г/).closest('tr')).toHaveTextContent('128');
+    await user.click(screen.getByRole('button', { name: 'Сохранить рецепт' }));
+
+    expect(await screen.findByRole('heading', { name: 'Каша с маслом' })).toBeInTheDocument();
+    await user.click(await screen.findByText(/Состав \(2\)/));
+    expect(screen.getByText('Гречка варёная')).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Порции' }));
+    await user.click(screen.getByRole('button', { name: 'Добавить в дневник' }));
+    await screen.findByRole('heading', { name: 'Сегодня' });
+    const [entry] = await db.log.toArray();
+    expect(entry?.grams).toBe(105);
+    expect(entry?.snapshot.name).toBe('Каша с маслом');
+    expect(((entry?.snapshot.per100g.kcal ?? 0) * 105) / 100).toBeCloseTo(127.85, 5);
+  });
+
+  it('built-in recipes are searchable, marked, and can be copied', async () => {
+    const user = userEvent.setup();
+    renderAt('/add');
+    await user.type(await screen.findByRole('searchbox'), 'борщ');
+    await user.click(await screen.findByText('Борщ с говядиной', {}, { timeout: 5000 }));
+    await user.click(await screen.findByText(/Состав \(8\)/));
+    expect(screen.getByText(/Усреднённый рецепт/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Действия с продуктом' }));
+    await user.click(
+      screen.getAllByRole('link', {
+        name: 'Сделать своим рецептом (копия для правки)',
+      })[0] as Element,
+    );
+    expect(await screen.findByLabelText('Название')).toHaveValue('Борщ с говядиной (мой)');
+    expect(screen.getByLabelText('Граммы: Свёкла сырая')).toHaveValue('300');
+    expect(screen.getByLabelText('Вес готового блюда')).toHaveValue('3450');
+  });
+
+  it('own recipe: swipe delete in the list, undo', async () => {
+    const user = userEvent.setup();
+    const { saveRecipe } = await import('../lib/db/recipeRepo');
+    const saved = await saveRecipe(db, {
+      name: 'Суп мамин',
+      ingredients: [{ foodId: 'x', name: 'Картофель', per100g: { kcal: 77 }, grams: 300 }],
+    });
+    renderAt('/recipes');
+    await screen.findByText('Суп мамин');
+    const row = screen.getAllByTestId('swipe-row')[0] as Element;
+    fireEvent.touchStart(row, { touches: [{ clientX: 300, clientY: 100 }] });
+    fireEvent.touchMove(row, { touches: [{ clientX: 250, clientY: 101 }] });
+    fireEvent.touchMove(row, { touches: [{ clientX: 180, clientY: 101 }] });
+    fireEvent.touchEnd(row, { changedTouches: [{ clientX: 180, clientY: 101 }] });
+    await user.click(screen.getByRole('button', { name: 'Удалить: Суп мамин' }));
+    await waitFor(() => expect(screen.queryByText('Суп мамин')).not.toBeInTheDocument());
+    expect(await db.recipes.get(saved.sourceId ?? '')).toBeUndefined();
+    await user.click(screen.getByRole('button', { name: 'Отменить' }));
+    expect(await screen.findByText('Суп мамин')).toBeInTheDocument();
+  });
+});

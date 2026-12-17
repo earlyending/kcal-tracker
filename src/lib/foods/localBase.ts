@@ -1,6 +1,7 @@
 // Imports the bundled USDA-based food base (public/data/foods.ru.json) into IndexedDB.
 import type { TrackerDB } from '../db/db';
 import type { Food, Nutrients } from '../db/types';
+import { BUILTIN_RECIPES_KEY, ensureBuiltinRecipes } from './builtinRecipes';
 
 export const LOCAL_DB_VERSION_KEY = 'localDbVersion';
 
@@ -63,6 +64,8 @@ export async function importLocalBase(db: TrackerDB, file: LocalBaseFile): Promi
     await db.foods.bulkDelete(existing.filter((f) => !keep.has(f.id)).map((f) => f.id));
     await db.foods.bulkPut(foods);
     await db.settings.put({ key: LOCAL_DB_VERSION_KEY, value: file.version });
+    // new base values → built-in recipes are recalculated from them
+    await db.settings.delete(BUILTIN_RECIPES_KEY);
   });
   return file.foods.length;
 }
@@ -79,5 +82,7 @@ export async function ensureLocalBase(
   if (!response.ok) throw new Error(`Не удалось загрузить базу продуктов (код ${response.status})`);
   const data: unknown = await response.json();
   if (!isLocalBaseFile(data)) throw new Error('Файл базы продуктов повреждён');
-  return importLocalBase(db, data);
+  const imported = await importLocalBase(db, data);
+  await ensureBuiltinRecipes(db);
+  return imported;
 }

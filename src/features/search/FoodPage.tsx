@@ -15,6 +15,9 @@ import { Card, FieldLabel, PrimaryButton, Segmented, Warning } from '../../ui/co
 import { diaryQuery, useDiaryParams } from '../diary/diaryParams';
 import { NutrientRow } from '../diary/nutrientsView';
 import { useFood } from '../foods/useFoods';
+import { deleteRecipe, restoreRecipe } from '../../lib/db/recipeRepo';
+import { isBuiltInRecipeFood } from '../../lib/foods/builtinRecipes';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { useToast } from '../../ui/Toast';
 
 type Unit = 'g' | 'serving' | 'ml';
@@ -78,6 +81,18 @@ function FoodCard({ food }: { food: Food }) {
 
   async function removeFood() {
     setMenu(false);
+    if (food.source === 'recipe' && food.sourceId) {
+      const removed = await deleteRecipe(db, food.sourceId);
+      void navigate(-1);
+      if (removed) {
+        toast({
+          text: `Удалён рецепт: ${food.name}`,
+          actionLabel: 'Отменить',
+          onAction: () => void restoreRecipe(db, removed),
+        });
+      }
+      return;
+    }
     await db.foods.delete(food.id);
     void navigate(-1);
     toast({
@@ -162,30 +177,11 @@ function FoodCard({ food }: { food: Food }) {
       {menu && (
         <Card>
           <div className="flex flex-col items-start">
-            {food.source === 'custom' ? (
-              <>
-                <Link
-                  to={`/food/${encodeURIComponent(food.id)}/edit`}
-                  className="text-accent flex min-h-11 items-center"
-                >
-                  Изменить
-                </Link>
-                <button
-                  type="button"
-                  className="text-danger min-h-11"
-                  onClick={() => void removeFood()}
-                >
-                  Удалить продукт
-                </button>
-              </>
-            ) : (
-              <Link
-                to={`/food/new${diaryQuery(params.date, meal)}&from=${encodeURIComponent(food.id)}`}
-                className="text-accent flex min-h-11 items-center"
-              >
-                Сделать своим (копия для правки)
-              </Link>
-            )}
+            <FoodActions
+              food={food}
+              query={diaryQuery(params.date, meal)}
+              onDelete={() => void removeFood()}
+            />
           </div>
         </Card>
       )}
@@ -322,19 +318,9 @@ function FoodCard({ food }: { food: Food }) {
           </p>
         )}
         {food.source === 'custom' && <p className="text-muted mt-3 text-xs">Свой продукт.</p>}
+        {food.source === 'recipe' && <RecipeComposition food={food} />}
         <p className="mt-3">
-          {food.source === 'custom' ? (
-            <Link to={`/food/${encodeURIComponent(food.id)}/edit`} className="text-accent text-sm">
-              Изменить продукт
-            </Link>
-          ) : (
-            <Link
-              to={`/food/new${diaryQuery(params.date, meal)}&from=${encodeURIComponent(food.id)}`}
-              className="text-accent text-sm"
-            >
-              Сделать своим (копия для правки)
-            </Link>
-          )}
+          <FoodActions food={food} query={diaryQuery(params.date, meal)} />
         </p>
       </Card>
 
@@ -342,5 +328,89 @@ function FoodCard({ food }: { food: Food }) {
         Добавить в дневник
       </PrimaryButton>
     </div>
+  );
+}
+
+/** «Изменить / Удалить / Сделать своим» depending on what the food is. */
+function FoodActions({
+  food,
+  query,
+  onDelete,
+}: {
+  food: Food;
+  query: string;
+  onDelete?: () => void;
+}) {
+  const link = 'text-accent flex min-h-11 items-center text-sm';
+  const del = onDelete && (
+    <button type="button" className="text-danger min-h-11 text-sm" onClick={onDelete}>
+      {food.source === 'recipe' ? 'Удалить рецепт' : 'Удалить продукт'}
+    </button>
+  );
+  if (food.source === 'recipe' && food.sourceId) {
+    const id = encodeURIComponent(food.sourceId);
+    if (isBuiltInRecipeFood(food)) {
+      return (
+        <Link to={`/recipe/new${query}&from=${id}`} className={link}>
+          Сделать своим рецептом (копия для правки)
+        </Link>
+      );
+    }
+    return (
+      <>
+        <Link to={`/recipe/${id}/edit`} className={link}>
+          Изменить рецепт
+        </Link>
+        {del}
+      </>
+    );
+  }
+  if (food.source === 'custom') {
+    return (
+      <>
+        <Link to={`/food/${encodeURIComponent(food.id)}/edit`} className={link}>
+          Изменить продукт
+        </Link>
+        {del}
+      </>
+    );
+  }
+  return (
+    <Link to={`/food/new${query}&from=${encodeURIComponent(food.id)}`} className={link}>
+      Сделать своим (копия для правки)
+    </Link>
+  );
+}
+
+/** Ingredients of a recipe, shown on its card. */
+function RecipeComposition({ food }: { food: Food }) {
+  const recipe = useLiveQuery(
+    () => (food.sourceId ? db.recipes.get(food.sourceId) : undefined),
+    [food.sourceId],
+  );
+  if (!recipe) return null;
+  return (
+    <details className="mt-3" open={false}>
+      <summary className="text-accent cursor-pointer py-2 text-sm">
+        Состав ({recipe.ingredients.length})
+      </summary>
+      <ul className="text-sm">
+        {recipe.ingredients.map((i) => (
+          <li key={i.foodId} className="border-border flex justify-between border-t py-1">
+            <span>{i.name}</span>
+            <span className="text-muted tabular-nums">{formatNum(i.grams, 0)} г</span>
+          </li>
+        ))}
+      </ul>
+      <p className="text-muted mt-2 text-xs">
+        {recipe.cookedWeightG
+          ? `Вес готового блюда: ${formatNum(recipe.cookedWeightG, 0)} г.`
+          : 'Вес готового блюда не указан: считается по сумме сырых весов.'}
+        {recipe.servingsCount ? ` Порций: ${recipe.servingsCount}.` : ''}
+        {recipe.builtIn
+          ? ' Усреднённый рецепт: значения рассчитаны по данным USDA FoodData Central для состава выше, ваш вариант может отличаться.'
+          : ''}
+      </p>
+    </details>
   );
 }

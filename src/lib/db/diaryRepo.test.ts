@@ -195,3 +195,25 @@ describe('local base import', () => {
     expect(await db.foods.get('my')).toBeDefined();
   });
 });
+
+describe('own recipes', () => {
+  it('save → food; edit keeps id; delete + restore', async () => {
+    const { saveRecipe, deleteRecipe, restoreRecipe } = await import('./recipeRepo');
+    const ingredients = [{ foodId: 'a', name: 'Гречка', per100g: { kcal: 92 }, grams: 200 }];
+    const food = await saveRecipe(db, { name: ' Каша ', ingredients, servingsCount: 2 });
+    expect(food).toMatchObject({ source: 'recipe', name: 'Каша', per100g: { kcal: 92 } });
+    const recipeId = food.sourceId as string;
+    const edited = await saveRecipe(
+      db,
+      { name: 'Каша', ingredients, cookedWeightG: 400, servingsCount: 2 },
+      recipeId,
+    );
+    expect(edited.id).toBe(food.id);
+    expect(edited.per100g.kcal).toBe(46);
+    const removed = await deleteRecipe(db, recipeId);
+    expect(await db.foods.get(food.id)).toBeUndefined();
+    if (removed) await restoreRecipe(db, removed);
+    expect((await db.foods.get(food.id))?.per100g.kcal).toBe(46);
+    await expect(saveRecipe(db, { name: 'x', ingredients: [] })).rejects.toThrow();
+  });
+});

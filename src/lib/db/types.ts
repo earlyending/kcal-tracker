@@ -34,13 +34,21 @@ export type Food = {
   updatedAt: number;
 };
 
+/** Ingredient with a snapshot of its values: editing or deleting the food later does not change the recipe. */
+export type RecipeIngredient = { foodId: string; name: string; per100g: Nutrients; grams: number };
+
 export type Recipe = {
   id: string;
   name: string;
-  ingredients: { foodId: string; grams: number }[];
+  ingredients: RecipeIngredient[];
+  /** Weight of the finished dish; without it the raw weights are summed (NUTRITION_MATH §6) */
   cookedWeightG?: number;
   servingsCount?: number;
+  /** The Food (source 'recipe') that represents this recipe in search and the diary */
   foodId: string;
+  /** Shipped with the app («усреднённый рецепт»), rebuilt from the local base */
+  builtIn?: boolean;
+  updatedAt: number;
 };
 
 export type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snack';

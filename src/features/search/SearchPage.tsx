@@ -211,6 +211,12 @@ export function SearchPage() {
       >
         Мои продукты
       </Link>
+      <Link
+        to={`/recipes${diaryQuery(date, meal)}`}
+        className="text-accent mb-4 ml-4 inline-block py-1 text-sm"
+      >
+        Рецепты
+      </Link>
 
       {foods === undefined && <p className="text-muted">Загрузка…</p>}
       {foods?.length === 0 && (
