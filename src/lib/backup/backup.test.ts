@@ -73,6 +73,7 @@ describe('JSON backup', () => {
       weights: 1,
       customFoods: 1,
       sets: 0,
+      water: 0,
       hasProfile: true,
     });
     await restoreBackup(other, parsed.backup);
@@ -225,7 +226,7 @@ describe('format 2: sets', () => {
     };
     await db.sets.add(set);
     const backup = await createBackup(db, 'test');
-    expect(backup.format).toBe(2);
+    expect(backup.format).toBe(3);
     const r2 = parseBackup(JSON.stringify(backup));
     expect(r2.ok && backupSummary(r2.backup).sets).toBe(1);
     await db.sets.clear();
@@ -258,5 +259,51 @@ describe('format 2: sets', () => {
     const r = parseBackup(JSON.stringify(bad));
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.error).toContain('sets.0.items.0.grams');
+  });
+});
+
+describe('format 3: water', () => {
+  it('format-2 files (no water) still restore; water round-trips in format 3', async () => {
+    const old = {
+      app: 'kcal-tracker',
+      format: 2,
+      exportedAt: 'x',
+      data: { profile: [], settings: [], weights: [], foods: [], recipes: [], log: [], sets: [] },
+    };
+    const r1 = parseBackup(JSON.stringify(old));
+    expect(r1.ok && r1.backup.data.water).toEqual([]);
+    await db.water.add({ id: 'w0', date: '2026-12-01', ml: 100, createdAt: 0 });
+    if (r1.ok) await restoreBackup(db, r1.backup);
+    expect(await db.water.count()).toBe(0); // restore replaces everything, water included
+
+    const drink = { id: 'w1', date: '2026-12-17', ml: 250, createdAt: 5 };
+    await db.water.add(drink);
+    const backup = await createBackup(db, 'test');
+    expect(backup.format).toBe(3);
+    const r2 = parseBackup(JSON.stringify(backup));
+    expect(r2.ok && backupSummary(r2.backup).water).toBe(1);
+    await db.water.clear();
+    if (r2.ok) await restoreBackup(db, r2.backup);
+    expect(await db.water.get('w1')).toEqual(drink);
+  });
+
+  it('a drink with 0 ml is rejected', () => {
+    const bad = {
+      app: 'kcal-tracker',
+      format: 3,
+      exportedAt: 'x',
+      data: {
+        profile: [],
+        settings: [],
+        weights: [],
+        foods: [],
+        recipes: [],
+        log: [],
+        water: [{ id: 'w', date: '2026-12-17', ml: 0, createdAt: 0 }],
+      },
+    };
+    const r = parseBackup(JSON.stringify(bad));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toContain('water.0.ml');
   });
 });

@@ -6,6 +6,7 @@ import type {
   ProfileRecord,
   Recipe,
   SettingRecord,
+  WaterEntry,
   WeightEntry,
 } from './types';
 
@@ -19,6 +20,7 @@ export class TrackerDB extends Dexie {
   recipes!: EntityTable<Recipe, 'id'>;
   log!: EntityTable<LogEntry, 'id'>;
   sets!: EntityTable<MealSet, 'id'>;
+  water!: EntityTable<WaterEntry, 'id'>;
 
   constructor(name = DB_NAME) {
     super(name);
@@ -35,6 +37,11 @@ export class TrackerDB extends Dexie {
     // NEVER edit once released either.
     this.version(2).stores({
       sets: 'id, name, lastUsedAt',
+    });
+    // Schema v3 (phase 7, water): only adds a table, existing data is untouched.
+    // NEVER edit once released either.
+    this.version(3).stores({
+      water: 'id, date',
     });
   }
 }

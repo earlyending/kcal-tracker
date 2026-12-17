@@ -23,4 +23,6 @@ export type Profile = {
   overrides?: NormOverrides;
   /** Optional target weight for the forecast (phase 6). Not used by the norm formulas. */
   targetWeightKg?: number;
+  /** Own daily water goal, ml (phase 7). Absent = the default from NUTRITION_MATH §11. */
+  waterGoalMl?: number;
 };

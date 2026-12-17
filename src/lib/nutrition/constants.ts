@@ -109,3 +109,13 @@ export const MICRO_NRV: { key: string; title: string; unit: 'мг' | 'мкг'; n
  * Regulation (EU) No 1169/2011, Annex XIII, Part B. In grams.
  */
 export const LIMIT_RI = { sugar: 90, satFat: 20, salt: 6 } as const;
+
+/** §11: default daily water goal, ml (80 % of EFSA adequate intake; ~20 % comes with food) */
+export const WATER_DEFAULT_ML: Record<Sex, number> = { male: 2000, female: 1600 };
+/** Limits for an own water goal and for one drink, ml (input sanity) */
+export const WATER_LIMITS = {
+  goal: { min: 500, max: 6000 },
+  drink: { min: 1, max: 3000 },
+} as const;
+/** The «+» button and one glass on the water card */
+export const WATER_GLASS_ML = 250;

@@ -330,7 +330,7 @@ describe('data page', () => {
     expect(await screen.findByText(/Файл сохранён: tracker-backup-/)).toBeInTheDocument();
     expect(screen.queryByText(/ещё не было/)).not.toBeInTheDocument();
     const text = await (created[0] as Blob).text();
-    expect(JSON.parse(text)).toMatchObject({ app: 'kcal-tracker', format: 2 });
+    expect(JSON.parse(text)).toMatchObject({ app: 'kcal-tracker', format: 3 });
   });
 
   it('restore: broken file is rejected, valid file replaces data after confirmation', async () => {
@@ -1159,5 +1159,40 @@ describe('vitamins and minerals (phase 7)', () => {
     await saveProfileWithWeight(db, example, 80, localDateString());
     renderAt('/micros');
     expect(await screen.findByText('В этот день записей нет.')).toBeInTheDocument();
+  });
+});
+
+describe('water (phase 7)', () => {
+  it('+250, own amount, undo; own goal from the norms page', async () => {
+    const user = userEvent.setup();
+    const today = localDateString();
+    await saveProfileWithWeight(db, example, 80, today);
+    renderAt('/');
+    const total = await screen.findByTestId('water-total');
+    expect(total).toHaveTextContent('0 из 2000 мл');
+
+    await user.click(screen.getByRole('button', { name: '250 мл' }));
+    await waitFor(() => expect(screen.getByTestId('water-total')).toHaveTextContent('250 из 2000'));
+
+    await user.click(screen.getByRole('button', { name: 'Свой объём' }));
+    await user.type(screen.getByLabelText('Сколько мл воды'), '5000');
+    await user.click(screen.getByRole('button', { name: 'Добавить' }));
+    expect(screen.getByText('Введите от 1 до 3000 мл')).toBeInTheDocument();
+    await user.clear(screen.getByLabelText('Сколько мл воды'));
+    await user.type(screen.getByLabelText('Сколько мл воды'), '330');
+    await user.click(screen.getByRole('button', { name: 'Добавить' }));
+    await waitFor(() => expect(screen.getByTestId('water-total')).toHaveTextContent('580 из'));
+
+    // «Отменить» in the toast removes the last drink
+    await user.click(await screen.findByRole('button', { name: 'Отменить' }));
+    await waitFor(() => expect(screen.getByTestId('water-total')).toHaveTextContent('250 из'));
+    await user.click(screen.getByRole('button', { name: 'Убрать последнюю запись воды' }));
+    await waitFor(() => expect(screen.getByTestId('water-total')).toHaveTextContent('0 из'));
+    cleanup();
+
+    renderAt('/profile/norms');
+    await user.type(await screen.findByLabelText('Вода в день'), '2500');
+    await user.click(screen.getByRole('button', { name: 'Сохранить' }));
+    await waitFor(async () => expect((await db.profile.get('me'))?.waterGoalMl).toBe(2500));
   });
 });

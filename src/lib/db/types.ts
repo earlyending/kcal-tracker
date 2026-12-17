@@ -85,3 +85,11 @@ export type WeightEntry = { date: string; kg: number };
 export type ProfileRecord = Profile & { id: 'me'; updatedAt: number };
 
 export type SettingRecord = { key: string; value: unknown };
+
+/** One drink of water (phase 7). Several per day; the day's total is their sum. */
+export type WaterEntry = {
+  id: string;
+  date: string; // local 'YYYY-MM-DD'
+  ml: number;
+  createdAt: number;
+};

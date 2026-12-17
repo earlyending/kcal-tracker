@@ -1,4 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { WaterCard } from '../water/WaterCard';
+import { waterGoalMl } from '../../lib/nutrition/water';
 import { useRef, useState, type TouchEvent } from 'react';
 import {
   Apple,
@@ -601,6 +603,9 @@ export function DiaryPage() {
       )}
 
       {entries && <Summary totals={totalsOf(entries)} norms={norms} date={date} />}
+      {profile.status === 'ready' && profile.profile && (
+        <WaterCard date={date} goalMl={waterGoalMl(profile.profile)} />
+      )}
 
       {MEALS.map((m) => (
         <MealSection

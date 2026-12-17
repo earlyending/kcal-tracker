@@ -64,7 +64,7 @@ describe('Dexie v1 → v2 migration', () => {
 
     db = new TrackerDB(name);
     await db.open();
-    expect(db.verno).toBe(2);
+    expect(db.verno).toBe(3); // opened by the current app: v1 data survives every later upgrade
     expect(await db.foods.get('f-oats')).toEqual(oats);
     expect(await db.log.where('date').equals('2026-12-17').count()).toBe(1);
     expect(await db.weights.get('2026-12-17')).toEqual({ date: '2026-12-17', kg: 80 });

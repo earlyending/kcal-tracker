@@ -8,6 +8,7 @@ import type {
   ProfileRecord,
   Recipe,
   SettingRecord,
+  WaterEntry,
   WeightEntry,
 } from '../db/types';
 import { MEALS } from '../db/diaryRepo';
@@ -15,8 +16,11 @@ import { formatNum } from '../format';
 import { scaleNutrients } from '../nutrition/entries';
 
 export const BACKUP_APP = 'kcal-tracker';
-/** 2: adds data.sets («Наборы»). Format-1 files are still accepted (no sets). */
-export const BACKUP_FORMAT = 2;
+/**
+ * 2: adds data.sets («Наборы»); 3: adds data.water (phase 7).
+ * Older files are still accepted: missing tables become empty.
+ */
+export const BACKUP_FORMAT = 3;
 export const LAST_BACKUP_KEY = 'lastBackupAt';
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -93,6 +97,9 @@ const backupSchema = z.object({
         }),
       )
       .default([]),
+    water: z
+      .array(z.looseObject({ id: z.string().min(1), date, ml: num.positive(), createdAt: num }))
+      .default([]),
   }),
 });
 
@@ -109,6 +116,7 @@ export type Backup = {
     recipes: Recipe[];
     log: LogEntry[];
     sets: MealSet[];
+    water: WaterEntry[];
   };
 };
 
@@ -119,7 +127,7 @@ export async function createBackup(
 ): Promise<Backup> {
   return db.transaction(
     'r',
-    [db.profile, db.settings, db.weights, db.foods, db.recipes, db.log, db.sets],
+    [db.profile, db.settings, db.weights, db.foods, db.recipes, db.log, db.sets, db.water],
     async () => ({
       app: BACKUP_APP,
       format: BACKUP_FORMAT,
@@ -133,6 +141,7 @@ export async function createBackup(
         recipes: await db.recipes.toArray(),
         log: await db.log.toArray(),
         sets: await db.sets.toArray(),
+        water: await db.water.toArray(),
       },
     }),
   );
@@ -175,13 +184,23 @@ export function backupSummary(b: Backup) {
     weights: b.data.weights.length,
     customFoods: b.data.foods.filter((f) => f.source !== 'local').length,
     sets: b.data.sets.length,
+    water: b.data.water.length,
     hasProfile: b.data.profile.length > 0,
   };
 }
 
 /** Replaces ALL data with the backup in one transaction (all or nothing). */
 export async function restoreBackup(db: TrackerDB, b: Backup): Promise<void> {
-  const tables = [db.profile, db.settings, db.weights, db.foods, db.recipes, db.log, db.sets];
+  const tables = [
+    db.profile,
+    db.settings,
+    db.weights,
+    db.foods,
+    db.recipes,
+    db.log,
+    db.sets,
+    db.water,
+  ];
   await db.transaction('rw', tables, async () => {
     await Promise.all(tables.map((t) => t.clear()));
     await db.profile.bulkAdd(b.data.profile);
@@ -191,6 +210,7 @@ export async function restoreBackup(db: TrackerDB, b: Backup): Promise<void> {
     await db.recipes.bulkAdd(b.data.recipes);
     await db.log.bulkAdd(b.data.log);
     await db.sets.bulkAdd(b.data.sets);
+    await db.water.bulkAdd(b.data.water);
   });
 }
 
