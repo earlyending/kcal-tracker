@@ -540,7 +540,7 @@ export function DiaryPage() {
           <Button
             variant="ghost"
             size="icon"
-            className="size-11 rounded-[9px]"
+            className="size-11 rounded-[13px]"
             aria-label="Предыдущий день"
             onClick={() => go(addDays(date, -1))}
           >
@@ -549,7 +549,7 @@ export function DiaryPage() {
           <Button
             variant="ghost"
             size="icon"
-            className="size-11 rounded-[9px]"
+            className="size-11 rounded-[13px]"
             aria-label="Следующий день"
             onClick={() => go(addDays(date, 1))}
           >

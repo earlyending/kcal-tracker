@@ -34,8 +34,8 @@ export function IconTile({
       aria-hidden="true"
       className={cn(
         'flex shrink-0 items-center justify-center',
-        size === 'sm' && 'size-8 rounded-md',
-        size === 'md' && 'size-9 rounded-lg',
+        size === 'sm' && 'size-8 rounded-[9px]',
+        size === 'md' && 'size-9 rounded-[10px]',
         size === 'lg' && 'size-14 rounded-xl',
         TONE[tone],
         className,

@@ -163,9 +163,9 @@ spacing:
   control-height: 44px
 rounded:
   none: 0px
-  sm: 6px
-  md: 10px
-  lg: 12px
+  sm: 10px
+  md: 14px
+  lg: 20px
   full: 9999px
 components:
   button-primary:
@@ -357,7 +357,7 @@ Do not use shadows, glows, blur or gradients.
 ## Shapes
 
 - `sm`: Use for small chips and the inner segment.
-- `md`: Use for buttons, inputs and segmented controls.
+- `md`: Use for buttons, inputs and segmented controls. The radius follows iOS and macOS controls (owner request 2026-12-17).
 - `lg`: Use for cards, menus, dialogs and toasts.
 - `full`: Use for progress bars, dots and the kcal ring.
 

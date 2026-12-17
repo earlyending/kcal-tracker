@@ -57,9 +57,11 @@
   --color-warning: #fbbf24;
   --color-ring: #8aa0e0;
 
-  /* shadcn radius scale: lg = 10 px (controls), xl = 12 px (cards) */
-  --radius-lg: 0.625rem;
-  --radius-xl: 0.75rem;
+  /* iOS/macOS-like radius scale (owner request 2026-12-17): md = 10 px (small buttons, segments),
+     lg = 14 px (buttons, inputs), xl = 20 px (cards, menus, dialogs) */
+  --radius-md: 0.625rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.25rem;
 }
 
 /* Full-width bottom tab bar: its height is shared by the page padding, toasts and banners. */
