@@ -163,44 +163,44 @@ spacing:
   control-height: 44px
 rounded:
   none: 0px
-  sm: 10px
-  md: 14px
-  lg: 20px
+  sm: 12px
+  md: 18px
+  lg: 26px
   full: 9999px
 components:
   button-primary:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.on-primary}"
     typography: "{typography.label-md}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.full}"
     padding: "{spacing.lg}"
     height: "{spacing.control-height}"
   button-primary-hover:
     backgroundColor: "{colors.primary-hover}"
     textColor: "{colors.on-primary}"
     typography: "{typography.label-md}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.full}"
     padding: "{spacing.lg}"
     height: "{spacing.control-height}"
   button-secondary:
     backgroundColor: "{colors.surface-muted}"
     textColor: "{colors.on-surface}"
     typography: "{typography.label-md}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.full}"
     padding: "{spacing.lg}"
     height: "{spacing.control-height}"
   button-outline:
     backgroundColor: "{colors.background}"
     textColor: "{colors.on-background}"
     typography: "{typography.label-md}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.full}"
     padding: "{spacing.lg}"
     height: "{spacing.control-height}"
   input:
     backgroundColor: "{colors.background}"
     textColor: "{colors.on-background}"
     typography: "{typography.body-md}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.full}"
     padding: "{spacing.md}"
     height: 48px
   card:
@@ -253,35 +253,35 @@ components:
     rounded: "{rounded.full}"
   icon-tile-amber:
     textColor: "{colors.category-amber}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.sm}"
     size: 36px
   icon-tile-orange:
     textColor: "{colors.category-orange}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.sm}"
     size: 36px
   icon-tile-indigo:
     textColor: "{colors.category-indigo}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.sm}"
     size: 36px
   icon-tile-emerald:
     textColor: "{colors.category-emerald}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.sm}"
     size: 36px
   icon-tile-sky:
     textColor: "{colors.category-sky}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.sm}"
     size: 36px
   icon-tile-violet:
     textColor: "{colors.category-violet}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.sm}"
     size: 36px
   icon-tile-rose:
     textColor: "{colors.category-rose}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.sm}"
     size: 36px
   icon-tile-blue:
     textColor: "{colors.accent}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.sm}"
     size: 36px
   alert-error:
     backgroundColor: "{colors.surface}"
@@ -356,10 +356,10 @@ Do not use shadows, glows, blur or gradients.
 
 ## Shapes
 
-- `sm`: Use for small chips and the inner segment.
-- `md`: Use for buttons, inputs and segmented controls. The radius follows iOS and macOS controls (owner request 2026-12-17).
+- `sm`: Use for menu rows.
+- `md`: Use for option tiles and calendar days.
 - `lg`: Use for cards, menus, dialogs and toasts.
-- `full`: Use for progress bars, dots and the kcal ring.
+- `full`: Use for buttons, inputs, segmented controls, chips, progress bars, dots and the kcal ring. Capsule controls follow iOS 26 and macOS (owner request 2026-12-17).
 
 ## Components
 

@@ -47,7 +47,7 @@ function Explained({
           {dot && <span className={`size-2 rounded-full ${dot}`} aria-hidden="true" />}
           {label}
           {manual && (
-            <span className="border-input text-muted ml-2 rounded-md border px-1.5 py-0.5 text-xs font-medium">
+            <span className="border-input text-muted ml-2 rounded-full border px-2 py-0.5 text-xs font-medium">
               вручную
             </span>
           )}
@@ -156,8 +156,8 @@ export function ProfilePage() {
             {weightKg === undefined ? 'вес не указан' : `${formatNum(weightKg)} кг`}
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
-            <span className="border-input rounded-md border px-2 py-0.5">{activityTitle}</span>
-            <span className="bg-accent/15 text-accent rounded-md px-2 py-0.5">
+            <span className="border-input rounded-full border px-2.5 py-0.5">{activityTitle}</span>
+            <span className="bg-accent/15 text-accent rounded-full px-2.5 py-0.5">
               {goalTitle}
               {profile.goal !== 'maintain' && result.ok
                 ? `, ${formatNum(result.norms.rateKgPerWeek, 2)} кг/нед`

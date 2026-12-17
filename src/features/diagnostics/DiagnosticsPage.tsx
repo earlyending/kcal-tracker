@@ -194,7 +194,7 @@ export function DiagnosticsPage() {
             autoComplete="off"
             value={barcode}
             onChange={(e) => setBarcode(e.target.value.replace(/\D/g, ''))}
-            className="bg-surface-2 border-border min-h-11 min-w-0 flex-1 rounded-lg border px-3"
+            className="bg-surface-2 border-border min-h-11 min-w-0 flex-1 rounded-full border px-4"
           />
           <Button onClick={() => void checkProduct()} disabled={busy !== null}>
             {busy === 'product' ? '…' : 'Проверить'}

@@ -215,7 +215,7 @@ function RecipeForm({
                     setRows((rs) => rs.map((x, j) => (j === i ? { ...x, gramsText: v } : x)));
                   }}
                   onFocus={(e) => e.target.select()}
-                  className={`bg-surface-2 min-h-11 w-20 rounded-lg border px-2 text-right ${shown[`row${i}`] ? 'border-danger' : 'border-border'}`}
+                  className={`bg-surface-2 min-h-11 w-20 rounded-full border px-3 text-right ${shown[`row${i}`] ? 'border-danger' : 'border-border'}`}
                 />
                 <span className="text-muted text-sm">г</span>
                 <button

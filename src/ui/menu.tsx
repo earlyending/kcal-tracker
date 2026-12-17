@@ -25,7 +25,7 @@ export function Menu({
           <button
             type="button"
             aria-label={label}
-            className="text-muted active:bg-surface-2 data-[state=open]:bg-surface-2 data-[state=open]:text-text inline-flex size-11 items-center justify-center rounded-lg"
+            className="text-muted active:bg-surface-2 data-[state=open]:bg-surface-2 data-[state=open]:text-text inline-flex size-11 items-center justify-center rounded-full"
           >
             <Ellipsis className="size-5" aria-hidden="true" />
           </button>

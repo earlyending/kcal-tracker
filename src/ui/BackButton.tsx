@@ -2,7 +2,7 @@ import { ChevronLeft } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
 
 const CLASS =
-  'text-accent active:bg-surface-2 -ml-2 mb-1 inline-flex min-h-11 items-center gap-0.5 rounded-lg pr-3 pl-1 text-[15px] font-medium';
+  'text-accent active:bg-surface-2 -ml-2 mb-1 inline-flex min-h-11 items-center gap-0.5 rounded-full pr-3 pl-1 text-[15px] font-medium';
 
 /**
  * «‹ Назад» at the top of inner screens. By default goes one step back in history;

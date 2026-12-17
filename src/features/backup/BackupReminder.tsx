@@ -46,7 +46,7 @@ export function BackupReminder() {
         type="button"
         aria-label="Скрыть напоминание на 3 дня"
         onClick={() => void db.settings.put({ key: BACKUP_SNOOZE_KEY, value: Date.now() })}
-        className="text-muted -my-1 -mr-2 flex size-11 shrink-0 items-center justify-center rounded-lg active:bg-surface-2"
+        className="text-muted -my-1 -mr-2 flex size-11 shrink-0 items-center justify-center rounded-full active:bg-surface-2"
       >
         <X className="size-4" aria-hidden="true" />
       </button>

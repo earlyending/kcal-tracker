@@ -33,7 +33,7 @@ export function UpdateBanner() {
       </button>
       <button
         type="button"
-        className="bg-primary text-on-primary active:bg-primary-hover min-h-9 rounded-lg px-4 text-sm font-medium"
+        className="bg-primary text-on-primary active:bg-primary-hover min-h-9 rounded-full px-4 text-sm font-medium"
         onClick={() => void updateServiceWorker(true)}
       >
         Обновить

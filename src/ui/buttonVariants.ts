@@ -1,9 +1,9 @@
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from './cn';
 
-/** shadcn/ui button styles (DESIGN.md «Button»), sized for a thumb (min 44 px). Flat: no shadows. */
+/** shadcn/ui button styles (DESIGN.md «Button»): iOS 26-like capsules, min 44 px, flat (no shadows). */
 export const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors duration-150 select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors duration-150 select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -15,9 +15,9 @@ export const buttonVariants = cva(
         link: 'text-accent underline-offset-4 active:underline',
       },
       size: {
-        default: 'min-h-11 px-4',
+        default: 'min-h-11 px-5',
         lg: 'min-h-12 px-5 text-base',
-        sm: 'min-h-9 rounded-md px-3',
+        sm: 'min-h-9 px-3.5',
         icon: 'size-11',
       },
       block: { true: 'w-full' },
@@ -31,6 +31,6 @@ export type ButtonVariantProps = VariantProps<typeof buttonVariants>;
 /** shadcn/ui Input look (shared by TextInput and the few raw inputs). */
 export const inputClass = (invalid?: boolean) =>
   cn(
-    'placeholder:text-muted/85 bg-bg min-h-12 w-full appearance-none rounded-lg border px-3.5 transition-[border-color,box-shadow] outline-none focus:border-ring focus:ring-3 focus:ring-ring/20',
+    'placeholder:text-muted/85 bg-bg min-h-12 w-full appearance-none rounded-full border px-4.5 transition-[border-color,box-shadow] outline-none focus:border-ring focus:ring-3 focus:ring-ring/20',
     invalid ? 'border-danger' : 'border-input',
   );

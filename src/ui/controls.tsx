@@ -75,7 +75,7 @@ export function Segmented<T extends string>({
   size?: 'default' | 'sm';
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="bg-surface-2 flex gap-1 rounded-lg p-1">
+    <div role="radiogroup" aria-label={label} className="bg-surface-2 flex gap-1 rounded-full p-1">
       {options.map((o) => (
         <button
           key={o.value}
@@ -84,7 +84,7 @@ export function Segmented<T extends string>({
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            'flex-1 rounded-md px-2 font-medium transition-colors duration-150',
+            'flex-1 rounded-full px-2 font-medium transition-colors duration-150',
             size === 'sm' ? 'min-h-9 text-[13px]' : 'min-h-10 text-sm',
             value === o.value ? 'bg-bg text-text' : 'text-muted active:text-text',
           )}
@@ -142,10 +142,10 @@ export function TextInput({
         placeholder={placeholder}
         aria-invalid={invalid || undefined}
         onChange={(e) => onChange(e.target.value)}
-        className={cn(inputClass(invalid), suffix && 'pr-12')}
+        className={cn(inputClass(invalid), suffix && 'pr-14')}
       />
       {suffix && (
-        <span className="text-muted pointer-events-none absolute top-1/2 right-3 -translate-y-1/2">
+        <span className="text-muted pointer-events-none absolute top-1/2 right-4.5 -translate-y-1/2">
           {suffix}
         </span>
       )}

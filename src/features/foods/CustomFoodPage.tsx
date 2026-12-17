@@ -252,7 +252,7 @@ function CustomFoodForm({
               value={pasteText}
               onChange={(e) => setPasteText(e.target.value)}
               placeholder="Пищевая ценность на 100 г: белки 9 г, жиры 7 г, углеводы 18 г, 175 ккал"
-              className="bg-surface-2 border-border w-full rounded-xl border p-3"
+              className="bg-surface-2 border-border w-full rounded-lg border p-3.5"
             />
             <PrimaryButton onClick={() => apply(parseLabelText(pasteText))}>
               Заполнить из текста

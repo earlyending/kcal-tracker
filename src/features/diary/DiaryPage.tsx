@@ -536,11 +536,11 @@ export function DiaryPage() {
             {formatDayTitle(date, today)}
           </h1>
         </div>
-        <div className="border-input flex rounded-lg border">
+        <div className="border-input flex rounded-full border">
           <Button
             variant="ghost"
             size="icon"
-            className="size-11 rounded-[13px]"
+            className="size-11 rounded-full"
             aria-label="Предыдущий день"
             onClick={() => go(addDays(date, -1))}
           >
@@ -549,7 +549,7 @@ export function DiaryPage() {
           <Button
             variant="ghost"
             size="icon"
-            className="size-11 rounded-[13px]"
+            className="size-11 rounded-full"
             aria-label="Следующий день"
             onClick={() => go(addDays(date, 1))}
           >
@@ -565,7 +565,7 @@ export function DiaryPage() {
       {date !== today && (
         <button
           type="button"
-          className="border-input text-text active:bg-surface-2 -mt-1 mb-3 inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium"
+          className="border-input text-text active:bg-surface-2 -mt-1 mb-3 inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium"
           onClick={() => go(today)}
         >
           <CalendarCheck className="size-3.5" aria-hidden="true" />

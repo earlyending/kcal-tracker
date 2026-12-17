@@ -419,7 +419,7 @@ function RecipeComposition({ food }: { food: Food }) {
 
 function MacroChips({ p, f, c }: { p?: number; f?: number; c?: number }) {
   const chip = (label: string, dot: string, v?: number) => (
-    <span className="flex items-center gap-1 rounded-lg bg-surface-2 px-2 py-1 text-xs tabular-nums">
+    <span className="flex items-center gap-1 rounded-full bg-surface-2 px-2.5 py-1 text-xs tabular-nums">
       <span className={`size-1.5 rounded-full ${dot}`} aria-hidden="true" />
       <span className="text-muted">{label}</span> {v === undefined ? '—' : formatNum(v, 1)}
     </span>

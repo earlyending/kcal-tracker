@@ -68,7 +68,7 @@ function periodTitle(mode: Mode, dates: string[]): string {
 
 function MacroStat({ dot, label, value }: { dot: string; label: string; value: number }) {
   return (
-    <span className="flex items-center gap-1.5 rounded-lg bg-surface-2 px-2 py-1.5">
+    <span className="flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1.5">
       <span className={`size-1.5 rounded-full ${dot}`} aria-hidden="true" />
       <span className="text-muted">{label}</span>
       <span className="font-medium tabular-nums">{formatNum(value, 0)} г</span>

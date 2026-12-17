@@ -225,7 +225,7 @@ export function SearchPage() {
       </p>
       <div className="relative mb-3">
         <Search
-          className="text-muted pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2"
+          className="text-muted pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2"
           aria-hidden="true"
         />
         <input
@@ -236,7 +236,7 @@ export function SearchPage() {
           placeholder="Поиск: гречка, яйцо, молоко…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className={cn(inputClass(), 'pl-10')}
+          className={cn(inputClass(), 'pl-11')}
         />
       </div>
       <div className="mb-3 grid grid-cols-2 gap-2">
