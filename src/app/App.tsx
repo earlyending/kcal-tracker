@@ -14,7 +14,8 @@ import { Onboarding } from '../features/profile/Onboarding';
 import { useProfileData } from '../features/profile/useProfileData';
 import { DiagnosticsPage } from '../features/diagnostics/DiagnosticsPage';
 import { DataPage } from '../features/backup/DataPage';
-import { CustomFoodPage } from '../features/foods/CustomFoodPage';
+import { CustomFoodEditPage, CustomFoodPage } from '../features/foods/CustomFoodPage';
+import { MyFoodsPage } from '../features/foods/MyFoodsPage';
 import { ScanPage } from '../features/scanner/ScanPage';
 import { BarcodeLookupPage } from '../features/scanner/BarcodeLookupPage';
 import { db } from '../lib/db/db';
@@ -51,6 +52,8 @@ export function App() {
           <Route path="add" element={<SearchPage />} />
           <Route path="food/new" element={<CustomFoodPage />} />
           <Route path="food/:id" element={<FoodPage />} />
+          <Route path="food/:id/edit" element={<CustomFoodEditPage />} />
+          <Route path="foods" element={<MyFoodsPage />} />
           <Route path="scan" element={<ScanPage />} />
           <Route path="barcode/:code" element={<BarcodeLookupPage />} />
           <Route path="quick" element={<QuickAddPage />} />

@@ -52,6 +52,16 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,json,wasm}'],
         navigateFallback: `${BASE}index.html`,
+        // OCR files (≈7 MB) are not precached: they load on first use of «Распознать»
+        // and are then kept for offline use (language data is also cached by tesseract.js in IndexedDB)
+        globIgnores: ['**/ocr/**'],
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith(`${BASE}ocr/`),
+            handler: 'CacheFirst',
+            options: { cacheName: 'ocr', expiration: { maxEntries: 10 } },
+          },
+        ],
       },
     }),
   ],

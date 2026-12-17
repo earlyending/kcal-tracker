@@ -35,6 +35,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+// OCR runs only in a real browser; tests feed the recognised text directly.
+let ocrText = '';
+vi.mock('../features/foods/ocr', () => ({
+  recognizeImage: () => Promise.resolve(ocrText),
+}));
+
 /** Birth date that makes the person exactly `years` old today (birthday 10 days ago). */
 function birthDateForAge(years: number): string {
   const now = new Date();
@@ -482,5 +488,109 @@ describe('barcode and Open Food Facts', () => {
     renderAt('/barcode/4601674085292');
     expect(await screen.findByRole('alert')).toHaveTextContent('Нет связи с сервером');
     expect(screen.getByRole('button', { name: 'Повторить' })).toBeInTheDocument();
+  });
+});
+
+describe('own products (phase 5)', () => {
+  beforeEach(async () => {
+    await saveProfileWithWeight(db, example, 80, localDateString());
+  });
+
+  it('screenshot per portion → fields filled → saved per 100 g with «1 порция»', async () => {
+    const user = userEvent.setup();
+    ocrText = 'На порцию (250 г)\n310 ккал\nБелки 18 г\nЖиры 12 г\nУглеводы 30 г';
+    renderAt('/food/new?meal=lunch');
+    await user.type(await screen.findByLabelText('Название'), 'Паста с курицей');
+    await user.type(screen.getByLabelText('Магазин или марка (необязательно)'), 'ВкусВилл');
+    await user.upload(
+      screen.getByLabelText('Распознать скриншот или фото'),
+      new File(['x'], 'shot.png', { type: 'image/png' }),
+    );
+    expect(
+      await screen.findByText(/Заполнено: калории, белки, жиры, углеводы/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'На порцию' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    expect(screen.getByLabelText('Вес порции')).toHaveValue('250');
+    expect(screen.getByLabelText('Калории')).toHaveValue('310');
+    await user.click(screen.getByRole('button', { name: 'Сохранить продукт' }));
+
+    expect(await screen.findByRole('heading', { name: 'Паста с курицей' })).toBeInTheDocument();
+    const [food] = await db.foods.where('source').equals('custom').toArray();
+    // 310 × 100 / 250 = 124; 18 × 100 / 250 = 7,2
+    expect(food).toMatchObject({
+      brand: 'ВкусВилл',
+      per100g: { kcal: 124, protein: 7.2, fat: 4.8, carbs: 12 },
+      servings: [{ label: '1 порция', grams: 250 }],
+    });
+  });
+
+  it('pasted text fills the form; nothing found → clear message', async () => {
+    const user = userEvent.setup();
+    renderAt('/food/new');
+    await user.click(await screen.findByRole('button', { name: 'Вставить текст…' }));
+    await user.type(screen.getByLabelText('Текст с КБЖУ'), 'просто текст');
+    await user.click(screen.getByRole('button', { name: 'Заполнить из текста' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Не нашёл чисел КБЖУ');
+    await user.clear(screen.getByLabelText('Текст с КБЖУ'));
+    await user.type(
+      screen.getByLabelText('Текст с КБЖУ'),
+      'на 100 г: белки 9 г, жиры 7,1 г, углеводы 18,4 г, 175 ккал',
+    );
+    await user.click(screen.getByRole('button', { name: 'Заполнить из текста' }));
+    expect(screen.getByLabelText('Калории')).toHaveValue('175');
+    expect(screen.getByLabelText('Жиры')).toHaveValue('7,1');
+  });
+
+  it('edit, delete with undo, «Мои продукты»; diary history keeps its numbers', async () => {
+    const user = userEvent.setup();
+    await db.foods.put({
+      id: 'custom-a',
+      source: 'custom',
+      name: 'Сырники ВВ',
+      brand: 'ВкусВилл',
+      per100g: { kcal: 220, protein: 14, fat: 10, carbs: 18 },
+      servings: [{ label: '1 упаковка', grams: 300 }],
+      updatedAt: 1,
+    });
+    renderAt('/foods');
+    await user.click(await screen.findByRole('link', { name: 'Изменить: Сырники ВВ' }));
+    const kcal = await screen.findByLabelText('Калории');
+    expect(screen.getByLabelText('Вес упаковки (необязательно)')).toHaveValue('300');
+    await user.clear(kcal);
+    await user.type(kcal, '230');
+    await user.click(screen.getByRole('button', { name: 'Сохранить продукт' }));
+    expect(await screen.findByRole('heading', { name: 'Сырники ВВ' })).toBeInTheDocument();
+    expect((await db.foods.get('custom-a'))?.per100g.kcal).toBe(230);
+
+    await user.click(screen.getByRole('link', { name: 'Изменить продукт' }));
+    await user.click(await screen.findByRole('button', { name: 'Удалить продукт' }));
+    expect(await screen.findByRole('heading', { name: 'Мои продукты' })).toBeInTheDocument();
+    expect(await db.foods.get('custom-a')).toBeUndefined();
+    await user.click(screen.getByRole('button', { name: 'Отменить' }));
+    expect(await screen.findByText('Сырники ВВ')).toBeInTheDocument();
+  });
+
+  it('«Сделать своим» copies a base product into an editable own one', async () => {
+    const user = userEvent.setup();
+    await db.foods.put({
+      // an OFF product (local-base rows would be replaced by the base import running meanwhile)
+      id: 'off-1',
+      source: 'off',
+      name: 'Творог 5%',
+      per100g: { kcal: 121, protein: 17.2, fat: 5, carbs: 1.8 },
+      servings: [],
+      updatedAt: 1,
+    });
+    renderAt('/food/off-1');
+    await user.click(await screen.findByRole('link', { name: 'Сделать своим (копия для правки)' }));
+    expect(await screen.findByLabelText('Название')).toHaveValue('Творог 5% (моё)');
+    expect(screen.getByLabelText('Белки')).toHaveValue('17,2');
+    await user.click(screen.getByRole('button', { name: 'Сохранить продукт' }));
+    expect(await screen.findByRole('heading', { name: 'Творог 5% (моё)' })).toBeInTheDocument();
+    expect(await db.foods.where('source').equals('custom').count()).toBe(1);
+    expect((await db.foods.get('off-1'))?.name).toBe('Творог 5%'); // original untouched
   });
 });

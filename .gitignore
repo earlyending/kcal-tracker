@@ -4,6 +4,9 @@ dev-dist/
 coverage/
 .vite/
 
+# OCR (tesseract.js) копируется из node_modules скриптом scripts/copy-ocr.ts
+public/ocr/
+
 # Сырые выгрузки USDA (большие, скачиваются скриптом)
 scripts/build-foods/raw/
 

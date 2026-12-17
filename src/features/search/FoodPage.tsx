@@ -269,6 +269,20 @@ function FoodCard({ food }: { food: Food }) {
           </p>
         )}
         {food.source === 'custom' && <p className="text-muted mt-3 text-xs">Свой продукт.</p>}
+        <p className="mt-3">
+          {food.source === 'custom' ? (
+            <Link to={`/food/${encodeURIComponent(food.id)}/edit`} className="text-accent text-sm">
+              Изменить продукт
+            </Link>
+          ) : (
+            <Link
+              to={`/food/new${diaryQuery(params.date, meal)}&from=${encodeURIComponent(food.id)}`}
+              className="text-accent text-sm"
+            >
+              Сделать своим (копия для правки)
+            </Link>
+          )}
+        </p>
       </Card>
 
       <PrimaryButton onClick={() => void once(add)} disabled={busy}>

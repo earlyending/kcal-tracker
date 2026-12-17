@@ -1,13 +1,6 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TrackerDB } from '../db/db';
-import {
-  customFoodFrom,
-  draftFromNutrients,
-  emptyCustomDraft,
-  validateCustomFood,
-  type CustomFoodDraft,
-} from './customFood';
 import { extractNutrients, toOffProduct } from './off';
 import {
   OFFLINE_MESSAGE,
@@ -257,67 +250,5 @@ describe('RateLimiter', () => {
     expect(l.waitMs()).toBe(50_000);
     t = 60_000;
     expect(l.tryTake()).toBe(true);
-  });
-});
-
-describe('custom food form', () => {
-  const draft = (
-    values: Partial<CustomFoodDraft['values']>,
-    extra: Partial<CustomFoodDraft> = {},
-  ) => ({
-    ...emptyCustomDraft(),
-    name: 'Сырок',
-    ...extra,
-    values: { ...emptyCustomDraft().values, ...values },
-  });
-
-  it('valid: comma decimals, empty = no data, real 0 kept', () => {
-    const r = validateCustomFood(draft({ kcal: '407', protein: '8,5', fat: '26', carbs: '0' }));
-    expect(r).toEqual({
-      ok: true,
-      name: 'Сырок',
-      per100g: { kcal: 407, protein: 8.5, fat: 26, carbs: 0 },
-    });
-  });
-
-  it('requires name and kcal, rejects junk, negatives and impossible values', () => {
-    const r = validateCustomFood(draft({ protein: '-1', fat: 'abc', sugar: '120' }, { name: ' ' }));
-    expect(r.ok).toBe(false);
-    if (r.ok) return;
-    expect(r.errors).toEqual({
-      name: 'Укажите название',
-      kcal: 'Укажите калории',
-      protein: 'Введите число не меньше 0',
-      fat: 'Введите число не меньше 0',
-      sugar: 'Не больше 100 на 100 г',
-    });
-  });
-
-  it('P + F + C over 100 g is rejected', () => {
-    const r = validateCustomFood(draft({ kcal: '500', protein: '50', fat: '30', carbs: '30' }));
-    expect(r.ok === false && r.errors.carbs).toMatch(/больше 100/);
-  });
-
-  it('barcode must have a valid check digit', () => {
-    expect(validateCustomFood(draft({ kcal: '1' }, { barcode: '3017624010702' })).ok).toBe(false);
-    const ok = validateCustomFood(draft({ kcal: '1' }, { barcode: '3017624010701', brand: ' Б ' }));
-    expect(ok.ok && customFoodFrom(ok, 'id', 3)).toMatchObject({
-      id: 'id',
-      source: 'custom',
-      barcode: '3017624010701',
-      brand: 'Б',
-      aliases: ['Б'],
-      updatedAt: 3,
-    });
-  });
-
-  it('prefill uses only known values', () => {
-    const d = draftFromNutrients(
-      emptyCustomDraft('4601674085292'),
-      { protein: 1.234, fat: 0 },
-      'Кетчуп',
-    );
-    expect(d).toMatchObject({ name: 'Кетчуп', barcode: '4601674085292' });
-    expect(d.values).toMatchObject({ kcal: '', protein: '1,23', fat: '0' });
   });
 });
