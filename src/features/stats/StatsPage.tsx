@@ -4,6 +4,7 @@ import { computeNorms } from '../../lib/nutrition/norms';
 import { Segmented } from '../../ui/controls';
 import { PageTitle } from '../../ui/Placeholder';
 import { useProfileData } from '../profile/useProfileData';
+import { ActualTdeeCard } from './ActualTdeeCard';
 import { NutritionSection } from './NutritionSection';
 import { WeightSection } from './WeightSection';
 
@@ -42,7 +43,10 @@ export function StatsPage() {
       {tab === 'weight' ? (
         <WeightSection profile={data.profile} today={today} />
       ) : norms.ok ? (
-        <NutritionSection target={norms.norms.values.kcal} today={today} />
+        <>
+          <NutritionSection target={norms.norms.values.kcal} today={today} />
+          <ActualTdeeCard profile={data.profile} norms={norms.norms} today={today} />
+        </>
       ) : (
         <p className="text-muted">Норма не посчитана: проверьте профиль.</p>
       )}

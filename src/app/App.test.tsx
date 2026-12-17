@@ -1050,3 +1050,62 @@ describe('nutrition stats (phase 6)', () => {
     expect(screen.getByTestId('status-counts')).toHaveTextContent('в норме: 0');
   });
 });
+
+describe('actual expenditure (phase 6)', () => {
+  const today = localDateString();
+
+  it('not enough data: says what is missing', async () => {
+    await saveProfileWithWeight(db, example, 80, today);
+    renderAt('/stats');
+    expect(await screen.findByTestId('actual-tdee')).toHaveTextContent(
+      'Пока мало данных. Нужно минимум 14 дней данных, сейчас 0.',
+    );
+  });
+
+  it('28 filled days + falling trend → 2480; update the norm only after confirmation', async () => {
+    const user = userEvent.setup();
+    await saveProfileWithWeight(db, example, 80, addDays(today, -44));
+    await db.weights.bulkPut(
+      Array.from({ length: 45 }, (_, i) => ({
+        date: addDays(today, -1 - i),
+        kg: 79 + i / 28,
+      })),
+    );
+    await db.log.bulkAdd(
+      Array.from({ length: 28 }, (_, i) => ({
+        id: `d${i}`,
+        date: addDays(today, -1 - i),
+        meal: 'lunch' as const,
+        snapshot: { name: 'x', per100g: { kcal: 2200 } },
+        grams: 100,
+        createdAt: 1,
+      })),
+    );
+    renderAt('/stats');
+    expect(await screen.findByTestId('actual-tdee')).toHaveTextContent(
+      `По вашим данным${formatNum(2480, 0)} ккал`,
+    );
+    const norms = computeNorms(example, 79, today);
+    if (!norms.ok) throw new Error('norms');
+    const { suggestedKcal } = await import('../lib/nutrition/adaptive');
+    const s = suggestedKcal(
+      2480,
+      example.goal,
+      example.rateKgPerWeek,
+      79,
+      norms.norms.bmr,
+      example.sex,
+    );
+    expect(screen.getByTestId('suggested-kcal')).toHaveTextContent(`${formatNum(s.kcal, 0)} ккал`);
+    await user.click(screen.getByRole('button', { name: /Обновить норму до/ }));
+    expect((await db.profile.get('me'))?.overrides?.kcal).toBeUndefined(); // not yet
+    await user.click(screen.getByRole('button', { name: 'Да, обновить' }));
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      `Норма обновлена: ${formatNum(s.kcal, 0)} ккал`,
+    );
+    expect((await db.profile.get('me'))?.overrides?.kcal).toBe(s.kcal);
+    expect(
+      await screen.findByText('Ваша норма уже совпадает с фактическим расходом.'),
+    ).toBeInTheDocument();
+  });
+});
