@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useRef, useState, type TouchEvent } from 'react';
 import {
   Apple,
+  CalendarCheck,
   CalendarPlus,
   ChevronLeft,
   ChevronRight,
@@ -13,12 +14,14 @@ import {
   Save,
   Sun,
   Sunrise,
+  Target,
   Trash2,
+  Utensils,
   Zap,
   type LucideIcon,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
-import { addDays, formatDayTitle } from '../../lib/date';
+import { addDays, formatDayTitle, formatLongDate } from '../../lib/date';
 import { db } from '../../lib/db/db';
 import {
   MEALS,
@@ -45,6 +48,26 @@ import { diaryQuery, mealTitle, useDiaryParams } from './diaryParams';
 import { MacroLine } from './nutrientsView';
 import { fmtGrams, fmtKcal } from './fmt';
 
+/** «запись / записи / записей» */
+const plural = (n: number) => {
+  const d = n % 10;
+  const dd = n % 100;
+  if (d === 1 && dd !== 11) return 'запись';
+  if (d >= 2 && d <= 4 && (dd < 12 || dd > 14)) return 'записи';
+  return 'записей';
+};
+
+/** Small line above the day title: the weekday and date when the title is «Сегодня»/«Вчера»/«Завтра». */
+function daySubtitle(date: string, today: string): string {
+  const title = formatDayTitle(date, today);
+  if (title.includes(',')) return 'Дневник';
+  const [y, m, d] = date.split('-').map(Number);
+  const weekday = new Date(y ?? 0, (m ?? 1) - 1, d ?? 1).toLocaleDateString('ru-RU', {
+    weekday: 'long',
+  });
+  return `${weekday}, ${formatLongDate(date, today)}`;
+}
+
 const totalsOf = (entries: LogEntry[]): Totals =>
   sumEntries(entries.map((e) => ({ per100g: e.snapshot.per100g, grams: e.grams })));
 
@@ -53,24 +76,30 @@ function Bar({
   eaten,
   target,
   missing,
+  dot,
+  bar,
 }: {
   label: string;
   eaten: number;
   target: number;
   missing: number;
+  /** Tailwind classes for the colour dot and the bar fill */
+  dot: string;
+  bar: string;
 }) {
   const over = target > 0 && eaten / target > 1.0001;
   return (
-    <div className="flex-1">
-      <div className="mb-1.5 flex items-baseline justify-between gap-1 text-xs">
-        <span className="text-muted">{label}</span>
-        <span className={cn('tabular-nums', over && 'text-danger')}>
-          {fmtGrams(eaten)}
-          {missing > 0 ? '*' : ''}
-          <span className="text-muted">/{fmtGrams(target)}</span>
-        </span>
+    <div className="min-w-0 flex-1">
+      <div className="text-muted mb-1 flex items-center gap-1.5 text-xs">
+        <span className={cn('size-1.5 rounded-full', dot)} aria-hidden="true" />
+        {label}
       </div>
-      <ProgressBar value={eaten} max={target} label={label} />
+      <p className={cn('mb-2 text-[15px] font-semibold tabular-nums', over && 'text-danger')}>
+        {fmtGrams(eaten)}
+        {missing > 0 ? '*' : ''}
+        <span className="text-muted text-xs font-normal"> / {fmtGrams(target)} г</span>
+      </p>
+      <ProgressBar value={eaten} max={target} label={label} color={bar} />
     </div>
   );
 }
@@ -83,18 +112,29 @@ function Ring({ eaten, target }: { eaten: number; target: number | undefined }) 
   const over = share > 1.0001;
   return (
     <svg viewBox="0 0 120 120" className="absolute inset-0 -rotate-90" aria-hidden="true">
-      <circle cx="60" cy="60" r={r} fill="none" stroke="var(--color-surface-2)" strokeWidth="9" />
-      <circle
-        cx="60"
-        cy="60"
-        r={r}
-        fill="none"
-        stroke={over ? 'var(--color-danger)' : 'var(--color-chart)'}
-        strokeWidth="9"
-        strokeLinecap="round"
-        strokeDasharray={`${Math.min(1, share) * c} ${c}`}
-        className="transition-[stroke-dasharray] duration-500"
-      />
+      <defs>
+        <linearGradient id="ring-grad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#4a6fe0" />
+          <stop offset="100%" stopColor="#a5b8f0" />
+        </linearGradient>
+      </defs>
+      <circle cx="60" cy="60" r={r} fill="none" stroke="rgb(255 255 255 / 0.07)" strokeWidth="10" />
+      {share > 0 && (
+        <circle
+          cx="60"
+          cy="60"
+          r={r}
+          fill="none"
+          stroke={over ? 'var(--color-danger)' : 'url(#ring-grad)'}
+          strokeWidth="10"
+          strokeLinecap="round"
+          strokeDasharray={`${Math.min(1, share) * c} ${c}`}
+          className="transition-[stroke-dasharray] duration-700 ease-out"
+          style={{
+            filter: `drop-shadow(0 0 6px ${over ? 'rgb(248 113 113 / 0.45)' : 'rgb(107 134 214 / 0.55)'})`,
+          }}
+        />
+      )}
     </svg>
   );
 }
@@ -106,34 +146,40 @@ function Summary({ totals, norms }: { totals: Totals; norms: Norms | undefined }
   const incomplete = totals.missing.protein + totals.missing.fat + totals.missing.carbs > 0;
   const isOver = b?.kind === 'over';
   return (
-    <Card>
+    <Card className="from-primary/25 via-surface to-surface bg-gradient-to-br">
       <div className="flex items-center gap-5">
-        <div className="relative size-32 shrink-0">
+        <div className="relative size-[136px] shrink-0">
           <Ring eaten={eaten} target={target} />
           <div className="absolute inset-0 flex flex-col items-center justify-center">
             <p
               data-testid="balance"
               className={cn(
-                'text-[28px] leading-none font-semibold tracking-tight tabular-nums',
+                'text-[30px] leading-none font-bold tracking-tight tabular-nums',
                 isOver && 'text-danger',
               )}
             >
               {b ? fmtKcal(b.amount) : '—'}
             </p>
-            <p className={cn('mt-1 text-xs', isOver ? 'text-danger' : 'text-muted')}>
+            <p className={cn('mt-1.5 text-xs', isOver ? 'text-danger' : 'text-muted')}>
               {isOver ? 'Перебор' : 'Осталось'}
             </p>
           </div>
         </div>
-        <dl className="grid flex-1 gap-3">
+        <dl className="grid flex-1 gap-3.5">
           <div>
-            <dt className="text-muted text-xs">Съедено</dt>
+            <dt className="text-muted flex items-center gap-1.5 text-xs">
+              <Utensils className="size-3.5 text-amber-300" aria-hidden="true" />
+              Съедено
+            </dt>
             <dd className="text-xl font-semibold tabular-nums">
               {fmtKcal(eaten)} <span className="text-muted text-sm font-normal">ккал</span>
             </dd>
           </div>
           <div>
-            <dt className="text-muted text-xs">Цель</dt>
+            <dt className="text-muted flex items-center gap-1.5 text-xs">
+              <Target className="text-accent size-3.5" aria-hidden="true" />
+              Цель
+            </dt>
             <dd data-testid="target" className="text-xl font-semibold tabular-nums">
               {fmtKcal(target)} <span className="text-muted text-sm font-normal">ккал</span>
             </dd>
@@ -141,24 +187,30 @@ function Summary({ totals, norms }: { totals: Totals; norms: Norms | undefined }
         </dl>
       </div>
       {norms && (
-        <div className="border-border mt-4 flex gap-4 border-t pt-4">
+        <div className="mt-4 flex gap-4 border-t border-white/[0.07] pt-4">
           <Bar
             label="Белки"
             eaten={totals.values.protein}
             target={norms.values.protein}
             missing={totals.missing.protein}
+            dot="bg-protein"
+            bar="bg-protein"
           />
           <Bar
             label="Жиры"
             eaten={totals.values.fat}
             target={norms.values.fat}
             missing={totals.missing.fat}
+            dot="bg-fat"
+            bar="bg-fat"
           />
           <Bar
             label="Углеводы"
             eaten={totals.values.carbs}
             target={norms.values.carbs}
             missing={totals.missing.carbs}
+            dot="bg-carbs"
+            bar="bg-carbs"
           />
         </div>
       )}
@@ -243,11 +295,23 @@ const MEAL_ICONS: Record<Meal, LucideIcon> = {
   snack: Apple,
 };
 
+const MEAL_TINT: Record<Meal, string> = {
+  breakfast: 'bg-amber-400/12 text-amber-300',
+  lunch: 'bg-orange-400/12 text-orange-300',
+  dinner: 'bg-indigo-400/15 text-indigo-300',
+  snack: 'bg-emerald-400/12 text-emerald-300',
+};
+
 function MealIcon({ meal }: { meal: Meal }) {
   const Icon = MEAL_ICONS[meal];
   return (
-    <span className="bg-surface-2 text-muted flex size-8 items-center justify-center rounded-lg">
-      <Icon className="size-4" aria-hidden="true" />
+    <span
+      className={cn(
+        'flex size-9 items-center justify-center rounded-xl ring-1 ring-white/[0.06] ring-inset',
+        MEAL_TINT[meal],
+      )}
+    >
+      <Icon className="duotone size-[18px]" aria-hidden="true" />
     </span>
   );
 }
@@ -311,12 +375,19 @@ function MealSection({
     <Card noDaySwipe={entries.length > 0} className="pb-2">
       <div className="-mt-1 flex items-center gap-3">
         <MealIcon meal={meal} />
-        <h2 className="flex-1 font-semibold">{mealTitle(meal)}</h2>
-        {entries.length > 0 && (
-          <span className="text-sm font-medium tabular-nums">
-            {fmtKcal(totals.values.kcal)} <span className="text-muted font-normal">ккал</span>
-          </span>
-        )}
+        <div className="min-w-0 flex-1">
+          <h2 className="leading-tight font-semibold">{mealTitle(meal)}</h2>
+          <p className="text-muted text-xs tabular-nums">
+            {entries.length > 0 ? (
+              <>
+                <span className="text-text font-medium">{fmtKcal(totals.values.kcal)}</span> ккал ·{' '}
+                {entries.length} {plural(entries.length)}
+              </>
+            ) : (
+              'пока пусто'
+            )}
+          </p>
+        </div>
         <Menu label={`Действия: ${mealTitle(meal)}`}>
           <MenuItem icon={<Repeat />} onSelect={() => void repeatYesterday()}>
             Повторить как вчера
@@ -370,7 +441,7 @@ function MealSection({
                 <SwipeRow label={e.snapshot.name} onDelete={() => void removeEntry(e)}>
                   <Link
                     to={`/entry/${e.id}`}
-                    className="border-border flex min-h-14 items-center gap-3 border-t py-2"
+                    className="flex min-h-14 items-center gap-3 border-t border-white/[0.06] py-2"
                   >
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[15px]">{e.snapshot.name}</span>
@@ -382,8 +453,9 @@ function MealSection({
                         )}
                       </span>
                     </span>
-                    <span className="shrink-0 text-[15px] font-medium tabular-nums">
+                    <span className="shrink-0 text-right text-[15px] font-semibold tabular-nums">
                       {fmtKcal(s.kcal)}
+                      <span className="text-muted block text-[10px] font-normal">ккал</span>
                     </span>
                   </Link>
                 </SwipeRow>
@@ -395,11 +467,13 @@ function MealSection({
       <Link
         to={`/add${diaryQuery(date, meal)}`}
         className={cn(
-          'text-accent flex min-h-11 items-center gap-1.5 text-sm font-medium',
-          entries.length > 0 && 'border-border border-t',
+          'text-accent flex min-h-11 items-center gap-2 text-sm font-medium',
+          entries.length > 0 && 'border-t border-white/[0.06]',
         )}
       >
-        <Plus className="size-4" aria-hidden="true" />
+        <span className="bg-primary/25 flex size-6 items-center justify-center rounded-full">
+          <Plus className="size-3.5" style={{ strokeWidth: 2.5 }} aria-hidden="true" />
+        </span>
         Добавить
       </Link>
     </Card>
@@ -453,43 +527,51 @@ export function DiaryPage() {
 
   return (
     <section onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-      <div className="mb-3 flex items-center gap-1">
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Предыдущий день"
-          onClick={() => go(addDays(date, -1))}
-        >
-          <ChevronLeft className="size-6" aria-hidden="true" />
-        </Button>
-        <div className="flex-1 text-center">
-          <h1 className="text-xl font-semibold tracking-tight first-letter:uppercase">
+      <div className="mb-4 flex items-end gap-2">
+        <div className="min-w-0 flex-1">
+          <p className="text-muted text-xs font-medium tracking-wide uppercase">
+            {daySubtitle(date, today)}
+          </p>
+          <h1 className="text-[28px] leading-tight font-bold tracking-tight first-letter:uppercase">
             {formatDayTitle(date, today)}
           </h1>
-          {date !== today && (
-            <button
-              type="button"
-              className="text-accent text-xs font-medium"
-              onClick={() => go(today)}
-            >
-              Вернуться к сегодня
-            </button>
-          )}
         </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Следующий день"
-          onClick={() => go(addDays(date, 1))}
-        >
-          <ChevronRight className="size-6" aria-hidden="true" />
-        </Button>
+        <div className="glass flex rounded-xl p-0.5">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-10 rounded-[10px]"
+            aria-label="Предыдущий день"
+            onClick={() => go(addDays(date, -1))}
+          >
+            <ChevronLeft className="size-5" aria-hidden="true" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-10 rounded-[10px]"
+            aria-label="Следующий день"
+            onClick={() => go(addDays(date, 1))}
+          >
+            <ChevronRight className="size-5" aria-hidden="true" />
+          </Button>
+        </div>
         <Menu label="Действия с днём">
           <MenuItem icon={<Copy />} onSelect={() => setDayMenu(true)}>
             Копировать день…
           </MenuItem>
         </Menu>
       </div>
+      {date !== today && (
+        <button
+          type="button"
+          className="bg-primary/20 text-accent animate-rise -mt-2 mb-3 inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium"
+          onClick={() => go(today)}
+        >
+          <CalendarCheck className="size-3.5" aria-hidden="true" />
+          Вернуться к сегодня
+        </button>
+      )}
       {dayMenu && (
         <Card>
           <p className="text-sm">Скопировать все записи этого дня:</p>

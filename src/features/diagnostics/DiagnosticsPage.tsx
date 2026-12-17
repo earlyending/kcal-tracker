@@ -41,7 +41,7 @@ function productTitle(p: OffProduct): string {
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="bg-surface border-border mb-4 rounded-xl border p-4">
+    <section className="surface-card mb-4 rounded-2xl p-4">
       <h2 className="mb-3 font-semibold">{title}</h2>
       {children}
     </section>

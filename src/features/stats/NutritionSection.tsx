@@ -66,6 +66,16 @@ function periodTitle(mode: Mode, dates: string[]): string {
   return `${formatShortDate(first)} – ${formatShortDate(last)}`;
 }
 
+function MacroStat({ dot, label, value }: { dot: string; label: string; value: number }) {
+  return (
+    <span className="flex items-center gap-1.5 rounded-lg bg-white/[0.05] px-2 py-1.5">
+      <span className={`size-1.5 rounded-full ${dot}`} aria-hidden="true" />
+      <span className="text-muted">{label}</span>
+      <span className="font-medium tabular-nums">{formatNum(value, 0)} г</span>
+    </span>
+  );
+}
+
 export function NutritionSection({ target, today }: { target: number; today: string }) {
   const [mode, setMode] = useState<Mode>('week');
   const [anchor, setAnchor] = useState(today);
@@ -90,6 +100,7 @@ export function NutritionSection({ target, today }: { target: number; today: str
     <>
       <div className="mb-3">
         <Segmented
+          size="sm"
           label="Период"
           value={mode}
           options={MODES}
@@ -124,9 +135,11 @@ export function NutritionSection({ target, today }: { target: number; today: str
 
       {stats && (
         <>
-          <Card>
+          <Card className="from-primary/20 via-surface to-surface bg-gradient-to-br">
             <div className="flex items-baseline">
-              <h3 className="flex-1 text-sm font-semibold">В среднем за день</h3>
+              <h3 className="text-muted flex-1 text-xs font-medium tracking-wide uppercase">
+                В среднем за день
+              </h3>
               <span className="text-muted text-xs" data-testid="filled-days">
                 заполнено {stats.filledDays} из {stats.elapsedDays} дн.
               </span>
@@ -134,15 +147,17 @@ export function NutritionSection({ target, today }: { target: number; today: str
             {stats.avg ? (
               <>
                 <p className="mt-1" data-testid="avg-kcal">
-                  <span className="text-3xl font-semibold">{formatNum(stats.avg.kcal, 0)}</span>
+                  <span className="text-4xl font-bold tracking-tight">
+                    {formatNum(stats.avg.kcal, 0)}
+                  </span>
                   <span className="text-muted"> из {formatNum(target, 0)} ккал</span>
                 </p>
-                <div className="text-muted mt-1 grid grid-cols-3 text-sm">
-                  <span>Б {formatNum(stats.avg.protein, 0)} г</span>
-                  <span>Ж {formatNum(stats.avg.fat, 0)} г</span>
-                  <span>У {formatNum(stats.avg.carbs, 0)} г</span>
+                <div className="mt-2 grid grid-cols-3 gap-2 text-sm">
+                  <MacroStat dot="bg-protein" label="Б" value={stats.avg.protein} />
+                  <MacroStat dot="bg-fat" label="Ж" value={stats.avg.fat} />
+                  <MacroStat dot="bg-carbs" label="У" value={stats.avg.carbs} />
                 </div>
-                <p className="border-border mt-3 border-t pt-2 text-sm" data-testid="balance">
+                <p className="mt-3 border-t border-white/[0.07] pt-3 text-sm" data-testid="balance">
                   Баланс:{' '}
                   <span className="font-semibold">{signedKcal(stats.balanceKcal)} ккал</span>
                   <span className="text-muted">

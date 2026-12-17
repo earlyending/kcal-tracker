@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { cn } from '../../ui/cn';
-import { inputClass } from '../../ui/buttonVariants';
+import { buttonVariants, inputClass } from '../../ui/buttonVariants';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { db } from '../../lib/db/db';
@@ -247,7 +247,7 @@ function SetForm({
             if (saved) await addSet.add(saved);
           })
         }
-        className="border-border text-accent mt-3 min-h-12 w-full rounded-xl border"
+        className={cn(buttonVariants({ variant: 'outline', size: 'lg', block: true }), 'mt-3')}
       >
         Сохранить и добавить в дневник
       </button>

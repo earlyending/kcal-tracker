@@ -20,8 +20,8 @@ export function UpdateBanner() {
   return (
     <div
       role="status"
-      className="bg-surface border-border fixed inset-x-3 z-50 flex items-center gap-3 rounded-xl border p-3 pl-4 shadow-xl shadow-black/40"
-      style={{ bottom: 'calc(env(safe-area-inset-bottom) + 4.5rem)' }}
+      className="glass fixed inset-x-3 z-50 flex items-center gap-3 rounded-2xl p-3 pl-4 shadow-xl shadow-black/50"
+      style={{ bottom: 'calc(var(--nav-space) + 0.5rem)' }}
     >
       <span className="flex-1 text-sm">Доступна новая версия</span>
       <button
@@ -33,7 +33,7 @@ export function UpdateBanner() {
       </button>
       <button
         type="button"
-        className="bg-primary min-h-9 rounded-md px-4 text-sm font-medium text-white"
+        className="bg-primary min-h-9 rounded-lg px-4 text-sm font-medium text-white"
         onClick={() => void updateServiceWorker(true)}
       >
         Обновить

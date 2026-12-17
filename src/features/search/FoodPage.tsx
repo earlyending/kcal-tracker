@@ -20,7 +20,7 @@ import { isBuiltInRecipeFood } from '../../lib/foods/builtinRecipes';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useToast } from '../../ui/Toast';
 import { BackButton } from '../../ui/BackButton';
-import { CopyPlus, Pencil, Star, Trash2 } from 'lucide-react';
+import { CopyPlus, Pencil, Plus, Star, Trash2 } from 'lucide-react';
 import { buttonVariants, inputClass } from '../../ui/buttonVariants';
 import { cn } from '../../ui/cn';
 import { Menu, MenuItem, MenuLink, MenuSeparator } from '../../ui/menu';
@@ -322,9 +322,13 @@ function FoodCard({ food }: { food: Food }) {
         </div>
       </Card>
 
-      <PrimaryButton onClick={() => void once(add)} disabled={busy}>
-        Добавить в дневник
-      </PrimaryButton>
+      {/* always reachable: sticks above the floating bar (the offset counts from main's bottom padding) */}
+      <div className="sticky z-10 pt-1" style={{ bottom: '-0.25rem' }}>
+        <PrimaryButton onClick={() => void once(add)} disabled={busy}>
+          <Plus className="size-5" aria-hidden="true" />
+          Добавить в дневник
+        </PrimaryButton>
+      </div>
     </div>
   );
 }
@@ -414,16 +418,17 @@ function RecipeComposition({ food }: { food: Food }) {
 }
 
 function MacroChips({ p, f, c }: { p?: number; f?: number; c?: number }) {
-  const chip = (label: string, v?: number) => (
-    <span className="bg-surface-2 rounded-md px-2 py-1 text-xs tabular-nums">
+  const chip = (label: string, dot: string, v?: number) => (
+    <span className="flex items-center gap-1 rounded-lg bg-white/[0.06] px-2 py-1 text-xs tabular-nums">
+      <span className={`size-1.5 rounded-full ${dot}`} aria-hidden="true" />
       <span className="text-muted">{label}</span> {v === undefined ? '—' : formatNum(v, 1)}
     </span>
   );
   return (
     <div className="flex flex-wrap justify-end gap-1.5">
-      {chip('Б', p)}
-      {chip('Ж', f)}
-      {chip('У', c)}
+      {chip('Б', 'bg-protein', p)}
+      {chip('Ж', 'bg-fat', f)}
+      {chip('У', 'bg-carbs', c)}
     </div>
   );
 }

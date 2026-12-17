@@ -358,7 +358,7 @@ function CustomFoodForm({
           <button
             type="button"
             onClick={() => void remove()}
-            className="text-danger border-border min-h-12 w-full rounded-xl border"
+            className={buttonVariants({ variant: 'destructive', size: 'lg', block: true })}
           >
             Удалить продукт
           </button>

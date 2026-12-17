@@ -62,7 +62,7 @@ export function RecipesPage() {
           Пока нет. Соберите блюдо из продуктов — КБЖУ посчитаются сами.
         </p>
       )}
-      <ul className="bg-surface border-border mb-6 overflow-hidden rounded-xl border empty:hidden [&>li:first-child]:border-t-0">
+      <ul className="surface-card mb-6 overflow-hidden rounded-2xl empty:hidden [&>li:first-child]:border-t-0">
         {own.map((f) => (
           <li key={f.id} className="border-border border-t">
             <SwipeRow label={f.name} onDelete={() => void remove(f)}>
@@ -75,7 +75,7 @@ export function RecipesPage() {
       <h2 className="text-muted mb-1.5 px-1 text-xs font-medium tracking-wide uppercase">
         Готовые (усреднённые)
       </h2>
-      <ul className="bg-surface border-border overflow-hidden rounded-xl border [&>li:first-child]:border-t-0">
+      <ul className="surface-card overflow-hidden rounded-2xl [&>li:first-child]:border-t-0">
         {builtIn.map((f) => (
           <li key={f.id} className="border-border border-t">
             {row(f)}

@@ -36,8 +36,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {toast && (
         <div
           role="status"
-          className="bg-surface border-border animate-in fade-in-0 slide-in-from-bottom-2 fixed inset-x-3 z-50 flex items-center gap-3 rounded-xl border p-3 pl-4 shadow-xl shadow-black/40"
-          style={{ bottom: 'calc(env(safe-area-inset-bottom) + 4.5rem)' }}
+          className="glass animate-in fade-in-0 slide-in-from-bottom-2 fixed inset-x-3 z-50 flex items-center gap-3 rounded-2xl p-3 pl-4 shadow-xl shadow-black/50"
+          style={{ bottom: 'calc(var(--nav-space) + 0.5rem)' }}
         >
           <span className="flex-1 text-sm">{toast.text}</span>
           {toast.actionLabel && (

@@ -155,7 +155,13 @@ export function WeightSection({ profile, today }: { profile: Profile; today: str
       {trend.length > 0 && (
         <Card>
           <div className="mb-3">
-            <Segmented label="Период" value={period} options={PERIODS} onChange={setPeriod} />
+            <Segmented
+              label="Период"
+              size="sm"
+              value={period}
+              options={PERIODS}
+              onChange={setPeriod}
+            />
           </div>
           {shownPoints.length > 0 ? (
             <WeightChart points={shownPoints} targetKg={profile.targetWeightKg} />

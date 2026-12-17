@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { cn } from '../../ui/cn';
-import { inputClass } from '../../ui/buttonVariants';
+import { buttonVariants, inputClass } from '../../ui/buttonVariants';
 import { BackButton } from '../../ui/BackButton';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
@@ -96,7 +96,7 @@ function EntryForm({ entry }: { entry: LogEntry }) {
         <button
           type="button"
           onClick={() => void remove()}
-          className="text-danger border-border min-h-12 w-full rounded-xl border"
+          className={buttonVariants({ variant: 'destructive', size: 'lg', block: true })}
         >
           Удалить
         </button>

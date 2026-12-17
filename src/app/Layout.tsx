@@ -1,14 +1,21 @@
-import { Outlet } from 'react-router';
+import { Outlet, useLocation } from 'react-router';
 import { BottomNav } from './BottomNav';
 
 export function Layout() {
+  const { pathname } = useLocation();
   return (
-    <div className="flex h-full flex-col">
+    <div className="relative h-full">
       <main
-        className="flex-1 overflow-y-auto px-4 pb-4"
-        style={{ paddingTop: 'max(env(safe-area-inset-top), 1rem)' }}
+        className="h-full overflow-y-auto px-4"
+        style={{
+          paddingTop: 'max(env(safe-area-inset-top), 1rem)',
+          paddingBottom: 'calc(var(--nav-space) + 1.25rem)',
+        }}
       >
-        <Outlet />
+        {/* a short rise on every screen change; the key restarts it */}
+        <div key={pathname} className="animate-rise">
+          <Outlet />
+        </div>
       </main>
       <BottomNav />
     </div>

@@ -3,6 +3,7 @@ import {
   ChevronRight,
   CookingPot,
   Globe,
+  Leaf,
   Layers,
   Package,
   PencilLine,
@@ -10,6 +11,7 @@ import {
   Search,
   Star,
   Zap,
+  type LucideIcon,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
 import { ButtonLink } from '../../ui/button';
@@ -37,13 +39,31 @@ const SOURCE_LABEL: Record<Food['source'], string> = {
   recipe: 'рецепт',
 };
 
+const SOURCE_ICON: Record<Food['source'], LucideIcon> = {
+  local: Leaf,
+  usda: Leaf,
+  off: ScanBarcode,
+  custom: PencilLine,
+  recipe: CookingPot,
+};
+
+function SourceIcon({ source }: { source: Food['source'] }) {
+  const Icon = SOURCE_ICON[source];
+  return (
+    <span className="text-muted flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.05]">
+      <Icon className="size-[18px]" aria-hidden="true" />
+    </span>
+  );
+}
+
 function FoodRow({ food, date, meal }: { food: Food; date: string; meal: Meal }) {
   return (
     <li>
       <Link
         to={`/food/${encodeURIComponent(food.id)}${diaryQuery(date, meal)}`}
-        className="border-border flex min-h-14 items-center gap-3 border-t py-2"
+        className="flex min-h-14 items-center gap-3 border-t border-white/[0.06] py-2 transition-opacity active:opacity-60"
       >
+        <SourceIcon source={food.source} />
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5 truncate text-[15px]">
             {food.favorite && (
@@ -86,7 +106,7 @@ function Section({
       <h2 className="text-muted mb-1.5 px-1 text-xs font-medium tracking-wide uppercase">
         {title}
       </h2>
-      <ul className="bg-surface border-border overflow-hidden rounded-xl border px-4 [&>li:first-child>*]:border-t-0">
+      <ul className="surface-card overflow-hidden rounded-2xl px-4 [&>li:first-child>*]:border-t-0">
         {foods.map((f) => (
           <FoodRow key={f.id} food={f} date={date} meal={meal} />
         ))}
@@ -140,14 +160,15 @@ function OffResults({ state, date, meal }: { state: OffState; date: string; meal
           ? 'ничего не нашлось'
           : `показано ${state.products.length} из ${state.total}`}
       </h2>
-      <ul className="bg-surface border-border rounded-xl border px-4 [&>li:first-child>*]:border-t-0">
+      <ul className="surface-card rounded-2xl px-4 [&>li:first-child>*]:border-t-0">
         {state.products.map((p) => (
           <li key={p.code}>
             <button
               type="button"
               onClick={() => void open(p)}
-              className="border-border flex min-h-14 w-full items-center gap-3 border-t py-2 text-left"
+              className="flex min-h-14 w-full items-center gap-3 border-t border-white/[0.06] py-2 text-left"
             >
+              <SourceIcon source="off" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate">{p.name ?? `Товар ${p.code}`}</span>
                 <span className="text-muted block text-xs">
@@ -227,17 +248,34 @@ export function SearchPage() {
       </div>
       <nav aria-label="Ещё способы добавить" className="mb-5 grid grid-cols-4 gap-2">
         {[
-          { to: '/quick', label: 'Быстрая запись', icon: Zap },
-          { to: '/recipes', label: 'Рецепты', icon: CookingPot },
-          { to: '/sets', label: 'Наборы', icon: Layers },
-          { to: '/foods', label: 'Мои продукты', icon: Package },
-        ].map(({ to, label, icon: Icon }) => (
+          {
+            to: '/quick',
+            label: 'Быстрая запись',
+            icon: Zap,
+            tint: 'bg-amber-400/12 text-amber-300',
+          },
+          {
+            to: '/recipes',
+            label: 'Рецепты',
+            icon: CookingPot,
+            tint: 'bg-orange-400/12 text-orange-300',
+          },
+          { to: '/sets', label: 'Наборы', icon: Layers, tint: 'bg-violet-400/15 text-violet-300' },
+          {
+            to: '/foods',
+            label: 'Мои продукты',
+            icon: Package,
+            tint: 'bg-sky-400/12 text-sky-300',
+          },
+        ].map(({ to, label, icon: Icon, tint }) => (
           <Link
             key={to}
             to={`${to}${diaryQuery(date, meal)}`}
-            className="bg-surface border-border active:bg-surface-2 flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-xl border px-1 text-center text-xs leading-tight"
+            className="surface-card flex min-h-[84px] flex-col items-center justify-center gap-2 rounded-2xl px-1 text-center text-[11.5px] leading-tight font-medium transition-transform active:scale-[0.97]"
           >
-            <Icon className="text-accent size-5" aria-hidden="true" />
+            <span className={cn('flex size-9 items-center justify-center rounded-xl', tint)}>
+              <Icon className="duotone size-[18px]" aria-hidden="true" />
+            </span>
             {label}
           </Link>
         ))}
@@ -280,7 +318,7 @@ export function SearchPage() {
               <h2 className="text-muted mb-1.5 px-1 text-xs font-medium tracking-wide uppercase">
                 Наборы
               </h2>
-              <ul className="bg-surface border-border rounded-xl border px-4 [&>li:first-child]:border-t-0">
+              <ul className="surface-card rounded-2xl px-4 [&>li:first-child]:border-t-0">
                 {sets.slice(0, 3).map((s) => (
                   <li key={s.id} className="border-border border-t">
                     <SetRow
