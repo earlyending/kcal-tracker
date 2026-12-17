@@ -594,3 +594,87 @@ describe('own products (phase 5)', () => {
     expect((await db.foods.get('off-1'))?.name).toBe('Творог 5%'); // original untouched
   });
 });
+
+describe('quick delete (swipe and «⋯»)', () => {
+  beforeEach(async () => {
+    await saveProfileWithWeight(db, example, 80, localDateString());
+  });
+
+  function swipeLeft(el: Element) {
+    fireEvent.touchStart(el, { touches: [{ clientX: 300, clientY: 100 }] });
+    fireEvent.touchMove(el, { touches: [{ clientX: 250, clientY: 102 }] });
+    fireEvent.touchMove(el, { touches: [{ clientX: 180, clientY: 103 }] });
+    fireEvent.touchEnd(el, { changedTouches: [{ clientX: 180, clientY: 103 }] });
+  }
+
+  it('diary: swipe left on an entry → «Удалить», the day does not change; undo works', async () => {
+    const user = userEvent.setup();
+    await db.log.add({
+      id: 'e1',
+      date: localDateString(),
+      meal: 'lunch',
+      snapshot: { name: 'Борщ', per100g: { kcal: 50 } },
+      grams: 300,
+      createdAt: 1,
+    });
+    renderAt('/');
+    await screen.findByText('Борщ');
+    swipeLeft(screen.getByTestId('swipe-row'));
+    expect(screen.getByRole('heading', { name: 'Сегодня' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Удалить: Борщ' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Удалено: Борщ');
+    await waitFor(() => expect(screen.queryByText('Борщ')).not.toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: 'Отменить' }));
+    expect(await screen.findByText('Борщ')).toBeInTheDocument();
+  });
+
+  it('a short or vertical move does not open the button', async () => {
+    await db.log.add({
+      id: 'e1',
+      date: localDateString(),
+      meal: 'lunch',
+      snapshot: { name: 'Борщ', per100g: { kcal: 50 } },
+      grams: 300,
+      createdAt: 1,
+    });
+    renderAt('/');
+    await screen.findByText('Борщ');
+    const row = screen.getByTestId('swipe-row');
+    fireEvent.touchStart(row, { touches: [{ clientX: 300, clientY: 100 }] });
+    fireEvent.touchMove(row, { touches: [{ clientX: 296, clientY: 160 }] });
+    fireEvent.touchEnd(row, { changedTouches: [{ clientX: 296, clientY: 160 }] });
+    expect(screen.queryByRole('button', { name: 'Удалить: Борщ' })).not.toBeInTheDocument();
+    swipeLeft(row);
+    fireEvent.touchStart(row, { touches: [{ clientX: 180, clientY: 100 }] });
+    fireEvent.touchMove(row, { touches: [{ clientX: 290, clientY: 100 }] }); // swipe back closes
+    fireEvent.touchEnd(row, { changedTouches: [{ clientX: 290, clientY: 100 }] });
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Удалить: Борщ' })).not.toBeInTheDocument(),
+    );
+  });
+
+  it('my products: swipe to delete; product card «⋯» → delete', async () => {
+    const user = userEvent.setup();
+    const own = (id: string, name: string) => ({
+      id,
+      source: 'custom' as const,
+      name,
+      per100g: { kcal: 100 },
+      servings: [],
+      updatedAt: 1,
+    });
+    await db.foods.bulkPut([own('custom-a', 'Салат ВВ'), own('custom-b', 'Суп ВВ')]);
+    renderAt('/foods');
+    await screen.findByText('Салат ВВ');
+    swipeLeft(screen.getAllByTestId('swipe-row')[0] as Element);
+    await user.click(screen.getByRole('button', { name: 'Удалить: Салат ВВ' }));
+    await waitFor(() => expect(screen.queryByText('Салат ВВ')).not.toBeInTheDocument());
+    expect(await db.foods.get('custom-a')).toBeUndefined();
+
+    await user.click(screen.getByText('Суп ВВ'));
+    await user.click(await screen.findByRole('button', { name: 'Действия с продуктом' }));
+    await user.click(screen.getByRole('button', { name: 'Удалить продукт' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Удалён: Суп ВВ');
+    expect(await db.foods.get('custom-b')).toBeUndefined();
+  });
+});

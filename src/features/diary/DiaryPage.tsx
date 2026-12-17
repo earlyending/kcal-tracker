@@ -7,9 +7,12 @@ import {
   MEALS,
   clearMeal,
   copyEntries,
+  deleteEntry,
   entriesForDay,
   restoreEntries,
+  restoreEntry,
 } from '../../lib/db/diaryRepo';
+import { SwipeRow } from '../../ui/SwipeRow';
 import type { LogEntry, Meal } from '../../lib/db/types';
 import { balance, sumEntries, type Totals } from '../../lib/nutrition/entries';
 import { computeNorms, type Norms } from '../../lib/nutrition/norms';
@@ -176,6 +179,17 @@ function MealSection({
     });
   }
 
+  async function removeEntry(entry: LogEntry) {
+    const deleted = await deleteEntry(db, entry.id);
+    if (deleted) {
+      toast({
+        text: `Удалено: ${deleted.snapshot.name}`,
+        actionLabel: 'Отменить',
+        onAction: () => void restoreEntry(db, deleted),
+      });
+    }
+  }
+
   async function clearAll() {
     setMenu(false);
     const removed = await clearMeal(db, date, meal);
@@ -252,22 +266,24 @@ function MealSection({
             const s = sumEntries([{ per100g: e.snapshot.per100g, grams: e.grams }]).values;
             return (
               <li key={e.id}>
-                <Link
-                  to={`/entry/${e.id}`}
-                  className="border-border flex min-h-12 items-center gap-3 border-t py-2"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate">{e.snapshot.name}</span>
-                    <span className="text-muted block text-xs">
-                      {e.quick ? 'быстрая запись' : (e.amountLabel ?? `${fmtGrams(e.grams)} г`)}
-                      {e.quick ? '' : ' · '}
-                      {!e.quick && (
-                        <MacroLine n={{ protein: s.protein, fat: s.fat, carbs: s.carbs }} />
-                      )}
+                <SwipeRow label={e.snapshot.name} onDelete={() => void removeEntry(e)}>
+                  <Link
+                    to={`/entry/${e.id}`}
+                    className="border-border flex min-h-12 items-center gap-3 border-t py-2"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate">{e.snapshot.name}</span>
+                      <span className="text-muted block text-xs">
+                        {e.quick ? 'быстрая запись' : (e.amountLabel ?? `${fmtGrams(e.grams)} г`)}
+                        {e.quick ? '' : ' · '}
+                        {!e.quick && (
+                          <MacroLine n={{ protein: s.protein, fat: s.fat, carbs: s.carbs }} />
+                        )}
+                      </span>
                     </span>
-                  </span>
-                  <span className="shrink-0 tabular-nums">{fmtKcal(s.kcal)}</span>
-                </Link>
+                    <span className="shrink-0 tabular-nums">{fmtKcal(s.kcal)}</span>
+                  </Link>
+                </SwipeRow>
               </li>
             );
           })}

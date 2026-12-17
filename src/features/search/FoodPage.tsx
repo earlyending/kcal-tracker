@@ -15,6 +15,7 @@ import { Card, FieldLabel, PrimaryButton, Segmented, Warning } from '../../ui/co
 import { diaryQuery, useDiaryParams } from '../diary/diaryParams';
 import { NutrientRow } from '../diary/nutrientsView';
 import { useFood } from '../foods/useFoods';
+import { useToast } from '../../ui/Toast';
 
 type Unit = 'g' | 'serving' | 'ml';
 
@@ -72,6 +73,19 @@ export function resolveAmount(
 
 function FoodCard({ food }: { food: Food }) {
   const navigate = useNavigate();
+  const toast = useToast();
+  const [menu, setMenu] = useState(false);
+
+  async function removeFood() {
+    setMenu(false);
+    await db.foods.delete(food.id);
+    void navigate(-1);
+    toast({
+      text: `Удалён: ${food.name}`,
+      actionLabel: 'Отменить',
+      onAction: () => void db.foods.put(food),
+    });
+  }
   const params = useDiaryParams();
   const [meal, setMeal] = useState(params.meal);
   const [unit, setUnit] = useState<Unit>('g');
@@ -135,7 +149,46 @@ function FoodCard({ food }: { food: Food }) {
         >
           {food.favorite ? '★' : '☆'}
         </button>
+        <button
+          type="button"
+          aria-label="Действия с продуктом"
+          aria-expanded={menu}
+          onClick={() => setMenu(!menu)}
+          className="text-muted min-h-11 min-w-11 text-2xl"
+        >
+          ⋯
+        </button>
       </div>
+      {menu && (
+        <Card>
+          <div className="flex flex-col items-start">
+            {food.source === 'custom' ? (
+              <>
+                <Link
+                  to={`/food/${encodeURIComponent(food.id)}/edit`}
+                  className="text-accent flex min-h-11 items-center"
+                >
+                  Изменить
+                </Link>
+                <button
+                  type="button"
+                  className="text-danger min-h-11"
+                  onClick={() => void removeFood()}
+                >
+                  Удалить продукт
+                </button>
+              </>
+            ) : (
+              <Link
+                to={`/food/new${diaryQuery(params.date, meal)}&from=${encodeURIComponent(food.id)}`}
+                className="text-accent flex min-h-11 items-center"
+              >
+                Сделать своим (копия для правки)
+              </Link>
+            )}
+          </div>
+        </Card>
+      )}
 
       {suspicious && (
         <Warning>
