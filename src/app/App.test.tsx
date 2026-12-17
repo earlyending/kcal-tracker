@@ -706,6 +706,13 @@ describe('day swipe zones', () => {
     expect(screen.getByRole('heading', { name: 'Сегодня' })).toBeInTheDocument();
   });
 
+  it('an empty meal card lets the day swipe through', async () => {
+    renderAt('/');
+    await screen.findByRole('heading', { name: 'Сегодня' });
+    swipe(screen.getByText('Ужин'), 100, 250);
+    expect(await screen.findByRole('heading', { name: 'Вчера' })).toBeInTheDocument();
+  });
+
   it('swiping the top area still changes the day', async () => {
     renderAt('/');
     const title = await screen.findByRole('heading', { name: 'Сегодня' });

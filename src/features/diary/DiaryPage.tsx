@@ -208,7 +208,7 @@ function MealSection({
   }
 
   return (
-    <Card noDaySwipe>
+    <Card noDaySwipe={entries.length > 0}>
       <div className="flex items-center gap-2">
         <h2 className="flex-1 font-semibold">{mealTitle(meal)}</h2>
         {entries.length > 0 && (
