@@ -1,3 +1,4 @@
+import { scrollPageToTop } from '../../ui/scroll';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { buttonVariants, inputClass } from '../../ui/buttonVariants';
 import { useMemo, useState } from 'react';
@@ -185,7 +186,7 @@ export function WeightSection({ profile, today }: { profile: Profile; today: str
                   onClick={() => {
                     setDate(p.date);
                     setKg(kgText(p.kg));
-                    window.scrollTo?.({ top: 0, behavior: 'smooth' });
+                    scrollPageToTop();
                   }}
                   className="border-border flex min-h-12 w-full items-center gap-3 border-t py-2 text-left"
                 >

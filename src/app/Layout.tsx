@@ -1,11 +1,47 @@
-import { Outlet, useLocation } from 'react-router';
+import { useLayoutEffect, useRef } from 'react';
+import { Outlet, useLocation, useNavigationType } from 'react-router';
+import { PAGE_SCROLL_ID } from '../ui/scroll';
 import { BottomNav } from './BottomNav';
 
 export function Layout() {
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const mainRef = useRef<HTMLElement>(null);
+  // scroll position per history entry, so «Назад» returns to where the user was
+  const positions = useRef(new Map<string, number>());
+  const keyRef = useRef(location.key);
+  useLayoutEffect(() => {
+    keyRef.current = location.key;
+  }, [location.key]);
+
+  // The page scrolls inside <main>, not the window: reset it on a new screen, restore it on «Назад».
+  useLayoutEffect(() => {
+    const el = mainRef.current;
+    if (!el) return;
+    const saved = navigationType === 'POP' ? positions.current.get(location.key) : undefined;
+    if (saved === undefined) {
+      el.scrollTop = 0;
+      return;
+    }
+    // content of live queries appears a moment later: retry for a few frames
+    let tries = 0;
+    let frame = 0;
+    const restore = () => {
+      el.scrollTop = saved;
+      if (el.scrollTop < saved && tries++ < 10) frame = requestAnimationFrame(restore);
+    };
+    restore();
+    return () => cancelAnimationFrame(frame);
+    // only a change of screen matters; the diary changes days via ?date= on the same screen
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname]);
+
   return (
     <div className="relative h-full">
       <main
+        id={PAGE_SCROLL_ID}
+        ref={mainRef}
+        onScroll={(e) => positions.current.set(keyRef.current, e.currentTarget.scrollTop)}
         className="h-full overflow-y-auto"
         style={{
           paddingTop: 'max(env(safe-area-inset-top), 1rem)',
@@ -16,7 +52,7 @@ export function Layout() {
         }}
       >
         {/* a short rise on every screen change; the key restarts it */}
-        <div key={pathname} className="animate-rise">
+        <div key={location.pathname} className="animate-rise">
           <Outlet />
         </div>
       </main>

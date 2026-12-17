@@ -1237,3 +1237,22 @@ describe('about and backup reminder (phase 7)', () => {
     expect(screen.queryByText(/Копию/)).toBeNull();
   });
 });
+
+describe('page scroll (review fix)', () => {
+  it('a new screen starts at the top; «Назад» returns to the old position', async () => {
+    const user = userEvent.setup();
+    await saveProfileWithWeight(db, example, 80, localDateString());
+    const { container } = renderAt('/');
+    await screen.findByTestId('water-total');
+    const main = container.querySelector('main');
+    if (!main) throw new Error('no main');
+    main.scrollTop = 300;
+    main.dispatchEvent(new Event('scroll'));
+    await user.click(screen.getByRole('link', { name: /Витамины и минералы/ }));
+    await screen.findByText('Норма за день', {}, { timeout: 2000 }).catch(() => undefined);
+    expect(main.scrollTop).toBe(0);
+    await user.click(screen.getByRole('button', { name: 'Назад' }));
+    await screen.findByTestId('water-total');
+    await waitFor(() => expect(main.scrollTop).toBe(300));
+  });
+});
