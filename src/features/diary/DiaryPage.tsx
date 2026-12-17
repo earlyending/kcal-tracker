@@ -208,7 +208,7 @@ function MealSection({
   }
 
   return (
-    <Card>
+    <Card noDaySwipe>
       <div className="flex items-center gap-2">
         <h2 className="flex-1 font-semibold">{mealTitle(meal)}</h2>
         {entries.length > 0 && (
@@ -318,6 +318,11 @@ export function DiaryPage() {
     void navigate(`/${d === today ? '' : diaryQuery(d)}`, { replace: true });
 
   function onTouchStart(e: TouchEvent) {
+    // Meal cards belong to their rows (swipe-to-delete): the day changes only from the top area
+    if (e.target instanceof Element && e.target.closest('[data-no-day-swipe]')) {
+      touch.current = undefined;
+      return;
+    }
     const t = e.touches[0];
     if (t) touch.current = { x: t.clientX, y: t.clientY };
   }

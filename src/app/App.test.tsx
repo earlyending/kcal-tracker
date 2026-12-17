@@ -678,3 +678,38 @@ describe('quick delete (swipe and «⋯»)', () => {
     expect(await db.foods.get('custom-b')).toBeUndefined();
   });
 });
+
+describe('day swipe zones', () => {
+  beforeEach(async () => {
+    await saveProfileWithWeight(db, example, 80, localDateString());
+  });
+  const swipe = (el: Element, from: number, to: number, dy = 0) => {
+    fireEvent.touchStart(el, { touches: [{ clientX: from, clientY: 100 }] });
+    fireEvent.touchMove(el, { touches: [{ clientX: (from + to) / 2, clientY: 100 + dy / 2 }] });
+    fireEvent.touchEnd(el, { changedTouches: [{ clientX: to, clientY: 100 + dy }] });
+  };
+
+  it('a sloppy diagonal swipe inside a meal card never changes the day', async () => {
+    await db.log.add({
+      id: 'e1',
+      date: localDateString(),
+      meal: 'lunch',
+      snapshot: { name: 'Борщ', per100g: { kcal: 50 } },
+      grams: 300,
+      createdAt: 1,
+    });
+    renderAt('/');
+    await screen.findByText('Борщ');
+    // first move is more vertical than sideways (row does not take it), still no day change
+    swipe(screen.getByText('Борщ'), 300, 200, 30);
+    swipe(screen.getByText('Обед'), 300, 150);
+    expect(screen.getByRole('heading', { name: 'Сегодня' })).toBeInTheDocument();
+  });
+
+  it('swiping the top area still changes the day', async () => {
+    renderAt('/');
+    const title = await screen.findByRole('heading', { name: 'Сегодня' });
+    swipe(title, 100, 250); // right → previous day
+    expect(await screen.findByRole('heading', { name: 'Вчера' })).toBeInTheDocument();
+  });
+});

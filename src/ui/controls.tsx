@@ -1,8 +1,20 @@
 import type { ReactNode } from 'react';
 
-export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
+export function Card({
+  children,
+  className = '',
+  noDaySwipe,
+}: {
+  children: ReactNode;
+  className?: string;
+  /** Diary: swipes inside this card never change the day */
+  noDaySwipe?: boolean;
+}) {
   return (
-    <section className={`bg-surface border-border mb-4 rounded-xl border p-4 ${className}`}>
+    <section
+      className={`bg-surface border-border mb-4 rounded-xl border p-4 ${className}`}
+      data-no-day-swipe={noDaySwipe ? '' : undefined}
+    >
       {children}
     </section>
   );

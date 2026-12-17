@@ -35,8 +35,9 @@ export function SwipeRow({
     if (!s || !t) return;
     const dx = t.clientX - s.x;
     const dy = t.clientY - s.y;
-    if (!s.dir && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
-      s.dir = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
+    if (!s.dir && (Math.abs(dx) > 10 || Math.abs(dy) > 10)) {
+      // a slightly diagonal swipe still counts as sideways
+      s.dir = Math.abs(dx) >= Math.abs(dy) * 0.8 ? 'h' : 'v';
     }
     if (s.dir !== 'h') return;
     e.stopPropagation();
@@ -57,7 +58,7 @@ export function SwipeRow({
 
   return (
     <div
-      className="relative overflow-hidden"
+      className="relative touch-pan-y overflow-hidden"
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}
