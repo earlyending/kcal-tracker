@@ -7,6 +7,7 @@ import { App } from './App';
 import { db } from '../lib/db/db';
 import { saveProfileWithWeight } from '../lib/db/profileRepo';
 import { addDays, formatLongDate, formatShortDate, localDateString } from '../lib/date';
+import { addQuickEntry } from '../lib/db/diaryRepo';
 import { formatNum } from '../lib/format';
 import { computeNorms } from '../lib/nutrition/norms';
 import type { Profile } from '../lib/nutrition/types';
@@ -1194,5 +1195,45 @@ describe('water (phase 7)', () => {
     await user.type(await screen.findByLabelText('Вода в день'), '2500');
     await user.click(screen.getByRole('button', { name: 'Сохранить' }));
     await waitFor(async () => expect((await db.profile.get('me'))?.waterGoalMl).toBe(2500));
+  });
+});
+
+describe('about and backup reminder (phase 7)', () => {
+  it('«О приложении» from the profile: version and required attributions', async () => {
+    const user = userEvent.setup();
+    await saveProfileWithWeight(db, example, 80, localDateString());
+    renderAt('/profile');
+    await user.click(await screen.findByRole('link', { name: /О приложении/ }));
+    expect(await screen.findByTestId('about-version')).toHaveTextContent(
+      `Версия ${__APP_VERSION__}`,
+    );
+    expect(screen.getByText('Данные о продуктах: Open Food Facts (ODbL)')).toBeInTheDocument();
+    expect(screen.getByText('USDA FoodData Central')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Open Database License/ })).toHaveAttribute(
+      'rel',
+      'noopener noreferrer',
+    );
+  });
+
+  it('diary reminds after 14 days without a backup; «Скрыть» snoozes it', async () => {
+    const user = userEvent.setup();
+    const today = localDateString();
+    await saveProfileWithWeight(db, example, 80, today);
+    await addQuickEntry(db, { date: addDays(today, -20), meal: 'lunch', kcal: 500 });
+    renderAt('/');
+    expect(await screen.findByText('Копию данных ещё не сохраняли')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Скрыть напоминание на 3 дня' }));
+    await waitFor(() => expect(screen.queryByText('Копию данных ещё не сохраняли')).toBeNull());
+    expect(typeof (await db.settings.get('backupReminderSnoozedAt'))?.value).toBe('number');
+  });
+
+  it('no reminder with a fresh backup or a new diary', async () => {
+    const today = localDateString();
+    await saveProfileWithWeight(db, example, 80, today);
+    await addQuickEntry(db, { date: addDays(today, -20), meal: 'lunch', kcal: 500 });
+    await db.settings.put({ key: 'lastBackupAt', value: Date.now() - 2 * 86_400_000 });
+    renderAt('/');
+    await screen.findByTestId('water-total');
+    expect(screen.queryByText(/Копию/)).toBeNull();
   });
 });

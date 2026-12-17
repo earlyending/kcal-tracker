@@ -33,6 +33,6 @@ export type ButtonVariantProps = VariantProps<typeof buttonVariants>;
 /** shadcn/ui Input look (shared by TextInput and the few raw inputs). */
 export const inputClass = (invalid?: boolean) =>
   cn(
-    'placeholder:text-muted/60 min-h-12 w-full appearance-none rounded-xl border bg-black/25 px-3.5 transition-[border-color,box-shadow] outline-none focus:border-accent focus:ring-3 focus:ring-accent/15',
+    'placeholder:text-muted/85 min-h-12 w-full appearance-none rounded-xl border bg-black/25 px-3.5 transition-[border-color,box-shadow] outline-none focus:border-accent focus:ring-3 focus:ring-accent/15',
     invalid ? 'border-danger' : 'border-white/[0.1]',
   );

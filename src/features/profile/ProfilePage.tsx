@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import {
   ChevronRight,
   DatabaseBackup,
+  Info,
   SlidersHorizontal,
   UserPen,
   UserRound,
@@ -107,6 +108,7 @@ const NAV: { to: string; label: string; icon: LucideIcon; tint: string }[] = [
     icon: DatabaseBackup,
     tint: 'bg-emerald-600',
   },
+  { to: '/profile/about', label: 'О приложении', icon: Info, tint: 'bg-zinc-500' },
 ];
 
 /** iOS-settings-like group of links with coloured icon squares. */

@@ -89,7 +89,7 @@ export function Segmented<T extends string>({
           onClick={() => onChange(o.value)}
           className={cn(
             'flex-1 rounded-lg px-2 font-medium transition-all duration-200',
-            size === 'sm' ? 'min-h-8 text-[13px]' : 'min-h-10 text-sm',
+            size === 'sm' ? 'min-h-9 text-[13px]' : 'min-h-10 text-sm',
             value === o.value
               ? 'bg-surface-2 text-text shadow-sm ring-1 ring-white/[0.08]'
               : 'text-muted active:text-text',

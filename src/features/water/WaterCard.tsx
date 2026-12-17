@@ -142,7 +142,7 @@ export function WaterCard({ date, goalMl }: { date: string; goalMl: number }) {
       ) : (
         <button
           type="button"
-          className="text-accent -mb-2 flex min-h-10 items-center text-sm font-medium"
+          className="text-accent -mb-2 flex min-h-11 items-center text-sm font-medium"
           onClick={() => setCustom(true)}
         >
           Свой объём

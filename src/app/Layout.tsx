@@ -6,9 +6,12 @@ export function Layout() {
   return (
     <div className="relative h-full">
       <main
-        className="h-full overflow-y-auto px-4"
+        className="h-full overflow-y-auto"
         style={{
           paddingTop: 'max(env(safe-area-inset-top), 1rem)',
+          // landscape: keep clear of the notch on the sides
+          paddingLeft: 'max(env(safe-area-inset-left), 1rem)',
+          paddingRight: 'max(env(safe-area-inset-right), 1rem)',
           paddingBottom: 'calc(var(--nav-space) + 1.25rem)',
         }}
       >

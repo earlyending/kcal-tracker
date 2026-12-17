@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { BackupReminder } from '../backup/BackupReminder';
 import { WaterCard } from '../water/WaterCard';
 import { waterGoalMl } from '../../lib/nutrition/water';
 import { useRef, useState, type TouchEvent } from 'react';
@@ -559,7 +560,7 @@ export function DiaryPage() {
           <Button
             variant="ghost"
             size="icon"
-            className="size-10 rounded-[10px]"
+            className="size-11 rounded-[10px]"
             aria-label="Предыдущий день"
             onClick={() => go(addDays(date, -1))}
           >
@@ -568,7 +569,7 @@ export function DiaryPage() {
           <Button
             variant="ghost"
             size="icon"
-            className="size-10 rounded-[10px]"
+            className="size-11 rounded-[10px]"
             aria-label="Следующий день"
             onClick={() => go(addDays(date, 1))}
           >
@@ -602,6 +603,7 @@ export function DiaryPage() {
         </Card>
       )}
 
+      {date === today && <BackupReminder />}
       {entries && <Summary totals={totalsOf(entries)} norms={norms} date={date} />}
       {profile.status === 'ready' && profile.profile && (
         <WaterCard date={date} goalMl={waterGoalMl(profile.profile)} />

@@ -43,7 +43,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           {toast.actionLabel && (
             <button
               type="button"
-              className="bg-surface-2 text-text active:bg-surface-2/70 min-h-9 shrink-0 rounded-md px-3 text-sm font-medium"
+              className="bg-surface-2 text-text active:bg-surface-2/70 min-h-10 shrink-0 rounded-lg px-3 text-sm font-medium"
               onClick={() => {
                 toast.onAction?.();
                 setToast(undefined);
