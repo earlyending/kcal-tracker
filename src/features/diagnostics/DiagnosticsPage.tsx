@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { buttonVariants } from '../../ui/buttonVariants';
 import { BackButton } from '../../ui/BackButton';
 import { PageTitle } from '../../ui/Placeholder';
+import { HealthLinkCheck } from '../health/HealthLinkCheck';
 import { isStandalone, isStoragePersisted } from '../../lib/platform';
 import {
   fetchOffProduct,
@@ -170,6 +171,8 @@ export function DiagnosticsPage() {
     <div>
       <BackButton to="/profile" label="Профиль" />
       <PageTitle>Диагностика</PageTitle>
+
+      <HealthLinkCheck />
 
       <Card title="Штрихкод в Open Food Facts">
         <div className="mb-3 flex flex-wrap gap-2">
