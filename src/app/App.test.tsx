@@ -331,7 +331,7 @@ describe('data page', () => {
     expect(await screen.findByText(/Файл сохранён: tracker-backup-/)).toBeInTheDocument();
     expect(screen.queryByText(/ещё не было/)).not.toBeInTheDocument();
     const text = await (created[0] as Blob).text();
-    expect(JSON.parse(text)).toMatchObject({ app: 'kcal-tracker', format: 3 });
+    expect(JSON.parse(text)).toMatchObject({ app: 'kcal-tracker', format: 4 });
   });
 
   it('restore: broken file is rejected, valid file replaces data after confirmation', async () => {
@@ -1254,5 +1254,86 @@ describe('page scroll (review fix)', () => {
     await user.click(screen.getByRole('button', { name: 'Назад' }));
     await screen.findByTestId('water-total');
     await waitFor(() => expect(main.scrollTop).toBe(300));
+  });
+});
+
+describe('Apple Watch activity (phase 8)', () => {
+  function mockClipboard(text: string) {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { readText: () => Promise.resolve(text) },
+      configurable: true,
+    });
+  }
+
+  it('paste from the shortcut → saved by day, setting on, the diary norm uses today’s activity', async () => {
+    const user = userEvent.setup();
+    const today = localDateString();
+    await saveProfileWithWeight(db, example, 80, today);
+    mockClipboard(`${addDays(today, -1)};412,4\n${today};640`);
+
+    renderAt('/profile');
+    await user.click(await screen.findByRole('link', { name: /Apple Watch и Здоровье/ }));
+    expect(await screen.findByText('Данных пока нет. Нажмите «Обновить».')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Вставить' }));
+    expect(await screen.findByText('Активность обновлена: дней — 2')).toBeInTheDocument();
+    // BMR 1780 + 640 − 550 = 1870 (NUTRITION_MATH §13)
+    const list = await screen.findByTestId('activity-days');
+    expect(within(list).getByText(/640 ккал/)).toHaveTextContent('640 ккал → норма 1870');
+    expect(within(list).getByText(/412 ккал/)).toHaveTextContent('412 ккал → норма 1640');
+    expect((await db.profile.get('me'))?.watch).toEqual({ enabled: true, trustPercent: 100 });
+
+    // trust 80 % → 1780 + 512 − 550 = 1742 → 1740
+    await user.click(screen.getByRole('radio', { name: '80%' }));
+    await waitFor(() =>
+      expect(within(screen.getByTestId('activity-days')).getByText(/640 ккал/)).toHaveTextContent(
+        'норма 1740',
+      ),
+    );
+
+    cleanup();
+    renderAt('/');
+    expect(await screen.findByTestId('activity-total')).toHaveTextContent('640 ккал с Apple Watch');
+    expect(screen.getByTestId('target')).toHaveTextContent('1740');
+    expect(screen.getByTestId('activity-explain')).toHaveTextContent(
+      'Расход: 1780 + 640 × 80% (активность с Apple Watch) = 2292 ккал',
+    );
+  });
+
+  it('switched off → the profile formula again; a day without data says so', async () => {
+    const user = userEvent.setup();
+    const today = localDateString();
+    await saveProfileWithWeight(
+      db,
+      { ...example, watch: { enabled: true, trustPercent: 100 } },
+      80,
+      today,
+    );
+    await db.activity.put({ date: addDays(today, -1), activeKcal: 300, updatedAt: 1 });
+
+    renderAt('/');
+    expect(await screen.findByTestId('activity-total')).toHaveTextContent(
+      'нет данных за этот день',
+    );
+    expect(screen.getByTestId('target')).toHaveTextContent('2210');
+
+    cleanup();
+    renderAt('/profile/watch');
+    await user.click(await screen.findByRole('radio', { name: 'Не учитывать' }));
+    await waitFor(async () => expect((await db.profile.get('me'))?.watch?.enabled).toBe(false));
+    cleanup();
+    renderAt(`/?date=${addDays(today, -1)}`);
+    expect(await screen.findByTestId('target')).toHaveTextContent('2210');
+    expect(screen.queryByTestId('activity-total')).not.toBeInTheDocument();
+  });
+
+  it('junk in the clipboard: a clear error, nothing saved', async () => {
+    const user = userEvent.setup();
+    await saveProfileWithWeight(db, example, 80, localDateString());
+    mockClipboard('Активная энергия');
+    renderAt('/profile/watch');
+    await user.click(await screen.findByRole('button', { name: 'Вставить' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/нет данных об активности/);
+    expect(await db.activity.count()).toBe(0);
+    expect((await db.profile.get('me'))?.watch).toBeUndefined();
   });
 });

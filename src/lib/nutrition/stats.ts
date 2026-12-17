@@ -41,12 +41,17 @@ export type PeriodStats = {
   balanceKg: number;
 };
 
+/**
+ * `targetKcal`: one target for every day, or a target per date (§13: days with Apple Watch
+ * activity have their own norm).
+ */
 export function periodStats(
   dates: string[],
   totals: Map<string, Totals>,
-  targetKcal: number,
+  targetKcal: number | ((date: string) => number),
   today: string,
 ): PeriodStats {
+  const targetOf = typeof targetKcal === 'function' ? targetKcal : () => targetKcal;
   const counts: Record<DayStatus, number> = { none: 0, under: 0, ok: 0, over: 0 };
   const sum = { kcal: 0, protein: 0, fat: 0, carbs: 0 };
   let filled = 0;
@@ -66,8 +71,9 @@ export function periodStats(
     sum.protein += t.values.protein;
     sum.fat += t.values.fat;
     sum.carbs += t.values.carbs;
-    balance += kcal - targetKcal;
-    const status = dayStatus(kcal, targetKcal);
+    const target = targetOf(date);
+    balance += kcal - target;
+    const status = dayStatus(kcal, target);
     counts[status]++;
     return { date, kcal, status, future };
   });

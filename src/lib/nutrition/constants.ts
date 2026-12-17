@@ -57,6 +57,9 @@ export const MAX_LOSS_FRACTION_OF_BODY_WEIGHT = 0.01;
 /** §3: soft warning below these targets */
 export const MIN_SAFE_KCAL: Record<Sex, number> = { male: 1500, female: 1200 };
 
+/** §13: how much of the Apple Watch Active Energy is counted, % */
+export const WATCH_TRUST = { min: 50, max: 100, default: 100, step: 10 } as const;
+
 /** §3: target calories are rounded to 10 kcal */
 export const TARGET_KCAL_ROUNDING = 10;
 

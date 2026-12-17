@@ -1,6 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { BackupReminder } from '../backup/BackupReminder';
 import { WaterCard } from '../water/WaterCard';
+import { ActivityCard } from '../health/ActivityCard';
+import { useDayNorms } from '../health/useDayNorms';
+import { watchEnabled } from '../../lib/health/activity';
 import { waterGoalMl } from '../../lib/nutrition/water';
 import { useRef, useState, type TouchEvent } from 'react';
 import {
@@ -42,7 +45,7 @@ import { itemsFromEntries, saveSet } from '../../lib/db/setRepo';
 import { SwipeRow } from '../../ui/SwipeRow';
 import type { LogEntry, Meal } from '../../lib/db/types';
 import { balance, sumEntries, type Totals } from '../../lib/nutrition/entries';
-import { computeNorms, type Norms } from '../../lib/nutrition/norms';
+import type { Norms } from '../../lib/nutrition/norms';
 import { Button } from '../../ui/button';
 import { cn } from '../../ui/cn';
 import { inputClass } from '../../ui/buttonVariants';
@@ -491,10 +494,9 @@ export function DiaryPage() {
   const [dayMenu, setDayMenu] = useState(false);
   const touch = useRef<{ x: number; y: number }>(undefined);
 
-  const normsResult =
-    profile.status === 'ready' && profile.profile
-      ? computeNorms(profile.profile, profile.weightKg, today)
-      : undefined;
+  // §13: the day's own Apple Watch activity (if any) changes that day's norm
+  const day = useDayNorms(date, today);
+  const normsResult = day.status === 'ready' ? day.result : undefined;
   const norms = normsResult?.ok ? normsResult.norms : undefined;
 
   const go = (d: string) =>
@@ -585,6 +587,9 @@ export function DiaryPage() {
 
       {date === today && <BackupReminder />}
       {entries && <Summary totals={totalsOf(entries)} norms={norms} date={date} />}
+      {day.status === 'ready' && watchEnabled(day.profile) && (
+        <ActivityCard date={date} today={today} record={day.activity} norms={norms} />
+      )}
       {profile.status === 'ready' && profile.profile && (
         <WaterCard date={date} goalMl={waterGoalMl(profile.profile)} />
       )}

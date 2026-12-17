@@ -13,7 +13,7 @@ import {
   type KcalWarning,
 } from './energy';
 import { defaultProteinGPerKg, fiberTarget, macros, type MacroAdjustment } from './macros';
-import type { NormOverrides, Profile } from './types';
+import type { DayActivity, NormOverrides, Profile } from './types';
 
 export type NormKey = 'kcal' | 'protein' | 'fat' | 'carbs' | 'fiber';
 
@@ -31,6 +31,10 @@ export type Norms = {
   warnings: KcalWarning[];
   adjustments: MacroAdjustment[];
   explanations: { bmr: string; tdee: string } & Record<NormKey, string>;
+  /** §13: where the daily expenditure came from */
+  activitySource: 'profile' | 'watch';
+  /** §13: Active Energy counted today (after trust), kcal; only for 'watch' */
+  activeKcalCounted?: number;
 };
 
 export type MissingField = 'birthDate' | 'heightCm' | 'weightKg';
@@ -46,11 +50,13 @@ const validOverride = (n: number | undefined): n is number =>
 /**
  * Computes daily norms. Refuses (ok: false) instead of returning zeros when data is missing.
  * Manual kcal is the base for macros unless a macro itself is set manually.
+ * `activity` (§13): Apple Watch Active Energy of the day; replaces the activity factor of §2.
  */
 export function computeNorms(
   profile: Profile,
   weightKg: number | undefined,
   today: string,
+  activity?: DayActivity,
 ): NormsResult {
   const age = ageInYears(profile.birthDate, today);
   const missing: MissingField[] = [];
@@ -63,7 +69,10 @@ export function computeNorms(
 
   const o: NormOverrides = profile.overrides ?? {};
   const bmrKcal = bmr(profile.sex, weightKg, profile.heightCm, age);
-  const tdeeKcal = tdee(bmrKcal, profile.activity);
+  const watch = activity && Number.isFinite(activity.activeKcal) && activity.activeKcal >= 0;
+  const activeCounted = watch ? (activity.activeKcal * activity.trustPercent) / 100 : undefined;
+  const tdeeKcal =
+    activeCounted !== undefined ? bmrKcal + activeCounted : tdee(bmrKcal, profile.activity);
   const rate = effectiveRate(profile.goal, profile.rateKgPerWeek, weightKg);
   const raw = rawTargetKcal(tdeeKcal, profile.goal, rate);
   const calculatedKcal = roundTargetKcal(raw);
@@ -122,7 +131,10 @@ export function computeNorms(
 
   const explanations: Norms['explanations'] = {
     bmr: `10×${f(weightKg)} + 6,25×${profile.heightCm} − 5×${age} ${sexPart} = ${f(bmrKcal, 2)} ккал`,
-    tdee: `${f(bmrKcal, 2)} × ${f(ACTIVITY_FACTORS[profile.activity], 3)} (${activityTitle} активность) = ${f(tdeeKcal, 0)} ккал`,
+    tdee:
+      activity && activeCounted !== undefined
+        ? `${f(bmrKcal, 0)} + ${f(activity.activeKcal, 0)}${activity.trustPercent !== 100 ? ` × ${activity.trustPercent}%` : ''} (активность с Apple Watch) = ${f(tdeeKcal, 0)} ккал`
+        : `${f(bmrKcal, 2)} × ${f(ACTIVITY_FACTORS[profile.activity], 3)} (${activityTitle} активность) = ${f(tdeeKcal, 0)} ккал`,
     kcal: overridden.kcal ? manual(`${calculatedKcal} ккал`) : kcalLine,
     protein: overridden.protein
       ? 'задано вручную'
@@ -149,6 +161,8 @@ export function computeNorms(
       warnings: kcalWarnings(kcal, bmrKcal, profile.sex),
       adjustments: m.adjustments,
       explanations,
+      activitySource: activeCounted !== undefined ? 'watch' : 'profile',
+      ...(activeCounted !== undefined ? { activeKcalCounted: activeCounted } : {}),
     },
   };
 }

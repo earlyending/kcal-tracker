@@ -1,5 +1,6 @@
 import { Dexie, type EntityTable } from 'dexie';
 import type {
+  ActivityRecord,
   Food,
   LogEntry,
   MealSet,
@@ -21,6 +22,7 @@ export class TrackerDB extends Dexie {
   log!: EntityTable<LogEntry, 'id'>;
   sets!: EntityTable<MealSet, 'id'>;
   water!: EntityTable<WaterEntry, 'id'>;
+  activity!: EntityTable<ActivityRecord, 'date'>;
 
   constructor(name = DB_NAME) {
     super(name);
@@ -42,6 +44,11 @@ export class TrackerDB extends Dexie {
     // NEVER edit once released either.
     this.version(3).stores({
       water: 'id, date',
+    });
+    // Schema v4 (phase 8, Apple Watch activity): only adds a table, existing data is untouched.
+    // NEVER edit once released either.
+    this.version(4).stores({
+      activity: 'date',
     });
   }
 }

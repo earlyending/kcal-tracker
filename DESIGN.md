@@ -400,8 +400,8 @@ Use `alert-error` and the warning variant for problems. Show an icon, a title an
 Use `icon-tile-*` to show the section of a row or card. Use `src/ui/IconTile.tsx`.
 
 Use one fixed colour per section. Meals: breakfast amber, lunch orange, dinner indigo, snack emerald.
-Other sections: water sky, sets violet, own products violet, recipes orange, store products sky, local foods emerald.
-Profile links: data blue, norms amber, backup emerald, about violet. Do not add a gradient, a shadow or a filled icon.
+Other sections: water sky, activity rose, sets violet, own products violet, recipes orange, store products sky, local foods emerald.
+Profile links: data blue, Apple Watch rose, norms amber, backup emerald, about violet. Do not add a gradient, a shadow or a filled icon.
 
 ### Macro
 

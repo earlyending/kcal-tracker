@@ -6,18 +6,19 @@ import {
   SlidersHorizontal,
   UserPen,
   UserRound,
+  Watch,
   type LucideIcon,
 } from 'lucide-react';
 import { localDateString } from '../../lib/date';
 import { formatNum } from '../../lib/format';
 import { ACTIVITY_OPTIONS, GOAL_OPTIONS, MIN_SAFE_KCAL } from '../../lib/nutrition/constants';
-import { computeNorms, type NormKey, type Norms } from '../../lib/nutrition/norms';
+import type { NormKey, Norms } from '../../lib/nutrition/norms';
 import type { Profile } from '../../lib/nutrition/types';
 import { Card, Warning } from '../../ui/controls';
 import { IconTile } from '../../ui/IconTile';
 import type { Tone } from '../../ui/tones';
 import { PageTitle } from '../../ui/Placeholder';
-import { useProfileData } from './useProfileData';
+import { useDayNorms } from '../health/useDayNorms';
 
 const NORM_ROWS: { key: NormKey; label: string; unit: string; dot: string }[] = [
   { key: 'kcal', label: 'Калории', unit: 'ккал', dot: 'bg-accent' },
@@ -98,6 +99,7 @@ function NormWarnings({ norms, profile }: { norms: Norms; profile: Profile }) {
 
 const NAV: { to: string; label: string; icon: LucideIcon; tone: Tone }[] = [
   { to: '/profile/edit', label: 'Изменить данные', icon: UserPen, tone: 'blue' },
+  { to: '/profile/watch', label: 'Apple Watch и Здоровье', icon: Watch, tone: 'rose' },
   {
     to: '/profile/norms',
     label: 'Настроить норму вручную',
@@ -133,10 +135,11 @@ function NavGroup() {
 }
 
 export function ProfilePage() {
-  const data = useProfileData();
-  if (data.status === 'loading' || !data.profile) return null;
-  const { profile, weightKg } = data;
-  const result = computeNorms(profile, weightKg, localDateString());
+  // today's norm: with today's Apple Watch activity when it is on (NUTRITION_MATH §13)
+  const day = useDayNorms(localDateString());
+  if (day.status === 'loading' || !day.profile || !day.result) return null;
+  const { profile, weightKg } = day;
+  const result = day.result;
 
   const goalTitle = GOAL_OPTIONS.find((g) => g.value === profile.goal)?.title ?? '';
   const activityTitle = ACTIVITY_OPTIONS.find((a) => a.value === profile.activity)?.title ?? '';
@@ -156,7 +159,9 @@ export function ProfilePage() {
             {weightKg === undefined ? 'вес не указан' : `${formatNum(weightKg)} кг`}
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
-            <span className="border-input rounded-full border px-2.5 py-0.5">{activityTitle}</span>
+            <span className="border-input rounded-full border px-2.5 py-0.5">
+              {profile.watch?.enabled ? 'Активность: Apple Watch' : activityTitle}
+            </span>
             <span className="bg-accent/15 text-accent rounded-full px-2.5 py-0.5">
               {goalTitle}
               {profile.goal !== 'maintain' && result.ok

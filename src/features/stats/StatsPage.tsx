@@ -44,7 +44,12 @@ export function StatsPage() {
         <WeightSection profile={data.profile} today={today} />
       ) : norms.ok ? (
         <>
-          <NutritionSection target={norms.norms.values.kcal} today={today} />
+          <NutritionSection
+            target={norms.norms.values.kcal}
+            today={today}
+            profile={data.profile}
+            weightKg={data.weightKg}
+          />
           <ActualTdeeCard profile={data.profile} norms={norms.norms} today={today} />
         </>
       ) : (

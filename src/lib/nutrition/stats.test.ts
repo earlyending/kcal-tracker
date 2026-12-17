@@ -65,6 +65,15 @@ describe('NUTRITION_MATH §12 day status', () => {
     expect(s.days[5]?.future).toBe(true);
   });
 
+  it('§13: a target per day (training day has a higher norm)', () => {
+    const totals = totalsByDate([entry('2026-12-16', 2300), entry('2026-12-17', 2300)]);
+    // 16th: training day, norm 2400 → ok; 17th: rest day, norm 1900 → over
+    const target = (d: string) => (d === '2026-12-16' ? 2400 : 1900);
+    const s = periodStats(['2026-12-16', '2026-12-17'], totals, target, '2026-12-17');
+    expect(s.days.map((d) => d.status)).toEqual(['ok', 'over']);
+    expect(s.balanceKcal).toBe(-100 + 400);
+  });
+
   it('empty period: no averages, zero balance', () => {
     const s = periodStats(['2026-12-17'], new Map(), 2000, '2026-12-17');
     expect(s.avg).toBeUndefined();

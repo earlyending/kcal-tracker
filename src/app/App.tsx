@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { AboutPage } from '../features/about/AboutPage';
+import { WatchSettingsPage } from '../features/health/WatchSettingsPage';
 import { MicrosPage } from '../features/micros/MicrosPage';
 import { Navigate, Route, Routes } from 'react-router';
 import { Layout } from './Layout';
@@ -78,6 +79,7 @@ export function App() {
           <Route path="profile/diagnostics" element={<DiagnosticsPage />} />
           <Route path="profile/data" element={<DataPage />} />
           <Route path="profile/about" element={<AboutPage />} />
+          <Route path="profile/watch" element={<WatchSettingsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

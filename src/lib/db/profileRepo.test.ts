@@ -33,9 +33,19 @@ afterEach(async () => {
 describe('schema v1', () => {
   it('creates all tables, including the ones for later phases', async () => {
     await db.open();
-    expect(db.verno).toBe(3);
+    expect(db.verno).toBe(4);
     expect(db.tables.map((t) => t.name).sort()).toEqual(
-      ['foods', 'log', 'profile', 'recipes', 'sets', 'settings', 'water', 'weights'].sort(),
+      [
+        'activity',
+        'foods',
+        'log',
+        'profile',
+        'recipes',
+        'sets',
+        'settings',
+        'water',
+        'weights',
+      ].sort(),
     );
     expect(db.foods.schema.indexes.map((i) => i.name).sort()).toEqual(
       ['aliases', 'barcode', 'lastUsedAt', 'name', 'source'].sort(),

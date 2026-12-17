@@ -93,3 +93,11 @@ export type WaterEntry = {
   ml: number;
   createdAt: number;
 };
+
+/** Active Energy of one day from Apple Health (phase 8, NUTRITION_MATH §13). One record per date. */
+export type ActivityRecord = {
+  date: string; // local 'YYYY-MM-DD'
+  activeKcal: number;
+  /** When the value was last sent from the shortcut (ms) */
+  updatedAt: number;
+};

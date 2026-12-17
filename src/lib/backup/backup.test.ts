@@ -74,6 +74,7 @@ describe('JSON backup', () => {
       customFoods: 1,
       sets: 0,
       water: 0,
+      activity: 0,
       hasProfile: true,
     });
     await restoreBackup(other, parsed.backup);
@@ -226,7 +227,7 @@ describe('format 2: sets', () => {
     };
     await db.sets.add(set);
     const backup = await createBackup(db, 'test');
-    expect(backup.format).toBe(3);
+    expect(backup.format).toBe(4);
     const r2 = parseBackup(JSON.stringify(backup));
     expect(r2.ok && backupSummary(r2.backup).sets).toBe(1);
     await db.sets.clear();
@@ -279,7 +280,7 @@ describe('format 3: water', () => {
     const drink = { id: 'w1', date: '2026-12-17', ml: 250, createdAt: 5 };
     await db.water.add(drink);
     const backup = await createBackup(db, 'test');
-    expect(backup.format).toBe(3);
+    expect(backup.format).toBe(4);
     const r2 = parseBackup(JSON.stringify(backup));
     expect(r2.ok && backupSummary(r2.backup).water).toBe(1);
     await db.water.clear();
@@ -305,5 +306,60 @@ describe('format 3: water', () => {
     const r = parseBackup(JSON.stringify(bad));
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.error).toContain('water.0.ml');
+  });
+});
+
+describe('format 4: activity', () => {
+  it('format-3 files (no activity) still restore; activity round-trips in format 4', async () => {
+    const old = {
+      app: 'kcal-tracker',
+      format: 3,
+      exportedAt: 'x',
+      data: {
+        profile: [],
+        settings: [],
+        weights: [],
+        foods: [],
+        recipes: [],
+        log: [],
+        sets: [],
+        water: [],
+      },
+    };
+    const r1 = parseBackup(JSON.stringify(old));
+    expect(r1.ok && r1.backup.data.activity).toEqual([]);
+    await db.activity.put({ date: '2026-12-01', activeKcal: 300, updatedAt: 0 });
+    if (r1.ok) await restoreBackup(db, r1.backup);
+    expect(await db.activity.count()).toBe(0);
+
+    const day = { date: '2026-12-18', activeKcal: 640, updatedAt: 7 };
+    await db.activity.put(day);
+    const backup = await createBackup(db, 'test');
+    expect(backup.format).toBe(4);
+    const r2 = parseBackup(JSON.stringify(backup));
+    expect(r2.ok && backupSummary(r2.backup).activity).toBe(1);
+    await db.activity.clear();
+    if (r2.ok) await restoreBackup(db, r2.backup);
+    expect(await db.activity.get('2026-12-18')).toEqual(day);
+  });
+
+  it('negative activity is rejected', () => {
+    const bad = {
+      app: 'kcal-tracker',
+      format: 4,
+      exportedAt: 'x',
+      data: {
+        profile: [],
+        settings: [],
+        weights: [],
+        foods: [],
+        recipes: [],
+        log: [],
+        activity: [{ date: '2026-12-18', activeKcal: -5, updatedAt: 0 }],
+      },
+    };
+    const r = parseBackup(JSON.stringify(bad));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toContain('activity.0.activeKcal');
   });
 });

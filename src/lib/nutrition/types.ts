@@ -10,6 +10,15 @@ export type NormOverrides = {
   fiber?: number;
 };
 
+export type WatchSettings = {
+  enabled: boolean;
+  /** 50–100 %: share of the Active Energy that is counted */
+  trustPercent: number;
+};
+
+/** One day of Active Energy from Apple Health, kcal (phase 8). */
+export type DayActivity = { activeKcal: number; trustPercent: number };
+
 /** User profile (docs/ARCHITECTURE.md). Current weight is NOT here: it is the latest WeightEntry. */
 export type Profile = {
   sex: Sex;
@@ -25,4 +34,6 @@ export type Profile = {
   targetWeightKg?: number;
   /** Own daily water goal, ml (phase 7). Absent = the default from NUTRITION_MATH §11. */
   waterGoalMl?: number;
+  /** Apple Watch Active Energy drives the norm on days with data (phase 8, NUTRITION_MATH §13). */
+  watch?: WatchSettings;
 };

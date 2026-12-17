@@ -210,6 +210,49 @@ describe('computeNorms', () => {
     expect(Object.values(n.overridden).some(Boolean)).toBe(false);
   });
 
+  describe('§13 Apple Watch activity', () => {
+    const withActivity = (activeKcal: number, trustPercent = 100, p: Profile = example) => {
+      const r = computeNorms(p, 80, TODAY, { activeKcal, trustPercent });
+      if (!r.ok) throw new Error('expected ok');
+      return r.norms;
+    };
+    it('BMR 1780 + 640 = 2420 − 550 → 1870 kcal (activity factor not used)', () => {
+      const n = withActivity(640);
+      expect(n.tdee).toBe(2420);
+      expect(n.values.kcal).toBe(1870);
+      expect(n.activitySource).toBe('watch');
+      expect(n.activeKcalCounted).toBe(640);
+      expect(n.explanations.tdee).toBe('1780 + 640 (активность с Apple Watch) = 2420 ккал');
+    });
+    it('trust 80 %: 1780 + 512 = 2292 − 550 → 1740 kcal', () => {
+      const n = withActivity(640, 80);
+      expect(n.values.kcal).toBe(1740);
+      expect(n.explanations.tdee).toBe('1780 + 640 × 80% (активность с Apple Watch) = 2292 ккал');
+    });
+    it('0 kcal (rest day): 1230 kcal with both soft warnings', () => {
+      const n = withActivity(0);
+      expect(n.values.kcal).toBe(1230);
+      expect(n.warnings).toEqual(['below_bmr', 'below_safe_minimum']);
+    });
+    it('macros follow the activity-based target', () => {
+      const n = withActivity(640);
+      expect(n.values.protein).toBe(144);
+      expect(n.values.carbs).toBe(Math.round((1870 - 144 * 4 - n.values.fat * 9) / 4));
+    });
+    it('maintain: target = BMR + activity', () => {
+      expect(withActivity(640, 100, { ...example, goal: 'maintain' }).values.kcal).toBe(2420);
+    });
+    it('manual kcal wins over activity', () => {
+      const n = withActivity(640, 100, { ...example, overrides: { kcal: 2000 } });
+      expect(n.values.kcal).toBe(2000);
+      expect(n.calculatedKcal).toBe(1870);
+    });
+    it('without activity: unchanged profile formula', () => {
+      expect(ok(example).activitySource).toBe('profile');
+      expect(ok(example).activeKcalCounted).toBeUndefined();
+    });
+  });
+
   it('explains every number with the substituted values', () => {
     const e = ok(example).explanations;
     expect(e.bmr).toBe('10×80 + 6,25×180 − 5×30 + 5 = 1780 ккал');

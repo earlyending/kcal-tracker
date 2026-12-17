@@ -21,6 +21,10 @@ import {
 import { Card, Segmented } from '../../ui/controls';
 import { diaryQuery } from '../diary/diaryParams';
 import { KcalChart } from './KcalChart';
+import { activityBetween } from '../../lib/db/activityRepo';
+import { dayActivity } from '../../lib/health/activity';
+import { computeNorms } from '../../lib/nutrition/norms';
+import type { Profile } from '../../lib/nutrition/types';
 
 type Mode = 'week' | 'month';
 const MODES: { value: Mode; title: string }[] = [
@@ -76,7 +80,18 @@ function MacroStat({ dot, label, value }: { dot: string; label: string; value: n
   );
 }
 
-export function NutritionSection({ target, today }: { target: number; today: string }) {
+export function NutritionSection({
+  target,
+  today,
+  profile,
+  weightKg,
+}: {
+  /** The profile norm (no activity): the target of days without Apple Watch data */
+  target: number;
+  today: string;
+  profile: Profile;
+  weightKg: number | undefined;
+}) {
   const [mode, setMode] = useState<Mode>('week');
   const [anchor, setAnchor] = useState(today);
   const dates = mode === 'week' ? weekDates(anchor) : monthDates(anchor);
@@ -86,7 +101,24 @@ export function NutritionSection({ target, today }: { target: number; today: str
     () => db.log.where('date').between(first, last, true, true).toArray(),
     [first, last],
   );
-  const stats = entries ? periodStats(dates, totalsByDate(entries), target, today) : undefined;
+  const activity = useLiveQuery(() => activityBetween(db, first, last), [first, last]);
+  // §13: a day with Apple Watch activity has its own norm
+  const targets = new Map<string, number>();
+  for (const a of activity ?? []) {
+    const act = dayActivity(profile, a);
+    const r = act ? computeNorms(profile, weightKg, today, act) : undefined;
+    if (r?.ok) targets.set(a.date, r.norms.values.kcal);
+  }
+  const targetFor = (date: string) => targets.get(date) ?? target;
+  const stats =
+    entries && activity ? periodStats(dates, totalsByDate(entries), targetFor, today) : undefined;
+  // the number shown as «из … ккал» and the chart line: average target of the filled days
+  const filledDates = stats?.days.filter((d) => d.kcal !== undefined).map((d) => d.date) ?? [];
+  const shownTarget =
+    filledDates.length > 0
+      ? filledDates.reduce((sum, d) => sum + targetFor(d), 0) / filledDates.length
+      : target;
+  const variableTarget = filledDates.some((d) => targets.has(d));
   const move = (dir: -1 | 1) =>
     setAnchor((a) => (mode === 'week' ? addDays(a, 7 * dir) : shiftMonth(a, dir)));
   const nextDisabled = addDays(last, 1) > today;
@@ -148,7 +180,11 @@ export function NutritionSection({ target, today }: { target: number; today: str
                   <span className="text-4xl font-bold tracking-tight">
                     {formatNum(stats.avg.kcal, 0)}
                   </span>
-                  <span className="text-muted"> из {formatNum(target, 0)} ккал</span>
+                  <span className="text-muted">
+                    {' '}
+                    из {variableTarget ? '≈ ' : ''}
+                    {formatNum(shownTarget, 0)} ккал
+                  </span>
                 </p>
                 <div className="mt-2 grid grid-cols-3 gap-2 text-sm">
                   <MacroStat dot="bg-protein" label="Б" value={stats.avg.protein} />
@@ -177,7 +213,7 @@ export function NutritionSection({ target, today }: { target: number; today: str
           <Card>
             <KcalChart
               days={stats.days}
-              target={target}
+              target={Math.round(shownTarget)}
               dayTitle={dayTitle}
               xLabel={(d, i) => {
                 if (mode === 'week') return WEEKDAYS_SHORT[i] ?? '';
@@ -210,7 +246,10 @@ export function NutritionSection({ target, today }: { target: number; today: str
             </ul>
             <p className="text-muted mt-2 text-xs">
               В норме — от {formatNum(UNDER_SHARE * 100, 0)} до {formatNum(OVER_SHARE * 100, 0)} %
-              цели. Цель для всех дней — текущая норма.
+              цели.{' '}
+              {profile.watch?.enabled
+                ? 'Цель дня с данными Apple Watch — норма с его активностью, остальных дней — текущая норма.'
+                : 'Цель для всех дней — текущая норма.'}
             </p>
           </Card>
         </>

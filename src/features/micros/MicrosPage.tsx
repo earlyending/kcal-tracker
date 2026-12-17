@@ -5,13 +5,12 @@ import { db } from '../../lib/db/db';
 import { entriesForDay } from '../../lib/db/diaryRepo';
 import { formatNum } from '../../lib/format';
 import { microReport, type MicroRow } from '../../lib/nutrition/micros';
-import { computeNorms } from '../../lib/nutrition/norms';
+import { useDayNorms } from '../health/useDayNorms';
 import { BackButton } from '../../ui/BackButton';
 import { cn } from '../../ui/cn';
 import { Card, ProgressBar } from '../../ui/controls';
 import { PageTitle } from '../../ui/Placeholder';
 import { useDiaryParams } from '../diary/diaryParams';
-import { useProfileData } from '../profile/useProfileData';
 
 const amountText = (v: number) => formatNum(v, v > 0 && v < 10 ? 1 : 0);
 
@@ -57,12 +56,9 @@ function Row({ row, limit }: { row: MicroRow; limit?: boolean }) {
 
 export function MicrosPage() {
   const { date, today } = useDiaryParams();
-  const profile = useProfileData();
+  const day = useDayNorms(date, today);
   const entries = useLiveQuery(() => entriesForDay(db, date), [date]);
-  const normsResult =
-    profile.status === 'ready' && profile.profile
-      ? computeNorms(profile.profile, profile.weightKg, today)
-      : undefined;
+  const normsResult = day.status === 'ready' ? day.result : undefined;
   const fiber = normsResult?.ok ? normsResult.norms.values.fiber : undefined;
 
   if (!entries) return null;
