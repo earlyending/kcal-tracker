@@ -6,7 +6,9 @@ import { MemoryRouter } from 'react-router';
 import { App } from './App';
 import { db } from '../lib/db/db';
 import { saveProfileWithWeight } from '../lib/db/profileRepo';
-import { addDays, formatLongDate, localDateString } from '../lib/date';
+import { addDays, formatLongDate, formatShortDate, localDateString } from '../lib/date';
+import { formatNum } from '../lib/format';
+import { computeNorms } from '../lib/nutrition/norms';
 import type { Profile } from '../lib/nutrition/types';
 // Served from public/ as a raw string (Vite `?raw`)
 import foodsJson from '../../public/data/foods.ru.json?raw';
@@ -916,7 +918,7 @@ describe('weight (phase 6)', () => {
   it('record a weight: list, trend, chart readout, toast with the new norm', async () => {
     const user = userEvent.setup();
     await saveProfileWithWeight(db, example, 80, addDays(today, -3));
-    renderAt('/stats');
+    renderAt('/stats?tab=weight');
     const kg = await screen.findByLabelText('Вес');
     expect(kg).toHaveValue('80');
     await user.clear(kg);
@@ -936,7 +938,7 @@ describe('weight (phase 6)', () => {
   it('bad weight and a future date are not saved', async () => {
     const user = userEvent.setup();
     await saveProfileWithWeight(db, example, 80, today);
-    renderAt('/stats');
+    renderAt('/stats?tab=weight');
     const kg = await screen.findByLabelText('Вес');
     await user.clear(kg);
     await user.type(kg, '5');
@@ -957,7 +959,7 @@ describe('weight (phase 6)', () => {
     await db.weights.bulkPut(
       Array.from({ length: 35 }, (_, i) => ({ date: addDays(today, -i), kg: 80 + i * 0.1 })),
     );
-    renderAt('/stats');
+    renderAt('/stats?tab=weight');
     expect(await screen.findByTestId('pace')).toHaveTextContent('−0,7 кг/нед');
     expect(screen.getByText('−0,5 кг/нед')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Задать целевой вес' }));
@@ -984,7 +986,7 @@ describe('weight (phase 6)', () => {
   it('the only weigh-in cannot be deleted', async () => {
     const user = userEvent.setup();
     await saveProfileWithWeight(db, example, 80, today);
-    renderAt('/stats');
+    renderAt('/stats?tab=weight');
     const row = (await screen.findAllByTestId('swipe-row'))[0] as Element;
     fireEvent.touchStart(row, { touches: [{ clientX: 300, clientY: 100 }] });
     fireEvent.touchMove(row, { touches: [{ clientX: 250, clientY: 101 }] });
@@ -993,5 +995,58 @@ describe('weight (phase 6)', () => {
     await user.click(screen.getByRole('button', { name: /Удалить: вес за/ }));
     expect(await screen.findByRole('status')).toHaveTextContent('единственная запись веса');
     expect(await db.weights.count()).toBe(1);
+  });
+});
+
+describe('nutrition stats (phase 6)', () => {
+  const today = localDateString();
+  const quick = (id: string, date: string, kcal: number) => ({
+    id,
+    date,
+    meal: 'lunch' as const,
+    snapshot: { name: 'x', per100g: { kcal, protein: 10, fat: 10, carbs: 10 } },
+    grams: 100,
+    createdAt: 1,
+  });
+
+  it('week: average of filled days, balance, statuses; month calendar opens a day', async () => {
+    const user = userEvent.setup();
+    await saveProfileWithWeight(db, example, 80, today);
+    const norms = computeNorms(example, 80, today);
+    if (!norms.ok) throw new Error('norms');
+    const target = norms.norms.values.kcal;
+    await db.log.bulkAdd([
+      quick('a', today, Math.round(target * 0.6)),
+      quick('b', today, Math.round(target * 0.6)), // 120 % → перебор
+      quick('c', addDays(today, -7), 1000), // previous week
+    ]);
+    renderAt('/stats');
+    const kcal = Math.round(target * 0.6) * 2;
+    expect(await screen.findByTestId('avg-kcal')).toHaveTextContent(
+      `${formatNum(kcal, 0)} из ${formatNum(target, 0)} ккал`,
+    );
+    expect(screen.getByTestId('filled-days')).toHaveTextContent(/заполнено 1 из \d дн\./);
+    expect(screen.getByTestId('balance')).toHaveTextContent(`+${formatNum(kcal - target, 0)} ккал`);
+    expect(screen.getByTestId('status-counts')).toHaveTextContent('перебор: 1');
+    expect(screen.getByRole('button', { name: 'Следующий период' })).toBeDisabled();
+    expect(screen.getAllByTestId('kcal-bar')).toHaveLength(7);
+
+    await user.click(screen.getByRole('button', { name: 'Предыдущий период' }));
+    expect(await screen.findByTestId('filled-days')).toHaveTextContent('заполнено 1 из 7 дн.');
+    expect(screen.getByTestId('avg-kcal')).toHaveTextContent(`${formatNum(1000, 0)} из`);
+
+    await user.click(screen.getByRole('radio', { name: 'Месяц' }));
+    const cell = await screen.findByRole('link', {
+      name: `${formatShortDate(today)}: ${formatNum(kcal, 0)} ккал, перебор`,
+    });
+    await user.click(cell);
+    expect(await screen.findByRole('heading', { name: 'Сегодня' })).toBeInTheDocument();
+  });
+
+  it('no entries: clear message, no averages', async () => {
+    await saveProfileWithWeight(db, example, 80, today);
+    renderAt('/stats');
+    expect(await screen.findByText('За этот период записей нет.')).toBeInTheDocument();
+    expect(screen.getByTestId('status-counts')).toHaveTextContent('в норме: 0');
   });
 });

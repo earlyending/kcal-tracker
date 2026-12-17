@@ -1,27 +1,12 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { daysBetween, formatShortDate } from '../../lib/date';
 import { formatNum } from '../../lib/format';
 import { nearestIndex, niceTicks, scaleLinear } from '../../lib/chart';
 import type { TrendPoint } from '../../lib/nutrition/weight';
+import { useWidth } from './useWidth';
 
 const H = 200;
 const PAD = { top: 12, right: 12, bottom: 24, left: 36 };
-
-/** Width of the element, following rotation / resize (falls back to 340 where unsupported). */
-function useWidth() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(340);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(([e]) => {
-      if (e && e.contentRect.width > 0) setWidth(Math.round(e.contentRect.width));
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  return [ref, width] as const;
-}
 
 /**
  * Weigh-ins (grey context dots) + 7-day trend (accent line) + optional target (dashed reference).

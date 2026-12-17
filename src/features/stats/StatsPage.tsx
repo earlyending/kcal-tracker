@@ -1,19 +1,50 @@
+import { useSearchParams } from 'react-router';
 import { localDateString } from '../../lib/date';
+import { computeNorms } from '../../lib/nutrition/norms';
+import { Segmented } from '../../ui/controls';
 import { PageTitle } from '../../ui/Placeholder';
 import { useProfileData } from '../profile/useProfileData';
+import { NutritionSection } from './NutritionSection';
 import { WeightSection } from './WeightSection';
+
+type Tab = 'food' | 'weight';
+const TABS: { value: Tab; title: string }[] = [
+  { value: 'food', title: 'Питание' },
+  { value: 'weight', title: 'Вес' },
+];
 
 export function StatsPage() {
   const data = useProfileData();
+  const [params, setParams] = useSearchParams();
+  const tab: Tab = params.get('tab') === 'weight' ? 'weight' : 'food';
   const today = localDateString();
   if (data.status === 'loading') return null;
+  if (!data.profile) {
+    return (
+      <section>
+        <PageTitle>Статистика</PageTitle>
+        <p className="text-muted">Сначала заполните профиль.</p>
+      </section>
+    );
+  }
+  const norms = computeNorms(data.profile, data.weightKg, today);
   return (
     <section>
-      <PageTitle>Вес</PageTitle>
-      {data.profile ? (
+      <PageTitle>Статистика</PageTitle>
+      <div className="mb-4">
+        <Segmented
+          label="Раздел"
+          value={tab}
+          options={TABS}
+          onChange={(t) => setParams(t === 'food' ? {} : { tab: t }, { replace: true })}
+        />
+      </div>
+      {tab === 'weight' ? (
         <WeightSection profile={data.profile} today={today} />
+      ) : norms.ok ? (
+        <NutritionSection target={norms.norms.values.kcal} today={today} />
       ) : (
-        <p className="text-muted">Сначала заполните профиль.</p>
+        <p className="text-muted">Норма не посчитана: проверьте профиль.</p>
       )}
     </section>
   );
