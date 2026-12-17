@@ -39,13 +39,13 @@ function Explained({
   dot?: string;
 }) {
   return (
-    <div className="border-t border-white/[0.06] py-3 first:border-t-0 first:pt-0">
+    <div className="border-t border-border py-3 first:border-t-0 first:pt-0">
       <div className="flex items-baseline justify-between gap-2">
         <span className="flex items-center gap-2">
           {dot && <span className={`size-2 rounded-full ${dot}`} aria-hidden="true" />}
           {label}
           {manual && (
-            <span className="bg-primary/30 text-accent ml-2 rounded-md px-1.5 py-0.5 text-xs font-medium">
+            <span className="border-input text-muted ml-2 rounded-md border px-1.5 py-0.5 text-xs font-medium">
               вручную
             </span>
           )}
@@ -94,42 +94,28 @@ function NormWarnings({ norms, profile }: { norms: Norms; profile: Profile }) {
   );
 }
 
-const NAV: { to: string; label: string; icon: LucideIcon; tint: string }[] = [
-  { to: '/profile/edit', label: 'Изменить данные', icon: UserPen, tint: 'bg-sky-500' },
-  {
-    to: '/profile/norms',
-    label: 'Настроить норму вручную',
-    icon: SlidersHorizontal,
-    tint: 'bg-amber-500',
-  },
-  {
-    to: '/profile/data',
-    label: 'Данные и резервная копия',
-    icon: DatabaseBackup,
-    tint: 'bg-emerald-600',
-  },
-  { to: '/profile/about', label: 'О приложении', icon: Info, tint: 'bg-zinc-500' },
+const NAV: { to: string; label: string; icon: LucideIcon }[] = [
+  { to: '/profile/edit', label: 'Изменить данные', icon: UserPen },
+  { to: '/profile/norms', label: 'Настроить норму вручную', icon: SlidersHorizontal },
+  { to: '/profile/data', label: 'Данные и резервная копия', icon: DatabaseBackup },
+  { to: '/profile/about', label: 'О приложении', icon: Info },
 ];
 
-/** iOS-settings-like group of links with coloured icon squares. */
+/** iOS-settings-like group of links; plain muted icons (DESIGN.md: no coloured tiles). */
 function NavGroup() {
   return (
     <nav
       aria-label="Настройки"
-      className="surface-card overflow-hidden rounded-2xl [&>a:last-child>span:last-child]:border-b-0"
+      className="surface-card overflow-hidden rounded-xl [&>a:last-child>span:last-child]:border-b-0"
     >
-      {NAV.map(({ to, label, icon: Icon, tint }) => (
+      {NAV.map(({ to, label, icon: Icon }) => (
         <Link
           key={to}
           to={to}
-          className="flex min-h-[52px] items-center gap-3 pl-3 transition-colors active:bg-white/[0.05]"
+          className="flex min-h-[52px] items-center gap-3 pl-4 transition-colors active:bg-surface-2"
         >
-          <span
-            className={`flex size-8 shrink-0 items-center justify-center rounded-[9px] text-white ${tint}`}
-          >
-            <Icon className="size-[18px]" style={{ strokeWidth: 2 }} aria-hidden="true" />
-          </span>
-          <span className="flex min-h-[52px] flex-1 items-center justify-between border-b border-white/[0.06] pr-3">
+          <Icon className="text-muted size-5 shrink-0" aria-hidden="true" />
+          <span className="flex min-h-[52px] flex-1 items-center justify-between border-b border-border pr-3">
             {label}
             <ChevronRight aria-hidden="true" className="text-muted/70 size-4" />
           </span>
@@ -151,9 +137,9 @@ export function ProfilePage() {
   return (
     <section>
       <PageTitle>Профиль</PageTitle>
-      <Card className="from-primary/25 via-surface to-surface flex items-center gap-4 bg-gradient-to-br">
-        <span className="from-primary-hover to-primary flex size-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br text-white shadow-[0_6px_18px_-6px_rgb(43_74_168/0.9)]">
-          <UserRound className="duotone size-7" aria-hidden="true" />
+      <Card className="flex items-center gap-4">
+        <span className="bg-surface-2 text-muted flex size-14 shrink-0 items-center justify-center rounded-full">
+          <UserRound className="size-7" aria-hidden="true" />
         </span>
         <div className="min-w-0">
           <h2 className="font-semibold">
@@ -165,8 +151,8 @@ export function ProfilePage() {
             {weightKg === undefined ? 'вес не указан' : `${formatNum(weightKg)} кг`}
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
-            <span className="rounded-full bg-white/[0.07] px-2 py-0.5">{activityTitle}</span>
-            <span className="bg-primary/25 text-accent rounded-full px-2 py-0.5">
+            <span className="border-input rounded-md border px-2 py-0.5">{activityTitle}</span>
+            <span className="border-input rounded-md border px-2 py-0.5">
               {goalTitle}
               {profile.goal !== 'maintain' && result.ok
                 ? `, ${formatNum(result.norms.rateKgPerWeek, 2)} кг/нед`

@@ -36,7 +36,7 @@ export function Menu({
           align="end"
           sideOffset={4}
           collisionPadding={12}
-          className="glass data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 z-50 min-w-56 rounded-2xl p-1.5 shadow-2xl shadow-black/60 shadow-black/40"
+          className="surface-card data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 z-50 min-w-56 rounded-xl p-1"
         >
           {children}
         </DropdownMenu.Content>
@@ -47,7 +47,7 @@ export function Menu({
 
 const itemClass = (destructive?: boolean) =>
   cn(
-    'flex min-h-11 cursor-default items-center gap-3 rounded-xl px-3 text-[15px] outline-none select-none data-[highlighted]:bg-white/[0.07] [&_svg]:size-4 [&_svg]:shrink-0',
+    'flex min-h-11 cursor-default items-center gap-3 rounded-md px-3 text-[15px] outline-none select-none data-[highlighted]:bg-surface-2 [&_svg]:size-4 [&_svg]:shrink-0',
     destructive ? 'text-danger [&_svg]:text-danger' : 'text-text [&_svg]:text-muted',
   );
 
@@ -90,5 +90,5 @@ export function MenuLink({
 }
 
 export function MenuSeparator() {
-  return <DropdownMenu.Separator className="-mx-1.5 my-1.5 h-px bg-white/[0.07]" />;
+  return <DropdownMenu.Separator className="bg-border -mx-1 my-1 h-px" />;
 }

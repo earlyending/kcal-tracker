@@ -17,7 +17,7 @@ export function Card({
 }) {
   return (
     <section
-      className={cn('surface-card mb-3 rounded-2xl p-4', className)}
+      className={cn('surface-card mb-3 rounded-xl p-4', className)}
       data-no-day-swipe={noDaySwipe ? '' : undefined}
     >
       {children}
@@ -75,11 +75,7 @@ export function Segmented<T extends string>({
   size?: 'default' | 'sm';
 }) {
   return (
-    <div
-      role="radiogroup"
-      aria-label={label}
-      className="flex gap-1 rounded-xl border border-white/[0.06] bg-black/30 p-1"
-    >
+    <div role="radiogroup" aria-label={label} className="bg-surface-2 flex gap-1 rounded-lg p-1">
       {options.map((o) => (
         <button
           key={o.value}
@@ -88,11 +84,9 @@ export function Segmented<T extends string>({
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            'flex-1 rounded-lg px-2 font-medium transition-all duration-200',
+            'flex-1 rounded-md px-2 font-medium transition-colors duration-150',
             size === 'sm' ? 'min-h-9 text-[13px]' : 'min-h-10 text-sm',
-            value === o.value
-              ? 'bg-surface-2 text-text shadow-sm ring-1 ring-white/[0.08]'
-              : 'text-muted active:text-text',
+            value === o.value ? 'bg-bg text-text' : 'text-muted active:text-text',
           )}
         >
           {o.title}
@@ -162,11 +156,8 @@ export function TextInput({
 /** shadcn/ui Alert (warning tone) */
 export function Warning({ children }: { children: ReactNode }) {
   return (
-    <div
-      role="note"
-      className="mb-3 flex gap-3 rounded-2xl border border-amber-400/25 bg-amber-400/[0.08] p-3 text-sm text-amber-100"
-    >
-      <CircleAlert className="mt-0.5 size-4 shrink-0 text-amber-300" aria-hidden="true" />
+    <div role="note" className="surface-card mb-3 flex gap-3 rounded-xl p-3 text-sm">
+      <CircleAlert className="text-warning mt-0.5 size-4 shrink-0" aria-hidden="true" />
       <div>{children}</div>
     </div>
   );
@@ -196,7 +187,7 @@ export function ProgressBar({
       aria-valuemin={0}
       aria-valuemax={Math.round(max)}
       aria-valuenow={Math.round(value)}
-      className={cn('h-1.5 overflow-hidden rounded-full bg-white/[0.07]', className)}
+      className={cn('bg-surface-2 h-1.5 overflow-hidden rounded-full', className)}
     >
       <div
         className={cn(

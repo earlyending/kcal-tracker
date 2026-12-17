@@ -26,12 +26,9 @@ export function BackupReminder() {
   if (!state?.show) return null;
 
   return (
-    <div
-      role="note"
-      className="animate-rise mb-3 flex items-center gap-3 rounded-2xl border border-amber-400/25 bg-amber-400/[0.08] p-3 pl-3.5"
-    >
-      <DatabaseBackup className="size-5 shrink-0 text-amber-300" aria-hidden="true" />
-      <p className="min-w-0 flex-1 text-sm text-amber-100">
+    <div role="note" className="surface-card mb-3 flex items-center gap-3 rounded-xl p-3 pl-3.5">
+      <DatabaseBackup className="text-warning size-5 shrink-0" aria-hidden="true" />
+      <p className="min-w-0 flex-1 text-sm">
         {state.days === undefined
           ? 'Копию данных ещё не сохраняли'
           : `Последняя копия — ${state.days} дн. назад`}
@@ -46,7 +43,7 @@ export function BackupReminder() {
         type="button"
         aria-label="Скрыть напоминание на 3 дня"
         onClick={() => void db.settings.put({ key: BACKUP_SNOOZE_KEY, value: Date.now() })}
-        className="text-muted -my-1 -mr-2 flex size-11 shrink-0 items-center justify-center rounded-lg active:bg-white/[0.06]"
+        className="text-muted -my-1 -mr-2 flex size-11 shrink-0 items-center justify-center rounded-lg active:bg-surface-2"
       >
         <X className="size-4" aria-hidden="true" />
       </button>

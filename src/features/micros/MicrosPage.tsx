@@ -18,7 +18,7 @@ const amountText = (v: number) => formatNum(v, v > 0 && v < 10 ? 1 : 0);
 function Row({ row, limit }: { row: MicroRow; limit?: boolean }) {
   const pct = row.share === undefined ? undefined : Math.round(row.share * 100);
   return (
-    <li className="border-t border-white/[0.06] py-3 first:border-t-0 first:pt-0 last:pb-0">
+    <li className="border-t border-border py-3 first:border-t-0 first:pt-0 last:pb-0">
       <div className="mb-1.5 flex items-baseline justify-between gap-2">
         <span className="text-[15px]">{row.title}</span>
         {pct === undefined ? (
@@ -87,8 +87,8 @@ export function MicrosPage() {
         </Card>
       ) : (
         <>
-          <Card className="from-primary/20 via-surface to-surface bg-gradient-to-br">
-            <p className="text-muted text-xs font-medium tracking-wide uppercase">Полнота данных</p>
+          <Card className="">
+            <p className="text-muted text-sm font-medium">Полнота данных</p>
             <p className="mt-1 text-[15px]" data-testid="micro-coverage">
               {coverage === undefined ? (
                 'Калорий в этот день нет — долю посчитать не из чего.'

@@ -98,7 +98,7 @@ export function ActivityField(props: Props) {
               onClick={() => onChange({ activity: o.value })}
               className={cn(
                 'w-full rounded-xl border p-3 text-left transition-colors',
-                selected ? 'border-accent bg-primary/25' : 'border-border bg-surface',
+                selected ? 'border-ring bg-surface-2' : 'border-border bg-surface',
               )}
             >
               <span className="block font-semibold">{o.title}</span>

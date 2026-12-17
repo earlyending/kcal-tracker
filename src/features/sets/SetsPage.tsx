@@ -93,7 +93,7 @@ export function SetsPage() {
           как набор».
         </p>
       )}
-      <ul className="surface-card overflow-hidden rounded-2xl [&>li:first-child]:border-t-0">
+      <ul className="surface-card overflow-hidden rounded-xl [&>li:first-child]:border-t-0">
         {sets?.map((s) => (
           <li key={s.id} className="border-border border-t">
             <SwipeRow label={s.name} onDelete={() => void remove(s)}>

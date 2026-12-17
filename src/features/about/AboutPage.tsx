@@ -68,7 +68,7 @@ function Ext({ href, children }: { href: string; children: ReactNode }) {
 
 function Source({ title, children }: { title: ReactNode; children: ReactNode }) {
   return (
-    <li className="border-t border-white/[0.06] py-3 first:border-t-0 first:pt-0 last:pb-0">
+    <li className="border-t border-border py-3 first:border-t-0 first:pt-0 last:pb-0">
       <p className="font-medium">{title}</p>
       <div className="text-muted mt-0.5 text-sm">{children}</div>
     </li>
@@ -81,11 +81,11 @@ export function AboutPage() {
       <BackButton to="/profile" label="Профиль" />
       <PageTitle>О приложении</PageTitle>
 
-      <Card className="from-primary/25 via-surface to-surface flex items-center gap-4 bg-gradient-to-br">
+      <Card className="flex items-center gap-4">
         <img
           src={`${import.meta.env.BASE_URL}icon.svg`}
           alt=""
-          className="size-14 shrink-0 rounded-2xl shadow-[0_6px_18px_-6px_rgb(43_74_168/0.9)]"
+          className="size-14 shrink-0 rounded-xl"
         />
         <div>
           <h2 className="text-lg font-semibold">Tracker</h2>
@@ -98,7 +98,7 @@ export function AboutPage() {
 
       <Card>
         <h2 className="mb-2 flex items-center gap-2 font-semibold">
-          <ShieldCheck className="size-5 text-emerald-300" aria-hidden="true" />
+          <ShieldCheck className="text-muted size-5" aria-hidden="true" />
           Ваши данные
         </h2>
         <p className="text-muted text-sm">

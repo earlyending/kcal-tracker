@@ -66,16 +66,12 @@ export function WaterCard({ date, goalMl }: { date: string; goalMl: number }) {
   return (
     <Card>
       <div className="flex items-center gap-3">
-        <span className="flex size-9 items-center justify-center rounded-xl bg-sky-400/12 text-sky-300 ring-1 ring-white/[0.06] ring-inset">
-          <Droplet className="duotone size-[18px]" aria-hidden="true" />
-        </span>
+        <Droplet className="text-muted size-5 shrink-0" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <h2 className="leading-tight font-semibold">Вода</h2>
           <p className="text-muted text-xs tabular-nums" data-testid="water-total">
-            <span className={cn('font-medium', done ? 'text-sky-300' : 'text-text')}>
-              {formatNum(total, 0)}
-            </span>{' '}
-            из {formatNum(goalMl, 0)} мл{done ? ' · цель выполнена' : ''}
+            <span className="text-text font-medium">{formatNum(total, 0)}</span> из{' '}
+            {formatNum(goalMl, 0)} мл{done ? ' · цель выполнена' : ''}
           </p>
         </div>
         {total > 0 && (
@@ -110,7 +106,7 @@ export function WaterCard({ date, goalMl }: { date: string; goalMl: number }) {
               aria-hidden="true"
               className={cn(
                 'size-6 flex-1 transition-colors',
-                filled ? 'fill-sky-400/80 text-sky-300' : 'text-white/15',
+                filled ? 'fill-chart text-chart' : 'text-input',
               )}
             />
           );

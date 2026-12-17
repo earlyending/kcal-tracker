@@ -68,7 +68,7 @@ function periodTitle(mode: Mode, dates: string[]): string {
 
 function MacroStat({ dot, label, value }: { dot: string; label: string; value: number }) {
   return (
-    <span className="flex items-center gap-1.5 rounded-lg bg-white/[0.05] px-2 py-1.5">
+    <span className="flex items-center gap-1.5 rounded-lg bg-surface-2 px-2 py-1.5">
       <span className={`size-1.5 rounded-full ${dot}`} aria-hidden="true" />
       <span className="text-muted">{label}</span>
       <span className="font-medium tabular-nums">{formatNum(value, 0)} г</span>
@@ -135,11 +135,9 @@ export function NutritionSection({ target, today }: { target: number; today: str
 
       {stats && (
         <>
-          <Card className="from-primary/20 via-surface to-surface bg-gradient-to-br">
+          <Card className="">
             <div className="flex items-baseline">
-              <h3 className="text-muted flex-1 text-xs font-medium tracking-wide uppercase">
-                В среднем за день
-              </h3>
+              <h3 className="text-muted flex-1 text-sm font-medium">В среднем за день</h3>
               <span className="text-muted text-xs" data-testid="filled-days">
                 заполнено {stats.filledDays} из {stats.elapsedDays} дн.
               </span>
@@ -157,7 +155,7 @@ export function NutritionSection({ target, today }: { target: number; today: str
                   <MacroStat dot="bg-fat" label="Ж" value={stats.avg.fat} />
                   <MacroStat dot="bg-carbs" label="У" value={stats.avg.carbs} />
                 </div>
-                <p className="mt-3 border-t border-white/[0.07] pt-3 text-sm" data-testid="balance">
+                <p className="mt-3 border-t border-border pt-3 text-sm" data-testid="balance">
                   Баланс:{' '}
                   <span className="font-semibold">{signedKcal(stats.balanceKcal)} ккал</span>
                   <span className="text-muted">

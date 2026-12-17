@@ -1,17 +1,15 @@
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from './cn';
 
-/** shadcn/ui button styles, sized for a thumb (min 44 px). */
+/** shadcn/ui button styles (DESIGN.md «Button»), sized for a thumb (min 44 px). Flat: no shadows. */
 export const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-xl text-sm font-medium whitespace-nowrap transition-all duration-150 select-none active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors duration-150 select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default:
-          'bg-gradient-to-b from-primary-hover to-primary text-white shadow-[inset_0_1px_0_0_rgb(255_255_255/0.14),0_4px_14px_-4px_rgb(43_74_168/0.7)] active:brightness-110',
-        secondary:
-          'bg-surface-2 text-text ring-1 ring-white/[0.05] ring-inset active:bg-surface-2/80',
-        outline: 'bg-surface text-text border border-white/[0.1] active:bg-surface-2',
+        default: 'bg-primary text-on-primary active:bg-primary-hover',
+        secondary: 'bg-surface-2 text-text active:bg-surface-2/70',
+        outline: 'border-input bg-bg text-text active:bg-surface-2 border',
         ghost: 'text-text active:bg-surface-2',
         destructive: 'bg-danger/15 text-danger active:bg-danger/25',
         link: 'text-accent underline-offset-4 active:underline',
@@ -33,6 +31,6 @@ export type ButtonVariantProps = VariantProps<typeof buttonVariants>;
 /** shadcn/ui Input look (shared by TextInput and the few raw inputs). */
 export const inputClass = (invalid?: boolean) =>
   cn(
-    'placeholder:text-muted/85 min-h-12 w-full appearance-none rounded-xl border bg-black/25 px-3.5 transition-[border-color,box-shadow] outline-none focus:border-accent focus:ring-3 focus:ring-accent/15',
-    invalid ? 'border-danger' : 'border-white/[0.1]',
+    'placeholder:text-muted/85 bg-bg min-h-12 w-full appearance-none rounded-lg border px-3.5 transition-[border-color,box-shadow] outline-none focus:border-ring focus:ring-3 focus:ring-ring/20',
+    invalid ? 'border-danger' : 'border-input',
   );

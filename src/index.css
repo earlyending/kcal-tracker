@@ -24,25 +24,27 @@
 }
 
 /*
- * Design tokens — shadcn/ui «Zinc» dark + a muted dark-blue accent (owner's choice, 2026-12-17).
- * To change the blue: edit --color-primary (buttons), --color-accent (links, icons)
- * and --color-chart (chart lines / bars). Everything else follows.
+ * Design tokens: shadcn/ui «Zinc» dark + a small dark-blue accent.
+ * Source of truth for the rules: DESIGN.md (owner decisions A/A, 2026-12-17).
+ * Colour goes only to data (macros, status, charts) and the one primary action.
+ * No gradients, glows, coloured shadows or background blur.
  */
 @theme {
   --font-sans: 'Inter Variable', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 
-  --color-bg: #09090b; /* zinc-950: page */
-  --color-surface: #18181b; /* zinc-900: cards */
-  --color-surface-2: #27272a; /* zinc-800: inputs, secondary, muted blocks */
-  --color-border: #2a2a2f; /* hairlines */
-  --color-input: #3f3f46; /* zinc-700: input borders */
+  --color-bg: #09090b; /* zinc-950: page, tab bar, inputs */
+  --color-surface: #18181b; /* zinc-900: cards, menus, dialogs */
+  --color-surface-2: #27272a; /* zinc-800: secondary buttons, tracks, selected segment */
+  --color-border: #27272a; /* zinc-800: card borders, dividers */
+  --color-input: #66666f; /* input and outline-button borders: 3.5:1 on bg, 3.1:1 on surface (WCAG 1.4.11) */
   --color-text: #fafafa; /* zinc-50 */
-  --color-muted: #a1a1aa; /* zinc-400: secondary text */
+  --color-muted: #a1a1aa; /* zinc-400: secondary text (6.4:1 on surface) */
 
-  --color-primary: #2b4aa8; /* dark blue: filled buttons (white text 7.9:1) */
-  --color-primary-hover: #3352b4;
-  --color-accent: #8aa0e0; /* soft blue: links, active icons (7.7:1 on bg) */
-  --color-chart: #6b86d6; /* chart series (validated for the dark card) */
+  --color-primary: #e4e4e7; /* zinc-200: the primary button (shadcn standard) */
+  --color-primary-hover: #d4d4d8; /* zinc-300: pressed */
+  --color-on-primary: #18181b; /* text on primary (14:1) */
+  --color-accent: #8aa0e0; /* blue tint: links, active tab, focus (7.7:1 on bg) */
+  --color-chart: #6b86d6; /* kcal series (validated for the dark card) */
 
   /* Macros: own hues, validated together on the card (dataviz validator, dark mode) */
   --color-protein: #5b9cf5;
@@ -51,25 +53,18 @@
 
   --color-danger: #f87171;
   --color-ok: #4ade80;
+  --color-warning: #fbbf24;
   --color-ring: #8aa0e0;
 
-  --radius-xl: 0.875rem;
-  --radius-2xl: 1.125rem;
-
-  --animate-rise: rise 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
-  @keyframes rise {
-    from {
-      opacity: 0;
-      transform: translateY(6px);
-    }
-  }
+  /* shadcn radius scale: lg = 10 px (controls), xl = 12 px (cards) */
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.75rem;
 }
 
-/* Floating bottom bar: its offset is shared by the page padding, toasts and banners. */
+/* Full-width bottom tab bar: its height is shared by the page padding, toasts and banners. */
 :root {
-  --nav-bottom: max(calc(env(safe-area-inset-bottom) - 0.5rem), 0.75rem);
-  --nav-h: 4rem;
-  --nav-space: calc(var(--nav-bottom) + var(--nav-h));
+  --nav-h: calc(3.5rem + env(safe-area-inset-bottom));
+  --nav-space: var(--nav-h);
 }
 
 html,
@@ -80,9 +75,7 @@ body,
 
 body {
   margin: 0;
-  /* a faint blue glow at the top gives depth to the flat zinc page */
-  background:
-    radial-gradient(130% 55% at 50% -12%, rgb(43 74 168 / 0.22), transparent 62%), var(--color-bg);
+  background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-sans);
   font-feature-settings: 'cv11', 'ss01';
@@ -106,35 +99,19 @@ textarea {
 }
 
 @layer base {
-  /* lucide icons: slightly thinner strokes look lighter and more modern */
+  /* lucide icons: slightly thinner strokes */
   .lucide {
     stroke-width: 1.75;
   }
-  /* «duotone»: closed shapes of the icon get a soft fill of the same colour */
-  .duotone {
-    fill: currentColor;
-    fill-opacity: 0.16;
-  }
 }
 
-/* Card look shared by Card and other surfaces: hairline + a top highlight */
+/* shadcn Card surface: one step above the page + a 1 px border, no shadow */
 @utility surface-card {
   background-color: var(--color-surface);
-  border: 1px solid rgb(255 255 255 / 0.065);
-  box-shadow:
-    inset 0 1px 0 0 rgb(255 255 255 / 0.04),
-    0 1px 2px 0 rgb(0 0 0 / 0.35);
+  border: 1px solid var(--color-border);
 }
 
-/* Frosted glass for floating bars, menus and toasts */
-@utility glass {
-  background-color: rgb(24 24 27 / 0.86);
-  border: 1px solid rgb(255 255 255 / 0.08);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  backdrop-filter: blur(20px) saturate(160%);
-}
-
-/* iPhone «Уменьшение движения»: no screen/ring/toast animations */
+/* iPhone «Уменьшение движения»: no ring/toast/dialog animations */
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,

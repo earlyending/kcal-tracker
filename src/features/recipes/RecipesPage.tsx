@@ -54,15 +54,13 @@ export function RecipesPage() {
         Новый рецепт
       </ButtonLink>
 
-      <h2 className="text-muted mb-1.5 px-1 text-xs font-medium tracking-wide uppercase">
-        Мои рецепты
-      </h2>
+      <h2 className="text-muted mb-1.5 px-1 text-sm font-medium">Мои рецепты</h2>
       {foods !== undefined && own.length === 0 && (
         <p className="text-muted mb-4 text-sm">
           Пока нет. Соберите блюдо из продуктов — КБЖУ посчитаются сами.
         </p>
       )}
-      <ul className="surface-card mb-6 overflow-hidden rounded-2xl empty:hidden [&>li:first-child]:border-t-0">
+      <ul className="surface-card mb-6 overflow-hidden rounded-xl empty:hidden [&>li:first-child]:border-t-0">
         {own.map((f) => (
           <li key={f.id} className="border-border border-t">
             <SwipeRow label={f.name} onDelete={() => void remove(f)}>
@@ -72,10 +70,8 @@ export function RecipesPage() {
         ))}
       </ul>
 
-      <h2 className="text-muted mb-1.5 px-1 text-xs font-medium tracking-wide uppercase">
-        Готовые (усреднённые)
-      </h2>
-      <ul className="surface-card overflow-hidden rounded-2xl [&>li:first-child]:border-t-0">
+      <h2 className="text-muted mb-1.5 px-1 text-sm font-medium">Готовые (усреднённые)</h2>
+      <ul className="surface-card overflow-hidden rounded-xl [&>li:first-child]:border-t-0">
         {builtIn.map((f) => (
           <li key={f.id} className="border-border border-t">
             {row(f)}

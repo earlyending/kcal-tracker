@@ -161,7 +161,7 @@ export function ScanPage() {
           </p>
         </Card>
       ) : (
-        <div className="relative mb-4 aspect-[3/4] overflow-hidden rounded-2xl bg-black">
+        <div className="relative mb-4 aspect-[3/4] overflow-hidden rounded-xl bg-black">
           <video
             ref={videoRef}
             playsInline

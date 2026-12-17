@@ -61,7 +61,7 @@ export function MyFoodsPage() {
           Пока пусто. Добавьте блюдо из магазина: название вручную, а КБЖУ — скриншотом.
         </p>
       )}
-      <ul className="surface-card overflow-hidden rounded-2xl [&>li:first-child]:border-t-0">
+      <ul className="surface-card overflow-hidden rounded-xl [&>li:first-child]:border-t-0">
         {list.map((f) => (
           <li key={f.id} className="border-border border-t">
             <SwipeRow label={f.name} onDelete={() => void remove(f)}>

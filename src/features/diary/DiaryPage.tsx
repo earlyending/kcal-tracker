@@ -116,27 +116,18 @@ function Ring({ eaten, target }: { eaten: number; target: number | undefined }) 
   const over = share > 1.0001;
   return (
     <svg viewBox="0 0 120 120" className="absolute inset-0 -rotate-90" aria-hidden="true">
-      <defs>
-        <linearGradient id="ring-grad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#4a6fe0" />
-          <stop offset="100%" stopColor="#a5b8f0" />
-        </linearGradient>
-      </defs>
-      <circle cx="60" cy="60" r={r} fill="none" stroke="rgb(255 255 255 / 0.07)" strokeWidth="10" />
+      <circle cx="60" cy="60" r={r} fill="none" stroke="var(--color-surface-2)" strokeWidth="10" />
       {share > 0 && (
         <circle
           cx="60"
           cy="60"
           r={r}
           fill="none"
-          stroke={over ? 'var(--color-danger)' : 'url(#ring-grad)'}
+          stroke={over ? 'var(--color-danger)' : 'var(--color-chart)'}
           strokeWidth="10"
           strokeLinecap="round"
           strokeDasharray={`${Math.min(1, share) * c} ${c}`}
           className="transition-[stroke-dasharray] duration-700 ease-out"
-          style={{
-            filter: `drop-shadow(0 0 6px ${over ? 'rgb(248 113 113 / 0.45)' : 'rgb(107 134 214 / 0.55)'})`,
-          }}
         />
       )}
     </svg>
@@ -158,7 +149,7 @@ function Summary({
   const incomplete = totals.missing.protein + totals.missing.fat + totals.missing.carbs > 0;
   const isOver = b?.kind === 'over';
   return (
-    <Card className="from-primary/25 via-surface to-surface bg-gradient-to-br">
+    <Card>
       <div className="flex items-center gap-5">
         <div className="relative size-[136px] shrink-0">
           <Ring eaten={eaten} target={target} />
@@ -180,7 +171,7 @@ function Summary({
         <dl className="grid flex-1 gap-3.5">
           <div>
             <dt className="text-muted flex items-center gap-1.5 text-xs">
-              <Utensils className="size-3.5 text-amber-300" aria-hidden="true" />
+              <Utensils className="size-3.5" aria-hidden="true" />
               Съедено
             </dt>
             <dd className="text-xl font-semibold tabular-nums">
@@ -189,7 +180,7 @@ function Summary({
           </div>
           <div>
             <dt className="text-muted flex items-center gap-1.5 text-xs">
-              <Target className="text-accent size-3.5" aria-hidden="true" />
+              <Target className="size-3.5" aria-hidden="true" />
               Цель
             </dt>
             <dd data-testid="target" className="text-xl font-semibold tabular-nums">
@@ -199,7 +190,7 @@ function Summary({
         </dl>
       </div>
       {norms && (
-        <div className="mt-4 flex gap-4 border-t border-white/[0.07] pt-4">
+        <div className="mt-4 flex gap-4 border-t border-border pt-4">
           <Bar
             label="Белки"
             eaten={totals.values.protein}
@@ -233,9 +224,9 @@ function Summary({
       )}
       <Link
         to={`/micros${diaryQuery(date)}`}
-        className="text-muted active:text-text -mb-1 mt-3 flex min-h-11 items-center gap-2 border-t border-white/[0.07] pt-1 text-sm"
+        className="text-muted active:text-text -mb-1 mt-3 flex min-h-11 items-center gap-2 border-t border-border pt-1 text-sm"
       >
-        <Pill className="size-4 text-emerald-300" aria-hidden="true" />
+        <Pill className="size-4" aria-hidden="true" />
         <span className="text-text flex-1">Витамины и минералы</span>
         <ChevronRight className="size-4" aria-hidden="true" />
       </Link>
@@ -315,25 +306,9 @@ const MEAL_ICONS: Record<Meal, LucideIcon> = {
   snack: Apple,
 };
 
-const MEAL_TINT: Record<Meal, string> = {
-  breakfast: 'bg-amber-400/12 text-amber-300',
-  lunch: 'bg-orange-400/12 text-orange-300',
-  dinner: 'bg-indigo-400/15 text-indigo-300',
-  snack: 'bg-emerald-400/12 text-emerald-300',
-};
-
 function MealIcon({ meal }: { meal: Meal }) {
   const Icon = MEAL_ICONS[meal];
-  return (
-    <span
-      className={cn(
-        'flex size-9 items-center justify-center rounded-xl ring-1 ring-white/[0.06] ring-inset',
-        MEAL_TINT[meal],
-      )}
-    >
-      <Icon className="duotone size-[18px]" aria-hidden="true" />
-    </span>
-  );
+  return <Icon className="text-muted size-5 shrink-0" aria-hidden="true" />;
 }
 
 function MealSection({
@@ -461,7 +436,7 @@ function MealSection({
                 <SwipeRow label={e.snapshot.name} onDelete={() => void removeEntry(e)}>
                   <Link
                     to={`/entry/${e.id}`}
-                    className="flex min-h-14 items-center gap-3 border-t border-white/[0.06] py-2"
+                    className="flex min-h-14 items-center gap-3 border-t border-border py-2"
                   >
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[15px]">{e.snapshot.name}</span>
@@ -488,12 +463,10 @@ function MealSection({
         to={`/add${diaryQuery(date, meal)}`}
         className={cn(
           'text-accent flex min-h-11 items-center gap-2 text-sm font-medium',
-          entries.length > 0 && 'border-t border-white/[0.06]',
+          entries.length > 0 && 'border-t border-border',
         )}
       >
-        <span className="bg-primary/25 flex size-6 items-center justify-center rounded-full">
-          <Plus className="size-3.5" style={{ strokeWidth: 2.5 }} aria-hidden="true" />
-        </span>
+        <Plus className="size-5" aria-hidden="true" />
         Добавить
       </Link>
     </Card>
@@ -549,18 +522,16 @@ export function DiaryPage() {
     <section onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       <div className="mb-4 flex items-end gap-2">
         <div className="min-w-0 flex-1">
-          <p className="text-muted text-xs font-medium tracking-wide uppercase">
-            {daySubtitle(date, today)}
-          </p>
+          <p className="text-muted text-sm first-letter:uppercase">{daySubtitle(date, today)}</p>
           <h1 className="text-[28px] leading-tight font-bold tracking-tight first-letter:uppercase">
             {formatDayTitle(date, today)}
           </h1>
         </div>
-        <div className="glass flex rounded-xl p-0.5">
+        <div className="border-input flex rounded-lg border">
           <Button
             variant="ghost"
             size="icon"
-            className="size-11 rounded-[10px]"
+            className="size-11 rounded-[9px]"
             aria-label="Предыдущий день"
             onClick={() => go(addDays(date, -1))}
           >
@@ -569,7 +540,7 @@ export function DiaryPage() {
           <Button
             variant="ghost"
             size="icon"
-            className="size-11 rounded-[10px]"
+            className="size-11 rounded-[9px]"
             aria-label="Следующий день"
             onClick={() => go(addDays(date, 1))}
           >
@@ -585,7 +556,7 @@ export function DiaryPage() {
       {date !== today && (
         <button
           type="button"
-          className="bg-primary/20 text-accent animate-rise -mt-2 mb-3 inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium"
+          className="border-input text-text active:bg-surface-2 -mt-1 mb-3 inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium"
           onClick={() => go(today)}
         >
           <CalendarCheck className="size-3.5" aria-hidden="true" />

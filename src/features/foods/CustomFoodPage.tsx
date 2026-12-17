@@ -313,7 +313,7 @@ function CustomFoodForm({
           {FIELDS.map((f) => (
             <div
               key={f.key}
-              className={`${f.key === 'kcal' ? 'col-span-2' : ''} ${found.includes(f.key) ? 'rounded-lg ring-2 ring-emerald-500/60' : ''}`}
+              className={`${f.key === 'kcal' ? 'col-span-2' : ''} ${found.includes(f.key) ? 'rounded-lg ring-2 ring-ok/60' : ''}`}
             >
               <FieldLabel htmlFor={`cf-${f.key}`}>{f.label}</FieldLabel>
               <TextInput

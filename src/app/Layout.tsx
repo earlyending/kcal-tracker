@@ -48,11 +48,10 @@ export function Layout() {
           // landscape: keep clear of the notch on the sides
           paddingLeft: 'max(env(safe-area-inset-left), 1rem)',
           paddingRight: 'max(env(safe-area-inset-right), 1rem)',
-          paddingBottom: 'calc(var(--nav-space) + 1.25rem)',
+          paddingBottom: 'calc(var(--nav-space) + 1.5rem)',
         }}
       >
-        {/* a short rise on every screen change; the key restarts it */}
-        <div key={location.pathname} className="animate-rise">
+        <div className="mx-auto max-w-lg">
           <Outlet />
         </div>
       </main>

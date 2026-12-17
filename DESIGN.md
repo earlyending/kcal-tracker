@@ -1,0 +1,410 @@
+---
+version: alpha
+name: Tracker
+description: Dark iPhone PWA for a food diary. shadcn/ui Zinc with a small dark-blue accent. Colour shows data or the primary action only.
+x-zsd:
+  profile: "0.1"
+  kind: project
+  source:
+    method: hybrid
+    paths:
+      - docs/design-brief.md
+      - src/index.css
+      - src/ui/buttonVariants.ts
+      - src/ui/controls.tsx
+    date: 2026-12-17
+  review:
+    status: draft
+  intent:
+    audience: One person on an iPhone. The app is on the Home Screen and is often used with one hand.
+    primary-task: Log food in the diary and read the kcal and macros that remain today.
+    character: shadcn/ui Zinc dark. Flat surfaces, hairline borders, one near-white primary action, a small dark-blue accent.
+    density: comfortable
+    theme: dark
+    references:
+      - shadcn/ui Zinc theme, dark mode (tokens, components, radius, states)
+      - iOS tab bar and grouped lists (safe areas, 44 px targets)
+  preferences:
+    must-use:
+      - Near-white primary button with dark text (owner decision A, 2026-12-17).
+      - Flat full-width bottom tab bar with a top hairline (owner decision A, 2026-12-17).
+      - Blue only for the focus ring, the active tab, links and chart series.
+      - Macro colours only for protein, fat and carbs data.
+      - Visible text labels for controls; 44 px touch targets.
+    must-avoid:
+      - Gradients on surfaces, buttons or the page background.
+      - Glow shadows, coloured shadows and drop shadows on cards.
+      - Frosted glass (background blur).
+      - Coloured tiles or circles behind icons.
+      - Icons with a tinted fill.
+      - Colour with no data function.
+    preserve:
+      - Dark theme only.
+      - Zinc neutral scale.
+      - Inter Variable font, shipped with the app.
+      - lucide icons.
+      - Macro hues validated with the dataviz validator.
+      - Phase 7 accessibility (contrast, targets, reduced motion, safe areas).
+  implementation:
+    token-source: src/index.css
+    component-sources:
+      - src/ui/button.tsx
+      - src/ui/buttonVariants.ts
+      - src/ui/controls.tsx
+      - src/ui/dialog.tsx
+      - src/ui/menu.tsx
+      - src/ui/Toast.tsx
+      - src/app/BottomNav.tsx
+    style-sources:
+      - src/index.css
+    font-assets:
+      - "@fontsource-variable/inter (cyrillic and latin woff2)"
+    image-assets: []
+    icon-assets:
+      - lucide-react
+  unresolved:
+    - Exact blue tint after the owner sees it on the iPhone.
+  layout:
+    content-max: 512px
+    viewport-min: 320px
+    tab-bar-height: 56px
+  border:
+    width-default: 1px
+    color-default: "{colors.border}"
+  motion:
+    duration-fast: 150ms
+    easing-standard: ease-out
+  accessibility:
+    target-min: "{spacing.control-height}"
+    focus-width: 2px
+    focus-offset: 2px
+    focus-color: "{colors.ring}"
+colors:
+  background: "#09090B"
+  on-background: "#FAFAFA"
+  surface: "#18181B"
+  on-surface: "#FAFAFA"
+  surface-muted: "#27272A"
+  on-surface-muted: "#A1A1AA"
+  border: "#27272A"
+  input: "#66666F"
+  primary: "#E4E4E7"
+  primary-hover: "#D4D4D8"
+  on-primary: "#18181B"
+  accent: "#8AA0E0"
+  ring: "#8AA0E0"
+  chart: "#6B86D6"
+  protein: "#5B9CF5"
+  fat: "#D08528"
+  carbs: "#27A983"
+  error: "#F87171"
+  on-error: "#09090B"
+  success: "#4ADE80"
+  warning: "#FBBF24"
+typography:
+  headline-lg:
+    fontFamily: "Inter Variable, -apple-system, system-ui, sans-serif"
+    fontSize: 28px
+    fontWeight: 700
+    lineHeight: 1.2
+    letterSpacing: -0.5px
+  headline-md:
+    fontFamily: "Inter Variable, -apple-system, system-ui, sans-serif"
+    fontSize: 17px
+    fontWeight: 600
+    lineHeight: 1.3
+    letterSpacing: 0px
+  numeral-lg:
+    fontFamily: "Inter Variable, -apple-system, system-ui, sans-serif"
+    fontSize: 40px
+    fontWeight: 700
+    lineHeight: 1
+    letterSpacing: -1px
+  body-md:
+    fontFamily: "Inter Variable, -apple-system, system-ui, sans-serif"
+    fontSize: 16px
+    fontWeight: 400
+    lineHeight: 1.5
+    letterSpacing: 0px
+  body-sm:
+    fontFamily: "Inter Variable, -apple-system, system-ui, sans-serif"
+    fontSize: 14px
+    fontWeight: 400
+    lineHeight: 1.45
+    letterSpacing: 0px
+  label-md:
+    fontFamily: "Inter Variable, -apple-system, system-ui, sans-serif"
+    fontSize: 14px
+    fontWeight: 500
+    lineHeight: 1.4
+    letterSpacing: 0px
+  label-sm:
+    fontFamily: "Inter Variable, -apple-system, system-ui, sans-serif"
+    fontSize: 12px
+    fontWeight: 500
+    lineHeight: 1.3
+    letterSpacing: 0px
+spacing:
+  xs: 4px
+  sm: 8px
+  md: 12px
+  lg: 16px
+  xl: 24px
+  section: 32px
+  control-height: 44px
+rounded:
+  none: 0px
+  sm: 6px
+  md: 10px
+  lg: 12px
+  full: 9999px
+components:
+  button-primary:
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.on-primary}"
+    typography: "{typography.label-md}"
+    rounded: "{rounded.md}"
+    padding: "{spacing.lg}"
+    height: "{spacing.control-height}"
+  button-primary-hover:
+    backgroundColor: "{colors.primary-hover}"
+    textColor: "{colors.on-primary}"
+    typography: "{typography.label-md}"
+    rounded: "{rounded.md}"
+    padding: "{spacing.lg}"
+    height: "{spacing.control-height}"
+  button-secondary:
+    backgroundColor: "{colors.surface-muted}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.label-md}"
+    rounded: "{rounded.md}"
+    padding: "{spacing.lg}"
+    height: "{spacing.control-height}"
+  button-outline:
+    backgroundColor: "{colors.background}"
+    textColor: "{colors.on-background}"
+    typography: "{typography.label-md}"
+    rounded: "{rounded.md}"
+    padding: "{spacing.lg}"
+    height: "{spacing.control-height}"
+  input:
+    backgroundColor: "{colors.background}"
+    textColor: "{colors.on-background}"
+    typography: "{typography.body-md}"
+    rounded: "{rounded.md}"
+    padding: "{spacing.md}"
+    height: 48px
+  card:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.on-surface}"
+    typography: "{typography.body-md}"
+    rounded: "{rounded.lg}"
+    padding: "{spacing.lg}"
+  tab-bar:
+    backgroundColor: "{colors.background}"
+    textColor: "{colors.on-surface-muted}"
+    typography: "{typography.label-sm}"
+    height: 56px
+  tab-bar-active:
+    backgroundColor: "{colors.background}"
+    textColor: "{colors.on-background}"
+    typography: "{typography.label-sm}"
+    height: 56px
+  macro-protein:
+    backgroundColor: "{colors.protein}"
+    rounded: "{rounded.full}"
+  macro-fat:
+    backgroundColor: "{colors.fat}"
+    rounded: "{rounded.full}"
+  macro-carbs:
+    backgroundColor: "{colors.carbs}"
+    rounded: "{rounded.full}"
+  chart-kcal:
+    backgroundColor: "{colors.chart}"
+    rounded: "{rounded.full}"
+  divider:
+    backgroundColor: "{colors.border}"
+  input-border:
+    backgroundColor: "{colors.input}"
+  focus-ring:
+    backgroundColor: "{colors.ring}"
+  link:
+    textColor: "{colors.accent}"
+    typography: "{typography.label-md}"
+  status-success:
+    textColor: "{colors.success}"
+    typography: "{typography.body-sm}"
+  status-warning:
+    textColor: "{colors.warning}"
+    typography: "{typography.body-sm}"
+  badge-error:
+    backgroundColor: "{colors.error}"
+    textColor: "{colors.on-error}"
+    typography: "{typography.label-sm}"
+    rounded: "{rounded.full}"
+  alert-error:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.error}"
+    typography: "{typography.body-sm}"
+    rounded: "{rounded.lg}"
+    padding: "{spacing.md}"
+---
+
+# Tracker
+
+## Overview
+
+Tracker is a food diary for one person on an iPhone.
+The look is shadcn/ui Zinc dark with a small dark-blue accent.
+Colour shows data or the one primary action. Decoration gets no colour.
+
+### Implementation
+
+Read the paths in `x-zsd.implementation` before UI changes.
+Tokens live in `src/index.css` (`@theme`). Keep that file and this file the same.
+Reuse `Button`, `Card`, `Segmented`, `TextInput`, `ProgressBar` and the dialog, menu and toast parts.
+
+## Colors
+
+- `background`: Use for the page, the tab bar and inputs.
+- `on-background`: Use for text on the page.
+- `surface`: Use for cards, menus, dialogs and toasts.
+- `surface-muted`: Use for secondary buttons, the selected segment and progress tracks.
+- `on-surface-muted`: Use for secondary text, units and inactive tabs.
+- `border`: Use for card borders, dividers and the tab bar top line.
+- `input`: Use for input and outline button borders.
+- `primary`: Use for the one primary action on a screen. Text on it is `on-primary`.
+- `accent`: Use for links, the active tab icon and inline actions. Do not fill large areas with it.
+- `ring`: Use for keyboard focus and focused inputs.
+- `chart`: Use for the kcal series in charts and the kcal ring.
+- `protein`, `fat`, `carbs`: Use only for macro data (dots, bars, chart series). Text near them stays `on-surface`.
+- `on-error`: Use for text on an `error` badge.
+- `error`, `success`, `warning`: Use for status text and status icons. Show status with an icon and a word too.
+
+## Typography
+
+- `headline-lg`: Use for the page title. One per screen.
+- `headline-md`: Use for card titles and dialog titles.
+- `numeral-lg`: Use for the main number of a card (kcal left, average kcal). Use tabular figures.
+- `body-md`: Use for list rows, input text and descriptions.
+- `body-sm`: Use for helper text, secondary rows and formulas.
+- `label-md`: Use for button text and field labels. Use sentence case.
+- `label-sm`: Use for tab bar labels and small captions. Do not use all caps.
+
+Keep inputs at 16 px so iOS does not zoom.
+
+## Layout
+
+Center content within `x-zsd.layout.content-max`. Use `lg` for page side padding.
+Use `md` between cards and `xl` above a new group of cards.
+
+Use `lg` inside cards. Use `sm` between a value and its caption.
+Add safe area insets on all sides. Keep the page clear of the tab bar.
+
+### Responsive behavior
+
+The app is for a phone in portrait mode. Support `x-zsd.layout.viewport-min` without horizontal scrolling.
+Wrap long food names. Do not cut numbers.
+
+## Elevation & Depth
+
+Use two levels: `background` for the page and `surface` with a `border` line for cards.
+Menus, dialogs and toasts use `surface` with a `border` line and a dark overlay for dialogs.
+Do not use shadows, glows, blur or gradients.
+
+## Shapes
+
+- `sm`: Use for small chips and the inner segment.
+- `md`: Use for buttons, inputs and segmented controls.
+- `lg`: Use for cards, menus, dialogs and toasts.
+- `full`: Use for progress bars, dots and the kcal ring.
+
+## Components
+
+### Button
+
+Use `button-primary` for the main action of a screen or card. Use one per group.
+Use `button-secondary` or `button-outline` for other actions. Use a ghost button for icon actions.
+
+On press, darken the fill to `button-primary-hover`. Do not scale or move the button.
+Disabled buttons use 50% opacity and do not respond.
+
+### Input
+
+Use `input` with a visible label above it.
+On focus, set the border to `ring`. For an invalid value, set the border to `error` and show the message below.
+
+### Card
+
+Use `card` for one group of related data with an optional `headline-md` title.
+Icons in a card title are plain `on-surface-muted` lucide icons with no tile behind them.
+
+### Tab bar
+
+Use `tab-bar` for the full-width bottom bar. It has a `border` top line and the bottom safe area below it.
+Each tab has an icon and a `label-sm` label. The active tab uses `tab-bar-active` and `accent` for the icon.
+The Add tab is a normal tab. It has no filled circle.
+
+### Segmented control
+
+Use a `surface-muted` track and a `background` thumb for the selected item. Do not add shadows.
+
+### Alert
+
+Use `alert-error` and the warning variant for problems. Show an icon, a title and the next action.
+
+### Macro
+
+Use `macro-protein`, `macro-fat` and `macro-carbs` for 8 px dots, progress fills and chart series of each macro.
+
+### Chart
+
+Use `chart-kcal` for the kcal ring, kcal bars and the weight line. Grid lines use `divider`.
+
+### Divider
+
+Use `divider` for 1 px lines between list rows and card parts.
+
+### Focus
+
+Use `focus-ring` for the 2 px keyboard focus outline and the focused input border. Use `input-border` for idle input borders.
+
+### Link
+
+Use `link` for text actions inside cards, for example "Свой объём".
+
+### Status
+
+Use `status-success` and `status-warning` for status text next to an icon.
+
+### Badge
+
+Use `badge-error` for a small count or "over" label on the error colour.
+
+## Do's and Don'ts
+
+- Do use tokens from `src/index.css` for all colours.
+- Do give colour only to data and the primary action.
+- Do use tabular figures for numbers in lists and cards.
+- Do not add gradients, glows, coloured shadows or background blur.
+- Do not put icons on coloured tiles or circles.
+- Do not use more than one primary button in a group.
+- Do not use colour as the only status signal.
+- Do not use all caps for labels.
+
+## Motion
+
+Use `x-zsd.motion.duration-fast` with `x-zsd.motion.easing-standard` for state changes.
+Do not animate page entry. With reduced motion, change states immediately.
+
+## Iconography
+
+Use lucide icons at 20 px in lists and 24 px in the tab bar, stroke width 1.75.
+Icons are `on-surface-muted`, or `accent` for the active tab. Give icon-only buttons an accessible name.
+
+## Accessibility
+
+Keep text contrast at 4.5:1 or more on `background` and `surface`.
+Keep touch targets at `x-zsd.accessibility.target-min` or more.
+Use `x-zsd.accessibility.focus-width`, `focus-offset` and `focus-color` for keyboard focus.
+Support reduced motion and iOS safe areas.
