@@ -81,3 +81,31 @@ export const INPUT_LIMITS = {
   weightKg: { min: 30, max: 300 },
   ageYears: { min: 14, max: 100 },
 } as const;
+
+/**
+ * §9: daily reference values for vitamins and minerals — EU NRV for adults,
+ * Regulation (EU) No 1169/2011, Annex XIII, Part A. Same for men and women.
+ * Only the nutrients our food data has (keys of Nutrients.micro). Order = display order.
+ */
+export const MICRO_NRV: { key: string; title: string; unit: 'мг' | 'мкг'; nrv: number }[] = [
+  { key: 'vitA_ug', title: 'Витамин A', unit: 'мкг', nrv: 800 },
+  { key: 'vitC_mg', title: 'Витамин C', unit: 'мг', nrv: 80 },
+  { key: 'vitD_ug', title: 'Витамин D', unit: 'мкг', nrv: 5 },
+  { key: 'vitE_mg', title: 'Витамин E', unit: 'мг', nrv: 12 },
+  { key: 'vitK_ug', title: 'Витамин K', unit: 'мкг', nrv: 75 },
+  { key: 'vitB6_mg', title: 'Витамин B6', unit: 'мг', nrv: 1.4 },
+  { key: 'folate_ug', title: 'Фолаты (B9)', unit: 'мкг', nrv: 200 },
+  { key: 'vitB12_ug', title: 'Витамин B12', unit: 'мкг', nrv: 2.5 },
+  { key: 'potassium_mg', title: 'Калий', unit: 'мг', nrv: 2000 },
+  { key: 'calcium_mg', title: 'Кальций', unit: 'мг', nrv: 800 },
+  { key: 'phosphorus_mg', title: 'Фосфор', unit: 'мг', nrv: 700 },
+  { key: 'magnesium_mg', title: 'Магний', unit: 'мг', nrv: 375 },
+  { key: 'iron_mg', title: 'Железо', unit: 'мг', nrv: 14 },
+  { key: 'zinc_mg', title: 'Цинк', unit: 'мг', nrv: 10 },
+];
+
+/**
+ * §9: daily maximums («что ограничивать») — EU Reference Intakes for an adult,
+ * Regulation (EU) No 1169/2011, Annex XIII, Part B. In grams.
+ */
+export const LIMIT_RI = { sugar: 90, satFat: 20, salt: 6 } as const;

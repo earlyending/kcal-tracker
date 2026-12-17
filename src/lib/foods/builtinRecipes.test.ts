@@ -81,4 +81,35 @@ describe('ensureBuiltinRecipes', () => {
     await ensureBuiltinRecipes(db);
     expect((await db.foods.get('recipe-builtin-borsch'))?.favorite).toBe(true);
   });
+
+  it('an upgrade also recomputes own recipes (v2 adds vitamins), keeping favourites', async () => {
+    await importLocalBase(db, base);
+    const buckwheat = foods.get('usda-170686');
+    expect(buckwheat?.per100g.micro?.iron_mg).toBeDefined();
+    await db.recipes.put({
+      id: 'own1',
+      foodId: 'recipe-own1',
+      name: 'Моя гречка',
+      ingredients: [
+        { foodId: 'usda-170686', name: 'Гречка', per100g: buckwheat?.per100g ?? {}, grams: 300 },
+      ],
+      updatedAt: 1,
+    });
+    // the food saved by an older version: no vitamins, marked favourite
+    await db.foods.put({
+      id: 'recipe-own1',
+      source: 'recipe',
+      sourceId: 'own1',
+      name: 'Моя гречка',
+      per100g: { kcal: 92 },
+      servings: [],
+      favorite: true,
+      updatedAt: 1,
+    });
+    await db.settings.put({ key: 'builtinRecipesVersion', value: 1 });
+    await ensureBuiltinRecipes(db);
+    const food = await db.foods.get('recipe-own1');
+    expect(food?.per100g.micro?.iron_mg).toBeCloseTo(buckwheat?.per100g.micro?.iron_mg ?? -1);
+    expect(food?.favorite).toBe(true);
+  });
 });

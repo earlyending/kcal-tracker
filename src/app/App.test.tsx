@@ -1115,3 +1115,49 @@ describe('actual expenditure (phase 6)', () => {
     ).toBeInTheDocument();
   });
 });
+
+describe('vitamins and minerals (phase 7)', () => {
+  it('opens from the diary, shows % of NRV, partial data and calorie coverage', async () => {
+    const user = userEvent.setup();
+    const today = localDateString();
+    await saveProfileWithWeight(db, example, 80, today);
+    await db.log.bulkAdd([
+      {
+        id: 'm1',
+        date: today,
+        meal: 'lunch',
+        snapshot: {
+          name: 'Шпинат',
+          per100g: { kcal: 100, sugar: 45, micro: { iron_mg: 7, vitC_mg: 40 } },
+        },
+        grams: 200,
+        createdAt: 1,
+      },
+      {
+        id: 'm2',
+        date: today,
+        meal: 'lunch',
+        quick: true,
+        snapshot: { name: 'Быстрая запись', per100g: { kcal: 300 } },
+        grams: 100,
+        createdAt: 2,
+      },
+    ]);
+    renderAt('/');
+    await user.click(await screen.findByRole('link', { name: /Витамины и минералы/ }));
+    expect(await screen.findByTestId('micro-coverage')).toHaveTextContent(
+      'Данные есть для 40 % съеденных калорий',
+    );
+    expect(screen.getByTestId('micro-iron_mg')).toHaveTextContent('≥ 100 %'); // 14 mg of 14
+    expect(screen.getByTestId('micro-vitC_mg')).toHaveTextContent('≥ 100 %'); // 80 mg of 80
+    expect(screen.getByTestId('micro-sugar')).toHaveTextContent('≥ 100 %'); // 90 g of 90
+    expect(screen.queryByTestId('micro-zinc_mg')).toBeNull(); // nobody has zinc → «нет данных»
+    expect(screen.getAllByText('нет данных').length).toBeGreaterThan(0);
+  });
+
+  it('an empty day says so instead of showing zeros', async () => {
+    await saveProfileWithWeight(db, example, 80, localDateString());
+    renderAt('/micros');
+    expect(await screen.findByText('В этот день записей нет.')).toBeInTheDocument();
+  });
+});

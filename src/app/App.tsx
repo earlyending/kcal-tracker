@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { MicrosPage } from '../features/micros/MicrosPage';
 import { Navigate, Route, Routes } from 'react-router';
 import { Layout } from './Layout';
 import { DiaryPage } from '../features/diary/DiaryPage';
@@ -68,6 +69,7 @@ export function App() {
           <Route path="barcode/:code" element={<BarcodeLookupPage />} />
           <Route path="quick" element={<QuickAddPage />} />
           <Route path="entry/:id" element={<EntryEditPage />} />
+          <Route path="micros" element={<MicrosPage />} />
           <Route path="stats" element={<StatsPage />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="profile/edit" element={<ProfileEditPage />} />

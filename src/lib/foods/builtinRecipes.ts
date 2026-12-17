@@ -5,7 +5,8 @@ import type { Food, Recipe } from '../db/types';
 import { recipeFoodId, recipeToFood } from '../nutrition/recipes';
 
 /** Bump when the list or the weights change: phones rebuild their built-in recipes. */
-export const BUILTIN_RECIPES_VERSION = 1;
+/** 2: recipes now carry vitamins/minerals (phase 7) — re-save the built-ins */
+export const BUILTIN_RECIPES_VERSION = 2;
 export const BUILTIN_RECIPES_KEY = 'builtinRecipesVersion';
 
 export const isBuiltInRecipeFood = (food: Pick<Food, 'id'>) =>
@@ -217,6 +218,12 @@ export async function ensureBuiltinRecipes(db: TrackerDB): Promise<number> {
       if (!food) continue;
       await db.recipes.put(recipe);
       await db.foods.put(food);
+    }
+    // Own recipes are recomputed too, so they pick up what a new version adds (v2: vitamins).
+    // Only the recipe's food changes; diary entries keep their snapshots.
+    for (const recipe of (await db.recipes.toArray()).filter((r) => !r.builtIn)) {
+      const food = recipeToFood(recipe, await db.foods.get(recipe.foodId));
+      if (food) await db.foods.put(food);
     }
     await db.settings.put({ key: BUILTIN_RECIPES_KEY, value: BUILTIN_RECIPES_VERSION });
     return recipes.length;

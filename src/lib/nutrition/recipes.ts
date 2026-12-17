@@ -2,6 +2,9 @@
 import type { Food, Nutrients, Recipe, RecipeIngredient } from '../db/types';
 import { MACRO_KEYS, sumEntries, type Totals } from './entries';
 
+const validNum = (n: number | undefined): n is number =>
+  n !== undefined && Number.isFinite(n) && n >= 0;
+
 export const RECIPE_PORTION_LABEL = '1 порция';
 export const RECIPE_WHOLE_LABEL = 'всё блюдо';
 
@@ -47,6 +50,21 @@ export function computeRecipe(
     if (totals.missing[key] > 0) continue; // partial sum would look exact: show «нет данных»
     per100g[key] = (totals.values[key] * 100) / finalWeightG;
     if (servings) perServing[key] = totals.values[key] / servings;
+  }
+  // Vitamins/minerals: same rule — only those known for EVERY ingredient (§6)
+  const microKeys = Object.keys(used[0]?.per100g.micro ?? {}).filter((k) =>
+    used.every((i) => validNum(i.per100g.micro?.[k])),
+  );
+  if (microKeys.length > 0) {
+    const micro100: Record<string, number> = {};
+    const microServing: Record<string, number> = {};
+    for (const k of microKeys) {
+      const total = used.reduce((sum, i) => sum + ((i.per100g.micro?.[k] ?? 0) * i.grams) / 100, 0);
+      micro100[k] = (total * 100) / finalWeightG;
+      if (servings) microServing[k] = total / servings;
+    }
+    per100g.micro = micro100;
+    if (servings) perServing.micro = microServing;
   }
   if (per100g.kcal === undefined) {
     return { ok: false, error: 'У одного из продуктов нет калорий — его нельзя посчитать' };

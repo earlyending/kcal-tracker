@@ -93,3 +93,26 @@ describe('NUTRITION_MATH §6 recipes', () => {
     });
   });
 });
+
+describe('§6 recipes: vitamins and minerals', () => {
+  it('keeps only those known for every ingredient', () => {
+    const r = computeRecipe(
+      [
+        { per100g: { kcal: 100, micro: { iron_mg: 2, vitC_mg: 10 } }, grams: 100 },
+        { per100g: { kcal: 50, micro: { iron_mg: 1 } }, grams: 100 },
+      ],
+      100,
+      2,
+    );
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.per100g.micro?.iron_mg).toBeCloseTo(3); // (2 + 1) mg in 100 g cooked
+    expect(r.per100g.micro?.vitC_mg).toBeUndefined(); // the 2nd ingredient has no data
+    expect(r.perServing?.micro?.iron_mg).toBeCloseTo(1.5);
+  });
+
+  it('no micro object when nobody has data', () => {
+    const r = computeRecipe([{ per100g: { kcal: 100 }, grams: 100 }]);
+    expect(r.ok && r.per100g.micro).toBeFalsy();
+  });
+});

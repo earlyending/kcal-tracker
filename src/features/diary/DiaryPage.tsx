@@ -9,6 +9,7 @@ import {
   Copy,
   Layers,
   Moon,
+  Pill,
   Plus,
   Repeat,
   Save,
@@ -139,7 +140,15 @@ function Ring({ eaten, target }: { eaten: number; target: number | undefined }) 
   );
 }
 
-function Summary({ totals, norms }: { totals: Totals; norms: Norms | undefined }) {
+function Summary({
+  totals,
+  norms,
+  date,
+}: {
+  totals: Totals;
+  norms: Norms | undefined;
+  date: string;
+}) {
   const eaten = totals.values.kcal;
   const target = norms?.values.kcal;
   const b = target === undefined ? undefined : balance(target, eaten);
@@ -219,6 +228,14 @@ function Summary({ totals, norms }: { totals: Totals; norms: Norms | undefined }
           * у части записей нет данных о БЖУ — сумма неполная
         </p>
       )}
+      <Link
+        to={`/micros${diaryQuery(date)}`}
+        className="text-muted active:text-text -mb-1 mt-3 flex min-h-11 items-center gap-2 border-t border-white/[0.07] pt-1 text-sm"
+      >
+        <Pill className="size-4 text-emerald-300" aria-hidden="true" />
+        <span className="text-text flex-1">Витамины и минералы</span>
+        <ChevronRight className="size-4" aria-hidden="true" />
+      </Link>
     </Card>
   );
 }
@@ -583,7 +600,7 @@ export function DiaryPage() {
         </Card>
       )}
 
-      {entries && <Summary totals={totalsOf(entries)} norms={norms} />}
+      {entries && <Summary totals={totalsOf(entries)} norms={norms} date={date} />}
 
       {MEALS.map((m) => (
         <MealSection
