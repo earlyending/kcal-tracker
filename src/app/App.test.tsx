@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router';
 import { App } from './App';
 import { db } from '../lib/db/db';
 import { saveProfileWithWeight } from '../lib/db/profileRepo';
-import { addDays, localDateString } from '../lib/date';
+import { addDays, formatLongDate, localDateString } from '../lib/date';
 import type { Profile } from '../lib/nutrition/types';
 // Served from public/ as a raw string (Vite `?raw`)
 import foodsJson from '../../public/data/foods.ru.json?raw';
@@ -907,5 +907,91 @@ describe('sets «Наборы» (phase 5)', () => {
     await user.click(await screen.findByRole('button', { name: 'Удалить набор' }));
     expect(await screen.findByRole('status')).toHaveTextContent('Удалён набор: Бета');
     expect(await db.sets.get('b')).toBeUndefined();
+  });
+});
+
+describe('weight (phase 6)', () => {
+  const today = localDateString();
+
+  it('record a weight: list, trend, chart readout, toast with the new norm', async () => {
+    const user = userEvent.setup();
+    await saveProfileWithWeight(db, example, 80, addDays(today, -3));
+    renderAt('/stats');
+    const kg = await screen.findByLabelText('Вес');
+    expect(kg).toHaveValue('80');
+    await user.clear(kg);
+    await user.type(kg, '79,4');
+    await user.click(screen.getByRole('button', { name: 'Записать вес' }));
+    const status = await screen.findByRole('status');
+    expect(status).toHaveTextContent('Вес записан: 79,4 кг, сегодня');
+    expect(status).toHaveTextContent(/Норма: \d+ → \d+ ккал/);
+    expect(await db.weights.get(today)).toEqual({ date: today, kg: 79.4 });
+    // trend = (80 + 79,4) / 2
+    expect(screen.getByTestId('trend-now')).toHaveTextContent('79,7 кг');
+    expect(screen.getByTestId('weight-readout')).toHaveTextContent('79,4 кг · тренд 79,7');
+    expect(screen.getByRole('img', { name: /График веса/ })).toBeInTheDocument();
+    expect(screen.getByTestId('pace')).toHaveTextContent('—');
+  });
+
+  it('bad weight and a future date are not saved', async () => {
+    const user = userEvent.setup();
+    await saveProfileWithWeight(db, example, 80, today);
+    renderAt('/stats');
+    const kg = await screen.findByLabelText('Вес');
+    await user.clear(kg);
+    await user.type(kg, '5');
+    await user.click(screen.getByRole('button', { name: 'Записать вес' }));
+    expect(screen.getByText('Вес от 30 до 300 кг')).toBeInTheDocument();
+    await user.clear(kg);
+    await user.type(kg, '81');
+    fireEvent.change(screen.getByLabelText('Дата'), { target: { value: addDays(today, 2) } });
+    await user.click(screen.getByRole('button', { name: 'Записать вес' }));
+    expect(screen.getByText('Дата не может быть в будущем')).toBeInTheDocument();
+    expect(await db.weights.count()).toBe(1);
+  });
+
+  it('pace, target and forecast from 5 weeks of weigh-ins; delete + undo; the only one stays', async () => {
+    const user = userEvent.setup();
+    await saveProfileWithWeight(db, { ...example, goal: 'lose', rateKgPerWeek: 0.5 }, 80, today);
+    // −0,1 kg a day for 35 days, ending at 80,0 today
+    await db.weights.bulkPut(
+      Array.from({ length: 35 }, (_, i) => ({ date: addDays(today, -i), kg: 80 + i * 0.1 })),
+    );
+    renderAt('/stats');
+    expect(await screen.findByTestId('pace')).toHaveTextContent('−0,7 кг/нед');
+    expect(screen.getByText('−0,5 кг/нед')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Задать целевой вес' }));
+    await user.type(screen.getByLabelText('Целевой вес (пусто — убрать)'), '77,3');
+    await user.click(screen.getByRole('button', { name: 'Сохранить' }));
+    // trend today = mean(80,0…80,6) = 80,3 → 3,0 kg at 0,1 kg/day = 30 days
+    expect(await screen.findByTestId('forecast')).toHaveTextContent(
+      `Осталось 3 кг. При текущем темпе — примерно к ${formatLongDate(addDays(today, 30), today)}.`,
+    );
+    expect(screen.getByText('цель 77,3 кг')).toBeInTheDocument();
+
+    const rows = screen.getAllByTestId('swipe-row');
+    const row = rows[0] as Element;
+    fireEvent.touchStart(row, { touches: [{ clientX: 300, clientY: 100 }] });
+    fireEvent.touchMove(row, { touches: [{ clientX: 250, clientY: 101 }] });
+    fireEvent.touchMove(row, { touches: [{ clientX: 180, clientY: 101 }] });
+    fireEvent.touchEnd(row, { changedTouches: [{ clientX: 180, clientY: 101 }] });
+    await user.click(screen.getByRole('button', { name: /Удалить: вес за/ }));
+    await waitFor(async () => expect(await db.weights.get(today)).toBeUndefined());
+    await user.click(screen.getByRole('button', { name: 'Отменить' }));
+    await waitFor(async () => expect(await db.weights.get(today)).toBeDefined());
+  });
+
+  it('the only weigh-in cannot be deleted', async () => {
+    const user = userEvent.setup();
+    await saveProfileWithWeight(db, example, 80, today);
+    renderAt('/stats');
+    const row = (await screen.findAllByTestId('swipe-row'))[0] as Element;
+    fireEvent.touchStart(row, { touches: [{ clientX: 300, clientY: 100 }] });
+    fireEvent.touchMove(row, { touches: [{ clientX: 250, clientY: 101 }] });
+    fireEvent.touchMove(row, { touches: [{ clientX: 180, clientY: 101 }] });
+    fireEvent.touchEnd(row, { changedTouches: [{ clientX: 180, clientY: 101 }] });
+    await user.click(screen.getByRole('button', { name: /Удалить: вес за/ }));
+    expect(await screen.findByRole('status')).toHaveTextContent('единственная запись веса');
+    expect(await db.weights.count()).toBe(1);
   });
 });

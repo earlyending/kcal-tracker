@@ -21,4 +21,6 @@ export type Profile = {
   proteinGPerKg?: number;
   fatPercent?: number;
   overrides?: NormOverrides;
+  /** Optional target weight for the forecast (phase 6). Not used by the norm formulas. */
+  targetWeightKg?: number;
 };

@@ -57,3 +57,30 @@ export async function updateProfile(db: TrackerDB, patch: Partial<Profile>): Pro
     await saveProfile(db, { ...current, ...patch });
   });
 }
+
+export type DeleteWeightResult =
+  { kind: 'deleted'; entry: WeightEntry } | { kind: 'only' } | { kind: 'missing' };
+
+/** Deletes one weigh-in. The last remaining one stays: the norm is calculated from it. */
+export async function deleteWeight(db: TrackerDB, date: string): Promise<DeleteWeightResult> {
+  return db.transaction('rw', db.weights, async () => {
+    const entry = await db.weights.get(date);
+    if (!entry) return { kind: 'missing' };
+    if ((await db.weights.count()) <= 1) return { kind: 'only' };
+    await db.weights.delete(date);
+    return { kind: 'deleted', entry };
+  });
+}
+
+export async function restoreWeight(db: TrackerDB, entry: WeightEntry): Promise<void> {
+  await db.weights.put(entry);
+}
+
+export async function setTargetWeight(db: TrackerDB, kg: number | undefined): Promise<void> {
+  await db.transaction('rw', db.profile, async () => {
+    const current = await getProfile(db);
+    if (!current) throw new Error('Profile does not exist yet');
+    const { targetWeightKg: _old, ...rest } = current;
+    await saveProfile(db, kg === undefined ? rest : { ...rest, targetWeightKg: kg });
+  });
+}

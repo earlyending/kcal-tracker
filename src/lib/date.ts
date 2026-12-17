@@ -63,3 +63,40 @@ export function formatDayTitle(date: string, today: string): string {
   const year = p.y === parseLocalDate(today)?.y ? '' : ` ${p.y}`;
   return `${weekday}, ${p.d} ${MONTHS_GEN[p.m - 1] ?? ''}${year}`;
 }
+
+/** Whole calendar days from a to b (b − a), DST-safe. */
+export function daysBetween(a: string, b: string): number {
+  const pa = parseLocalDate(a);
+  const pb = parseLocalDate(b);
+  if (!pa || !pb) throw new Error(`Invalid date: ${a} / ${b}`);
+  return Math.round((Date.UTC(pb.y, pb.m - 1, pb.d) - Date.UTC(pa.y, pa.m - 1, pa.d)) / 86_400_000);
+}
+
+const MONTHS_SHORT = [
+  'янв',
+  'фев',
+  'мар',
+  'апр',
+  'мая',
+  'июн',
+  'июл',
+  'авг',
+  'сен',
+  'окт',
+  'ноя',
+  'дек',
+];
+
+/** «17 дек» — for chart axes and compact lists. */
+export function formatShortDate(date: string): string {
+  const p = parseLocalDate(date);
+  return p ? `${p.d} ${MONTHS_SHORT[p.m - 1] ?? ''}` : date;
+}
+
+/** «15 марта» (+ year when it is not the year of `today`). */
+export function formatLongDate(date: string, today: string): string {
+  const p = parseLocalDate(date);
+  if (!p) return date;
+  const year = p.y === parseLocalDate(today)?.y ? '' : ` ${p.y}`;
+  return `${p.d} ${MONTHS_GEN[p.m - 1] ?? ''}${year}`;
+}

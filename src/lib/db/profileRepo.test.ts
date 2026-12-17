@@ -99,3 +99,24 @@ describe('profile repository', () => {
     await expect(updateProfile(db, { heightCm: 170 })).rejects.toThrow();
   });
 });
+
+describe('weights (phase 6)', () => {
+  it('delete with undo, but never the only weigh-in; target weight set and cleared', async () => {
+    const { deleteWeight, restoreWeight, setTargetWeight, setWeight, getProfile } =
+      await import('./profileRepo');
+    await saveProfileWithWeight(db, profile, 80, '2026-12-10');
+    expect(await deleteWeight(db, '2026-12-10')).toEqual({ kind: 'only' });
+    await setWeight(db, '2026-12-17', 79.4);
+    const r = await deleteWeight(db, '2026-12-17');
+    expect(r).toEqual({ kind: 'deleted', entry: { date: '2026-12-17', kg: 79.4 } });
+    expect(await deleteWeight(db, '2026-12-17')).toEqual({ kind: 'missing' });
+    if (r.kind === 'deleted') await restoreWeight(db, r.entry);
+    expect(await db.weights.count()).toBe(2);
+
+    await setTargetWeight(db, 75);
+    expect((await getProfile(db))?.targetWeightKg).toBe(75);
+    await setTargetWeight(db, undefined);
+    expect(await getProfile(db)).not.toHaveProperty('targetWeightKg');
+    expect((await getProfile(db))?.heightCm).toBe(profile.heightCm);
+  });
+});
