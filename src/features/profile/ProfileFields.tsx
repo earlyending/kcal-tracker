@@ -1,4 +1,5 @@
 import { formatNum } from '../../lib/format';
+import { cn } from '../../ui/cn';
 import { ACTIVITY_OPTIONS, GOAL_OPTIONS } from '../../lib/nutrition/constants';
 import { dailyDelta } from '../../lib/nutrition/energy';
 import type { Goal } from '../../lib/nutrition/types';
@@ -95,9 +96,10 @@ export function ActivityField(props: Props) {
               role="radio"
               aria-checked={selected}
               onClick={() => onChange({ activity: o.value })}
-              className={`w-full rounded-xl border p-3 text-left ${
-                selected ? 'border-accent bg-accent/15' : 'border-border bg-surface-2'
-              }`}
+              className={cn(
+                'w-full rounded-xl border p-3 text-left transition-colors',
+                selected ? 'border-accent bg-primary/25' : 'border-border bg-surface',
+              )}
             >
               <span className="block font-semibold">{o.title}</span>
               <span className="text-muted block text-sm">{o.description}</span>

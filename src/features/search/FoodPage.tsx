@@ -19,6 +19,11 @@ import { deleteRecipe, restoreRecipe } from '../../lib/db/recipeRepo';
 import { isBuiltInRecipeFood } from '../../lib/foods/builtinRecipes';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useToast } from '../../ui/Toast';
+import { BackButton } from '../../ui/BackButton';
+import { CopyPlus, Pencil, Star, Trash2 } from 'lucide-react';
+import { buttonVariants, inputClass } from '../../ui/buttonVariants';
+import { cn } from '../../ui/cn';
+import { Menu, MenuItem, MenuLink, MenuSeparator } from '../../ui/menu';
 
 type Unit = 'g' | 'serving' | 'ml';
 
@@ -30,9 +35,7 @@ export function FoodPage() {
     return (
       <div>
         <p className="text-muted mb-4">Продукт не найден.</p>
-        <Link to="/add" className="text-accent">
-          ‹ К поиску
-        </Link>
+        <BackButton to="/add" label="К поиску" />
       </div>
     );
   }
@@ -77,10 +80,7 @@ export function resolveAmount(
 function FoodCard({ food }: { food: Food }) {
   const navigate = useNavigate();
   const toast = useToast();
-  const [menu, setMenu] = useState(false);
-
   async function removeFood() {
-    setMenu(false);
     if (food.source === 'recipe' && food.sourceId) {
       const removed = await deleteRecipe(db, food.sourceId);
       void navigate(-1);
@@ -141,12 +141,10 @@ function FoodCard({ food }: { food: Food }) {
 
   return (
     <div>
-      <button type="button" onClick={() => void navigate(-1)} className="text-accent mb-2 py-2">
-        ‹ Назад
-      </button>
+      <BackButton />
       <div className="mb-4 flex items-start gap-3">
-        <div className="flex-1">
-          <h1 className="text-xl font-bold">{food.name}</h1>
+        <div className="flex-1 pt-1.5">
+          <h1 className="text-xl leading-snug font-semibold tracking-tight">{food.name}</h1>
           {(food.brand || food.barcode) && (
             <p className="text-muted text-sm">
               {[food.brand, food.barcode ? `штрихкод ${food.barcode}` : undefined]
@@ -160,31 +158,21 @@ function FoodCard({ food }: { food: Food }) {
           aria-label={food.favorite ? 'Убрать из избранного' : 'В избранное'}
           aria-pressed={Boolean(food.favorite)}
           onClick={() => void setFavorite(db, food.id, !food.favorite)}
-          className={`min-h-11 min-w-11 text-2xl ${food.favorite ? 'text-accent' : 'text-muted'}`}
+          className={buttonVariants({ variant: 'ghost', size: 'icon' })}
         >
-          {food.favorite ? '★' : '☆'}
+          <Star
+            aria-hidden="true"
+            className={cn('size-5', food.favorite ? 'fill-amber-300 text-amber-300' : 'text-muted')}
+          />
         </button>
-        <button
-          type="button"
-          aria-label="Действия с продуктом"
-          aria-expanded={menu}
-          onClick={() => setMenu(!menu)}
-          className="text-muted min-h-11 min-w-11 text-2xl"
-        >
-          ⋯
-        </button>
+        <Menu label="Действия с продуктом">
+          <FoodMenuItems
+            food={food}
+            query={diaryQuery(params.date, meal)}
+            onDelete={() => void removeFood()}
+          />
+        </Menu>
       </div>
-      {menu && (
-        <Card>
-          <div className="flex flex-col items-start">
-            <FoodActions
-              food={food}
-              query={diaryQuery(params.date, meal)}
-              onDelete={() => void removeFood()}
-            />
-          </div>
-        </Card>
-      )}
 
       {suspicious && (
         <Warning>
@@ -205,7 +193,7 @@ function FoodCard({ food }: { food: Food }) {
               id="serving"
               value={servingIndex}
               onChange={(e) => setServingIndex(Number(e.target.value))}
-              className="bg-surface-2 border-border min-h-12 w-full rounded-xl border px-3"
+              className={inputClass()}
             >
               {food.servings.map((s, i) => (
                 <option key={s.label} value={i}>
@@ -228,7 +216,7 @@ function FoodCard({ food }: { food: Food }) {
             setError(undefined);
           }}
           onFocus={(e) => e.target.select()}
-          className="bg-surface-2 border-border min-h-12 w-full rounded-xl border px-3 text-lg"
+          className={cn(inputClass(Boolean(error)), 'text-lg font-medium')}
         />
         {unit !== 'g' && grams > 0 && (
           <p className="text-muted mt-1 text-sm">≈ {formatNum(grams, 0)} г</p>
@@ -242,6 +230,16 @@ function FoodCard({ food }: { food: Food }) {
       </Card>
 
       <Card>
+        <div className="mb-3 flex items-end justify-between gap-3">
+          <div>
+            <p className="text-muted text-xs">На {formatNum(grams, 0)} г</p>
+            <p className="text-3xl font-semibold tracking-tight" data-testid="portion-kcal">
+              {portion.kcal === undefined ? '—' : formatNum(portion.kcal, 0)}
+              <span className="text-muted ml-1 text-base font-normal">ккал</span>
+            </p>
+          </div>
+          <MacroChips p={portion.protein} f={portion.fat} c={portion.carbs} />
+        </div>
         <table className="w-full text-sm">
           <thead>
             <tr className="text-muted text-xs">
@@ -319,9 +317,9 @@ function FoodCard({ food }: { food: Food }) {
         )}
         {food.source === 'custom' && <p className="text-muted mt-3 text-xs">Свой продукт.</p>}
         {food.source === 'recipe' && <RecipeComposition food={food} />}
-        <p className="mt-3">
+        <div className="mt-2">
           <FoodActions food={food} query={diaryQuery(params.date, meal)} />
-        </p>
+        </div>
       </Card>
 
       <PrimaryButton onClick={() => void once(add)} disabled={busy}>
@@ -412,5 +410,71 @@ function RecipeComposition({ food }: { food: Food }) {
           : ''}
       </p>
     </details>
+  );
+}
+
+function MacroChips({ p, f, c }: { p?: number; f?: number; c?: number }) {
+  const chip = (label: string, v?: number) => (
+    <span className="bg-surface-2 rounded-md px-2 py-1 text-xs tabular-nums">
+      <span className="text-muted">{label}</span> {v === undefined ? '—' : formatNum(v, 1)}
+    </span>
+  );
+  return (
+    <div className="flex flex-wrap justify-end gap-1.5">
+      {chip('Б', p)}
+      {chip('Ж', f)}
+      {chip('У', c)}
+    </div>
+  );
+}
+
+/** The same actions as FoodActions, as items of the «⋯» menu. */
+function FoodMenuItems({
+  food,
+  query,
+  onDelete,
+}: {
+  food: Food;
+  query: string;
+  onDelete: () => void;
+}) {
+  if (food.source === 'recipe' && food.sourceId) {
+    const id = encodeURIComponent(food.sourceId);
+    if (isBuiltInRecipeFood(food)) {
+      return (
+        <MenuLink icon={<CopyPlus />} to={`/recipe/new${query}&from=${id}`}>
+          Сделать своим рецептом (копия для правки)
+        </MenuLink>
+      );
+    }
+    return (
+      <>
+        <MenuLink icon={<Pencil />} to={`/recipe/${id}/edit`}>
+          Изменить рецепт
+        </MenuLink>
+        <MenuSeparator />
+        <MenuItem icon={<Trash2 />} destructive onSelect={onDelete}>
+          Удалить рецепт
+        </MenuItem>
+      </>
+    );
+  }
+  if (food.source === 'custom') {
+    return (
+      <>
+        <MenuLink icon={<Pencil />} to={`/food/${encodeURIComponent(food.id)}/edit`}>
+          Изменить продукт
+        </MenuLink>
+        <MenuSeparator />
+        <MenuItem icon={<Trash2 />} destructive onSelect={onDelete}>
+          Удалить продукт
+        </MenuItem>
+      </>
+    );
+  }
+  return (
+    <MenuLink icon={<CopyPlus />} to={`/food/new${query}&from=${encodeURIComponent(food.id)}`}>
+      Сделать своим (копия для правки)
+    </MenuLink>
   );
 }

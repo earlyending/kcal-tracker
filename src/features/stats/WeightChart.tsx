@@ -147,7 +147,7 @@ export function WeightChart({ points, targetKg }: { points: TrendPoint[]; target
         <path
           d={trendPath}
           fill="none"
-          stroke="var(--color-accent)"
+          stroke="var(--color-chart)"
           strokeWidth={2}
           strokeLinejoin="round"
           strokeLinecap="round"
@@ -156,7 +156,7 @@ export function WeightChart({ points, targetKg }: { points: TrendPoint[]; target
           cx={curX}
           cy={y(cur.trend)}
           r={5}
-          fill="var(--color-accent)"
+          fill="var(--color-chart)"
           stroke="var(--color-surface)"
           strokeWidth={2}
         />
@@ -170,7 +170,7 @@ export function WeightChart({ points, targetKg }: { points: TrendPoint[]; target
         </span>
         <span className="flex items-center gap-1">
           <svg width="16" height="10" aria-hidden="true">
-            <line x1="1" x2="15" y1="5" y2="5" stroke="var(--color-accent)" strokeWidth="2" />
+            <line x1="1" x2="15" y1="5" y2="5" stroke="var(--color-chart)" strokeWidth="2" />
           </svg>
           тренд (среднее за 7 дней)
         </span>

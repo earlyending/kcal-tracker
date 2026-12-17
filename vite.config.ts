@@ -9,8 +9,8 @@ import pkg from './package.json' with { type: 'json' };
 const BASE = '/kcal-tracker/';
 
 export const THEME = {
-  background: '#0b1120',
-  theme: '#0b1120',
+  background: '#09090b',
+  theme: '#09090b',
 };
 
 export default defineConfig({
@@ -50,7 +50,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,json,wasm}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,json,wasm,woff2}'],
         navigateFallback: `${BASE}index.html`,
         // OCR files (≈7 MB) are not precached: they load on first use of «Распознать»
         // and are then kept for offline use (language data is also cached by tesseract.js in IndexedDB)

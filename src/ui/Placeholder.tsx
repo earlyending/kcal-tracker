@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 export function PageTitle({ children }: { children: ReactNode }) {
-  return <h1 className="mb-4 text-2xl font-bold">{children}</h1>;
+  return <h1 className="mb-4 text-2xl font-semibold tracking-tight">{children}</h1>;
 }
 
 export function Placeholder({ title, text }: { title: string; text: string }) {

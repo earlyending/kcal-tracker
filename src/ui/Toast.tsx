@@ -36,14 +36,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {toast && (
         <div
           role="status"
-          className="bg-surface-2 border-border fixed inset-x-3 z-50 flex items-center gap-3 rounded-xl border p-3 shadow-lg"
+          className="bg-surface border-border animate-in fade-in-0 slide-in-from-bottom-2 fixed inset-x-3 z-50 flex items-center gap-3 rounded-xl border p-3 pl-4 shadow-xl shadow-black/40"
           style={{ bottom: 'calc(env(safe-area-inset-bottom) + 4.5rem)' }}
         >
           <span className="flex-1 text-sm">{toast.text}</span>
           {toast.actionLabel && (
             <button
               type="button"
-              className="text-accent px-2 py-2 text-sm font-semibold"
+              className="bg-surface-2 text-text active:bg-surface-2/70 min-h-9 shrink-0 rounded-md px-3 text-sm font-medium"
               onClick={() => {
                 toast.onAction?.();
                 setToast(undefined);

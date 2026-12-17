@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ImageUp } from 'lucide-react';
+import { buttonVariants } from '../../ui/buttonVariants';
+import { cn } from '../../ui/cn';
 import { useNavigate } from 'react-router';
 import { normalizeBarcode } from '../../lib/foods/barcode';
 import { Card, FieldError, FieldLabel, PrimaryButton, TextInput } from '../../ui/controls';
 import { diaryQuery, useDiaryParams } from '../diary/diaryParams';
 import { ReadConfirmer, getDetector, imageFileToCanvas, pickBarcode } from './detector';
+import { BackButton } from '../../ui/BackButton';
 
 /** ≈7 reads per second: fast enough, does not heat the phone (docs/ARCHITECTURE.md, iOS PWA). */
 const SCAN_INTERVAL_MS = 150;
@@ -148,9 +152,7 @@ export function ScanPage() {
 
   return (
     <div>
-      <button type="button" onClick={() => void navigate(-1)} className="text-accent mb-2 py-2">
-        ‹ Назад
-      </button>
+      <BackButton />
 
       {camera.status === 'error' ? (
         <Card>
@@ -180,7 +182,13 @@ export function ScanPage() {
       )}
 
       <Card>
-        <label className="bg-surface-2 border-border flex min-h-12 cursor-pointer items-center justify-center rounded-xl border">
+        <label
+          className={cn(
+            buttonVariants({ variant: 'secondary', size: 'lg', block: true }),
+            'cursor-pointer',
+          )}
+        >
+          <ImageUp aria-hidden="true" />
           Из фото (снять или выбрать)
           <input
             type="file"

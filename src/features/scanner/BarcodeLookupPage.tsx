@@ -7,6 +7,7 @@ import { Card, PrimaryButton, SecondaryButton } from '../../ui/controls';
 import { PageTitle } from '../../ui/Placeholder';
 import { diaryQuery, useDiaryParams } from '../diary/diaryParams';
 import type { CustomFoodPrefill } from '../foods/CustomFoodPage';
+import { BackButton } from '../../ui/BackButton';
 
 /** Cached OFF products older than this are refreshed quietly when online. */
 const REFRESH_AFTER_MS = 30 * 86_400_000;
@@ -50,9 +51,7 @@ export function BarcodeLookupPage() {
 
   return (
     <div>
-      <button type="button" onClick={() => void navigate(-1)} className="text-accent mb-2 py-2">
-        ‹ Назад
-      </button>
+      <BackButton />
       <PageTitle>Штрихкод {code ?? raw}</PageTitle>
       {!code ? (
         <Card>

@@ -14,6 +14,7 @@ import {
 } from '../../ui/controls';
 import { PageTitle } from '../../ui/Placeholder';
 import { diaryQuery, useDiaryParams } from './diaryParams';
+import { BackButton } from '../../ui/BackButton';
 
 type Field = 'kcal' | 'protein' | 'fat' | 'carbs';
 
@@ -78,9 +79,7 @@ export function QuickAddPage() {
 
   return (
     <div>
-      <button type="button" onClick={() => void navigate(-1)} className="text-accent mb-2 py-2">
-        ‹ Назад
-      </button>
+      <BackButton />
       <PageTitle>Быстрая запись</PageTitle>
       <Card>
         <p className="text-muted mb-3 text-sm">

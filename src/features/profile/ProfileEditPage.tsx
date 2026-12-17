@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { BackButton } from '../../ui/BackButton';
+import { useNavigate } from 'react-router';
 import { db } from '../../lib/db/db';
 import { saveProfileWithWeight } from '../../lib/db/profileRepo';
 import { localDateString } from '../../lib/date';
@@ -52,9 +53,7 @@ function EditForm({ profile, weightKg }: { profile: Profile; weightKg: number | 
 
   return (
     <div>
-      <Link to="/profile" className="text-accent mb-2 inline-block py-2">
-        ‹ Профиль
-      </Link>
+      <BackButton to="/profile" label="Профиль" />
       <PageTitle>Изменить данные</PageTitle>
       <Card>
         <AboutFields {...fieldProps} />

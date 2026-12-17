@@ -1,4 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { buttonVariants } from '../../ui/buttonVariants';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { addDays, formatShortDate, parseLocalDate } from '../../lib/date';
@@ -102,9 +104,9 @@ export function NutritionSection({ target, today }: { target: number; today: str
           type="button"
           aria-label="Предыдущий период"
           onClick={() => move(-1)}
-          className="text-accent min-h-11 min-w-11 text-2xl"
+          className={buttonVariants({ variant: 'ghost', size: 'icon' })}
         >
-          ‹
+          <ChevronLeft className="size-5" aria-hidden="true" />
         </button>
         <h2 className="flex-1 text-center font-semibold" data-testid="period-title">
           {periodTitle(mode, dates)}
@@ -114,9 +116,9 @@ export function NutritionSection({ target, today }: { target: number; today: str
           aria-label="Следующий период"
           onClick={() => move(1)}
           disabled={nextDisabled}
-          className="text-accent min-h-11 min-w-11 text-2xl disabled:opacity-30"
+          className={buttonVariants({ variant: 'ghost', size: 'icon' })}
         >
-          ›
+          <ChevronRight className="size-5" aria-hidden="true" />
         </button>
       </div>
 

@@ -1,4 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { FileUp } from 'lucide-react';
+import { buttonVariants } from '../../ui/buttonVariants';
+import { cn } from '../../ui/cn';
+import { BackButton } from '../../ui/BackButton';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import {
@@ -140,13 +144,7 @@ export function DataPage() {
 
   return (
     <div>
-      <button
-        type="button"
-        onClick={() => void navigate('/profile')}
-        className="text-accent mb-2 py-2"
-      >
-        ‹ Профиль
-      </button>
+      <BackButton to="/profile" label="Профиль" />
       <PageTitle>Данные и копии</PageTitle>
 
       <Card>
@@ -184,7 +182,13 @@ export function DataPage() {
         <p className="text-muted mb-3 text-sm">
           Текущие данные будут <b>заменены</b> данными из файла.
         </p>
-        <label className="bg-surface-2 border-border flex min-h-12 cursor-pointer items-center justify-center rounded-xl border">
+        <label
+          className={cn(
+            buttonVariants({ variant: 'secondary', size: 'lg', block: true }),
+            'cursor-pointer',
+          )}
+        >
+          <FileUp aria-hidden="true" />
           Выбрать файл копии…
           <input
             type="file"

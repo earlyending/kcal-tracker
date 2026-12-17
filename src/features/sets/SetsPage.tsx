@@ -1,4 +1,7 @@
-import { Link, useNavigate } from 'react-router';
+import { Plus } from 'lucide-react';
+import { Link } from 'react-router';
+import { ButtonLink } from '../../ui/button';
+import { buttonVariants } from '../../ui/buttonVariants';
 import { db } from '../../lib/db/db';
 import { deleteSet, restoreSet, setKcal } from '../../lib/db/setRepo';
 import type { Meal, MealSet } from '../../lib/db/types';
@@ -8,6 +11,7 @@ import { useToast } from '../../ui/Toast';
 import { diaryQuery, mealTitle, useDiaryParams } from '../diary/diaryParams';
 import { fmtKcal } from '../diary/fmt';
 import { useAddSet, useSets } from './useAddSet';
+import { BackButton } from '../../ui/BackButton';
 
 /** Row: tap the name → edit; «+» → whole set into the diary. */
 export function SetRow({
@@ -39,16 +43,16 @@ export function SetRow({
         aria-label={`Добавить набор: ${set.name}`}
         disabled={busy}
         onClick={() => onAdd(set)}
-        className="bg-accent min-h-11 shrink-0 rounded-xl px-3 text-sm font-semibold text-white disabled:opacity-50"
+        className={buttonVariants({ variant: 'secondary', size: 'sm' })}
       >
-        + Добавить
+        <Plus aria-hidden="true" />
+        Добавить
       </button>
     </div>
   );
 }
 
 export function SetsPage() {
-  const navigate = useNavigate();
   const toast = useToast();
   const { date, meal } = useDiaryParams();
   const sets = useSets();
@@ -67,31 +71,35 @@ export function SetsPage() {
 
   return (
     <div>
-      <button type="button" onClick={() => void navigate(-1)} className="text-accent mb-2 py-2">
-        ‹ Назад
-      </button>
+      <BackButton />
       <PageTitle>Наборы</PageTitle>
       <p className="text-muted mb-3 text-sm">
         Набор — несколько продуктов, которые добавляются в дневник одним нажатием. Добавляются в:{' '}
         {mealTitle(meal).toLowerCase()}.
       </p>
-      <Link
+      <ButtonLink
         to={`/set/new${diaryQuery(date, meal)}`}
-        className="border-border mb-4 flex min-h-12 items-center justify-center rounded-xl border"
+        variant="outline"
+        size="lg"
+        block
+        className="mb-4"
       >
-        + Новый набор
-      </Link>
+        <Plus aria-hidden="true" />
+        Новый набор
+      </ButtonLink>
       {sets !== undefined && sets.length === 0 && (
         <p className="text-muted text-sm">
           Пока нет наборов. Самый быстрый способ: в дневнике нажмите «⋯» у приёма пищи → «Сохранить
           как набор».
         </p>
       )}
-      <ul>
+      <ul className="bg-surface border-border overflow-hidden rounded-xl border [&>li:first-child]:border-t-0">
         {sets?.map((s) => (
           <li key={s.id} className="border-border border-t">
-            <SwipeRow label={s.name} background="bg-bg" onDelete={() => void remove(s)}>
-              <SetRow set={s} date={date} meal={meal} busy={busy} onAdd={(x) => void add(x)} />
+            <SwipeRow label={s.name} onDelete={() => void remove(s)}>
+              <div className="px-4">
+                <SetRow set={s} date={date} meal={meal} busy={busy} onAdd={(x) => void add(x)} />
+              </div>
             </SwipeRow>
           </li>
         ))}

@@ -1,4 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { cn } from '../../ui/cn';
+import { inputClass } from '../../ui/buttonVariants';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { db } from '../../lib/db/db';
@@ -13,6 +15,7 @@ import { useOnce } from '../../ui/useOnce';
 import { diaryQuery, useDiaryParams } from '../diary/diaryParams';
 import { fmtKcal, fmtMacro } from '../diary/fmt';
 import { useFoods } from '../foods/useFoods';
+import { BackButton } from '../../ui/BackButton';
 
 type Row = RecipeIngredient & { gramsText: string };
 
@@ -162,9 +165,7 @@ function RecipeForm({
 
   return (
     <div>
-      <button type="button" onClick={() => void navigate(-1)} className="text-accent mb-2 py-2">
-        ‹ Назад
-      </button>
+      <BackButton />
       <PageTitle>{title}</PageTitle>
       <Card>
         <FieldLabel htmlFor="rc-name">Название</FieldLabel>
@@ -236,7 +237,7 @@ function RecipeForm({
           placeholder="+ Добавить продукт: картофель, фарш…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="bg-surface-2 border-border mt-2 min-h-12 w-full rounded-xl border px-3"
+          className={cn(inputClass(), 'mt-2')}
         />
         {results.length > 0 && (
           <ul className="mt-1">

@@ -1,5 +1,20 @@
 import { useDeferredValue, useMemo, useState } from 'react';
+import {
+  ChevronRight,
+  CookingPot,
+  Globe,
+  Layers,
+  Package,
+  PencilLine,
+  ScanBarcode,
+  Search,
+  Star,
+  Zap,
+} from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
+import { ButtonLink } from '../../ui/button';
+import { buttonVariants, inputClass } from '../../ui/buttonVariants';
+import { cn } from '../../ui/cn';
 import { db } from '../../lib/db/db';
 import type { OffProduct } from '../../lib/foods/off';
 import { offProductToFood, saveOffFood, searchOffFoods } from '../../lib/foods/offFoods';
@@ -30,22 +45,25 @@ function FoodRow({ food, date, meal }: { food: Food; date: string; meal: Meal })
         className="border-border flex min-h-14 items-center gap-3 border-t py-2"
       >
         <span className="min-w-0 flex-1">
-          <span className="block truncate">
+          <span className="flex items-center gap-1.5 truncate text-[15px]">
             {food.favorite && (
-              <span aria-label="в избранном" className="text-accent mr-1">
-                ★
-              </span>
+              <Star
+                aria-label="в избранном"
+                className="size-3.5 shrink-0 fill-amber-300 text-amber-300"
+              />
             )}
-            {food.name}
+            <span className="truncate">{food.name}</span>
           </span>
           <span className="text-muted block text-xs">
             {food.brand ? `${food.brand} · ` : ''}
             {SOURCE_LABEL[food.source]}
           </span>
         </span>
-        <span className="text-muted shrink-0 text-sm tabular-nums">
-          {fmtKcal(food.per100g.kcal)} ккал/100 г
+        <span className="shrink-0 text-right text-sm tabular-nums">
+          {fmtKcal(food.per100g.kcal)}
+          <span className="text-muted block text-[11px]">ккал/100 г</span>
         </span>
+        <ChevronRight className="text-muted/60 size-4 shrink-0" aria-hidden="true" />
       </Link>
     </li>
   );
@@ -65,8 +83,10 @@ function Section({
   if (foods.length === 0) return null;
   return (
     <section className="mb-4">
-      <h2 className="text-muted mb-1 text-sm font-semibold">{title}</h2>
-      <ul>
+      <h2 className="text-muted mb-1.5 px-1 text-xs font-medium tracking-wide uppercase">
+        {title}
+      </h2>
+      <ul className="bg-surface border-border overflow-hidden rounded-xl border px-4 [&>li:first-child>*]:border-t-0">
         {foods.map((f) => (
           <FoodRow key={f.id} food={f} date={date} meal={meal} />
         ))}
@@ -114,13 +134,13 @@ function OffResults({ state, date, meal }: { state: OffState; date: string; meal
   }
   return (
     <section className="mb-4">
-      <h2 className="text-muted mb-1 text-sm font-semibold">
+      <h2 className="text-muted mb-1.5 px-1 text-xs font-medium tracking-wide uppercase">
         Open Food Facts:{' '}
         {state.products.length === 0
           ? 'ничего не нашлось'
           : `показано ${state.products.length} из ${state.total}`}
       </h2>
-      <ul>
+      <ul className="bg-surface border-border rounded-xl border px-4 [&>li:first-child>*]:border-t-0">
         {state.products.map((p) => (
           <li key={p.code}>
             <button
@@ -176,57 +196,52 @@ export function SearchPage() {
   return (
     <section>
       <PageTitle>Добавить</PageTitle>
-      <p className="text-muted mb-3 text-sm">
+      <p className="text-muted -mt-3 mb-3 text-sm">
         {mealTitle(meal)} · {formatDayTitle(date, today)}
       </p>
-      <input
-        type="search"
-        enterKeyHint="search"
-        autoComplete="off"
-        aria-label="Поиск продукта"
-        placeholder="Поиск: гречка, яйцо, молоко…"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        className="bg-surface-2 border-border mb-3 min-h-12 w-full rounded-xl border px-3"
-      />
-      <div className="mb-4 grid grid-cols-2 gap-2">
-        <Link
-          to={`/scan${diaryQuery(date, meal)}`}
-          className="bg-accent flex min-h-12 items-center justify-center rounded-xl font-semibold text-white"
-        >
-          Сканировать
-        </Link>
-        <Link
-          to={`/food/new${diaryQuery(date, meal)}`}
-          className="border-border flex min-h-12 items-center justify-center rounded-xl border"
-        >
-          + Свой продукт
-        </Link>
+      <div className="relative mb-3">
+        <Search
+          className="text-muted pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2"
+          aria-hidden="true"
+        />
+        <input
+          type="search"
+          enterKeyHint="search"
+          autoComplete="off"
+          aria-label="Поиск продукта"
+          placeholder="Поиск: гречка, яйцо, молоко…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className={cn(inputClass(), 'pl-10')}
+        />
       </div>
-      <Link
-        to={`/quick${diaryQuery(date, meal)}`}
-        className="text-accent mb-4 inline-block py-1 text-sm"
-      >
-        + Быстрая запись: только калории
-      </Link>
-      <Link
-        to={`/foods${diaryQuery(date, meal)}`}
-        className="text-accent mb-4 ml-4 inline-block py-1 text-sm"
-      >
-        Мои продукты
-      </Link>
-      <Link
-        to={`/recipes${diaryQuery(date, meal)}`}
-        className="text-accent mb-4 ml-4 inline-block py-1 text-sm"
-      >
-        Рецепты
-      </Link>
-      <Link
-        to={`/sets${diaryQuery(date, meal)}`}
-        className="text-accent mb-4 ml-4 inline-block py-1 text-sm"
-      >
-        Наборы
-      </Link>
+      <div className="mb-3 grid grid-cols-2 gap-2">
+        <ButtonLink to={`/scan${diaryQuery(date, meal)}`} size="lg">
+          <ScanBarcode className="size-5" aria-hidden="true" />
+          Сканировать
+        </ButtonLink>
+        <ButtonLink to={`/food/new${diaryQuery(date, meal)}`} size="lg" variant="outline">
+          <PencilLine className="size-5" aria-hidden="true" />
+          Свой продукт
+        </ButtonLink>
+      </div>
+      <nav aria-label="Ещё способы добавить" className="mb-5 grid grid-cols-4 gap-2">
+        {[
+          { to: '/quick', label: 'Быстрая запись', icon: Zap },
+          { to: '/recipes', label: 'Рецепты', icon: CookingPot },
+          { to: '/sets', label: 'Наборы', icon: Layers },
+          { to: '/foods', label: 'Мои продукты', icon: Package },
+        ].map(({ to, label, icon: Icon }) => (
+          <Link
+            key={to}
+            to={`${to}${diaryQuery(date, meal)}`}
+            className="bg-surface border-border active:bg-surface-2 flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-xl border px-1 text-center text-xs leading-tight"
+          >
+            <Icon className="text-accent size-5" aria-hidden="true" />
+            {label}
+          </Link>
+        ))}
+      </nav>
 
       {foods === undefined && <p className="text-muted">Загрузка…</p>}
       {foods?.length === 0 && (
@@ -248,8 +263,12 @@ export function SearchPage() {
             <button
               type="button"
               onClick={() => void searchOnline()}
-              className="border-border text-accent mb-4 min-h-12 w-full rounded-xl border"
+              className={cn(
+                buttonVariants({ variant: 'outline', size: 'lg', block: true }),
+                'mb-4',
+              )}
             >
+              <Globe className="size-4" aria-hidden="true" />
               Искать «{query.trim()}» в Open Food Facts
             </button>
           )}
@@ -258,8 +277,10 @@ export function SearchPage() {
         <>
           {sets && sets.length > 0 && (
             <div className="mb-4">
-              <h2 className="text-muted mb-1 text-sm font-semibold">Наборы</h2>
-              <ul>
+              <h2 className="text-muted mb-1.5 px-1 text-xs font-medium tracking-wide uppercase">
+                Наборы
+              </h2>
+              <ul className="bg-surface border-border rounded-xl border px-4 [&>li:first-child]:border-t-0">
                 {sets.slice(0, 3).map((s) => (
                   <li key={s.id} className="border-border border-t">
                     <SetRow

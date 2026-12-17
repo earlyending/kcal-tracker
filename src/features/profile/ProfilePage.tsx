@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { ChevronRight } from 'lucide-react';
 import { localDateString } from '../../lib/date';
 import { formatNum } from '../../lib/format';
 import { ACTIVITY_OPTIONS, GOAL_OPTIONS, MIN_SAFE_KCAL } from '../../lib/nutrition/constants';
@@ -33,7 +34,7 @@ function Explained({
         <span>
           {label}
           {manual && (
-            <span className="bg-accent/20 text-accent ml-2 rounded px-1.5 py-0.5 text-xs">
+            <span className="bg-primary/30 text-accent ml-2 rounded-md px-1.5 py-0.5 text-xs font-medium">
               вручную
             </span>
           )}
@@ -86,12 +87,10 @@ function NavRow({ to, children }: { to: string; children: string }) {
   return (
     <Link
       to={to}
-      className="bg-surface border-border mb-2 flex min-h-12 items-center justify-between rounded-xl border px-4"
+      className="bg-surface border-border active:bg-surface-2 mb-2 flex min-h-12 items-center justify-between rounded-xl border px-4"
     >
       <span>{children}</span>
-      <span aria-hidden="true" className="text-muted">
-        ›
-      </span>
+      <ChevronRight aria-hidden="true" className="text-muted size-4" />
     </Link>
   );
 }

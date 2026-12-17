@@ -96,7 +96,7 @@ export function KcalChart({
               {h > 0 && (
                 <path
                   d={`M${x0},${y(0)}V${yTop + r}Q${x0},${yTop} ${x0 + r},${yTop}H${x0 + barW - r}Q${x0 + barW},${yTop} ${x0 + barW},${yTop + r}V${y(0)}Z`}
-                  fill="var(--color-accent)"
+                  fill="var(--color-chart)"
                   opacity={active === undefined || active === i ? 1 : 0.55}
                 />
               )}

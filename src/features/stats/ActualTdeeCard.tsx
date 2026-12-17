@@ -1,4 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { Button } from '../../ui/button';
+import { ConfirmDialog } from '../../ui/dialog';
 import { useState } from 'react';
 import { addDays } from '../../lib/date';
 import { db } from '../../lib/db/db';
@@ -13,7 +15,7 @@ import {
 import type { Norms } from '../../lib/nutrition/norms';
 import { totalsByDate } from '../../lib/nutrition/stats';
 import type { Profile } from '../../lib/nutrition/types';
-import { Card, PrimaryButton, Warning } from '../../ui/controls';
+import { Card, Warning } from '../../ui/controls';
 import { useToast } from '../../ui/Toast';
 
 const kcal = (v: number) => `${formatNum(v, 0)} ккал`;
@@ -123,31 +125,28 @@ export function ActualTdeeCard({
       )}
       {same ? (
         <p className="text-muted mt-2 text-xs">Ваша норма уже совпадает с фактическим расходом.</p>
-      ) : confirming ? (
-        <div className="mt-3">
-          <p className="mb-2 text-sm">
+      ) : (
+        <>
+          <Button
+            variant="outline"
+            size="lg"
+            block
+            className="mt-3"
+            onClick={() => setConfirming(true)}
+          >
+            Обновить норму до {kcal(suggestion.kcal)}
+          </Button>
+          <ConfirmDialog
+            open={confirming}
+            onOpenChange={setConfirming}
+            title="Обновить норму?"
+            confirmLabel="Да, обновить"
+            onConfirm={() => void apply()}
+          >
             Норма калорий станет {kcal(suggestion.kcal)}, белки, жиры и углеводы пересчитаются от
             неё. Вернуть расчёт по формуле можно в «Профиль → Нормы».
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            <PrimaryButton onClick={() => void apply()}>Да, обновить</PrimaryButton>
-            <button
-              type="button"
-              onClick={() => setConfirming(false)}
-              className="border-border min-h-12 rounded-xl border"
-            >
-              Отмена
-            </button>
-          </div>
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setConfirming(true)}
-          className="border-border text-accent mt-3 min-h-12 w-full rounded-xl border"
-        >
-          Обновить норму до {kcal(suggestion.kcal)}
-        </button>
+          </ConfirmDialog>
+        </>
       )}
       <p className="text-muted mt-2 text-xs">Сама по себе норма никогда не меняется.</p>
     </Card>

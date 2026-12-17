@@ -1,5 +1,9 @@
 import { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Pencil, Plus } from 'lucide-react';
+import { Link } from 'react-router';
+import { ButtonLink } from '../../ui/button';
+import { buttonVariants, inputClass } from '../../ui/buttonVariants';
+import { cn } from '../../ui/cn';
 import { db } from '../../lib/db/db';
 import type { Food } from '../../lib/db/types';
 import { searchFoods } from '../../lib/foods/search';
@@ -9,9 +13,9 @@ import { PageTitle } from '../../ui/Placeholder';
 import { diaryQuery, useDiaryParams } from '../diary/diaryParams';
 import { fmtKcal } from '../diary/fmt';
 import { useFoods } from './useFoods';
+import { BackButton } from '../../ui/BackButton';
 
 export function MyFoodsPage() {
-  const navigate = useNavigate();
   const { date, meal } = useDiaryParams();
   const foods = useFoods();
   const toast = useToast();
@@ -36,16 +40,12 @@ export function MyFoodsPage() {
 
   return (
     <div>
-      <button type="button" onClick={() => void navigate(-1)} className="text-accent mb-2 py-2">
-        ‹ Назад
-      </button>
+      <BackButton />
       <PageTitle>Мои продукты</PageTitle>
-      <Link
-        to={`/food/new${diaryQuery(date, meal)}`}
-        className="bg-accent mb-3 flex min-h-12 items-center justify-center rounded-xl font-semibold text-white"
-      >
-        + Новый продукт
-      </Link>
+      <ButtonLink to={`/food/new${diaryQuery(date, meal)}`} size="lg" block className="mb-3">
+        <Plus aria-hidden="true" />
+        Новый продукт
+      </ButtonLink>
       {own.length > 5 && (
         <input
           type="search"
@@ -53,7 +53,7 @@ export function MyFoodsPage() {
           placeholder="Поиск: название или магазин"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="bg-surface-2 border-border mb-3 min-h-12 w-full rounded-xl border px-3"
+          className={cn(inputClass(), 'mb-3')}
         />
       )}
       {foods !== undefined && own.length === 0 && (
@@ -61,11 +61,11 @@ export function MyFoodsPage() {
           Пока пусто. Добавьте блюдо из магазина: название вручную, а КБЖУ — скриншотом.
         </p>
       )}
-      <ul>
+      <ul className="bg-surface border-border overflow-hidden rounded-xl border [&>li:first-child]:border-t-0">
         {list.map((f) => (
           <li key={f.id} className="border-border border-t">
-            <SwipeRow label={f.name} background="bg-bg" onDelete={() => void remove(f)}>
-              <div className="flex min-h-14 items-center gap-2">
+            <SwipeRow label={f.name} onDelete={() => void remove(f)}>
+              <div className="flex min-h-14 items-center gap-2 pr-2 pl-4">
                 <Link
                   to={`/food/${encodeURIComponent(f.id)}${diaryQuery(date, meal)}`}
                   className="min-w-0 flex-1 py-2"
@@ -78,10 +78,10 @@ export function MyFoodsPage() {
                 </Link>
                 <Link
                   to={`/food/${encodeURIComponent(f.id)}/edit`}
-                  className="text-accent flex min-h-11 items-center px-2 text-sm"
+                  className={buttonVariants({ variant: 'ghost', size: 'icon' })}
                   aria-label={`Изменить: ${f.name}`}
                 >
-                  Изменить
+                  <Pencil className="text-muted" aria-hidden="true" />
                 </Link>
               </div>
             </SwipeRow>

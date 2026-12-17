@@ -1,4 +1,7 @@
 import { useState } from 'react';
+import { ScanText } from 'lucide-react';
+import { buttonVariants } from '../../ui/buttonVariants';
+import { cn } from '../../ui/cn';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { db } from '../../lib/db/db';
 import { newId } from '../../lib/db/diaryRepo';
@@ -30,6 +33,7 @@ import { useToast } from '../../ui/Toast';
 import { useOnce } from '../../ui/useOnce';
 import { diaryQuery, useDiaryParams } from '../diary/diaryParams';
 import { useFood } from './useFoods';
+import { BackButton } from '../../ui/BackButton';
 
 /** Router state for prefilling from partial data (e.g. an OFF product without energy). */
 export type CustomFoodPrefill = { name?: string; brand?: string; per100g?: Nutrients };
@@ -167,9 +171,7 @@ function CustomFoodForm({
 
   return (
     <div>
-      <button type="button" onClick={() => void navigate(-1)} className="text-accent mb-2 py-2">
-        ‹ Назад
-      </button>
+      <BackButton />
       <PageTitle>{title}</PageTitle>
       <Card>
         <div className="space-y-3">
@@ -213,7 +215,13 @@ function CustomFoodForm({
           Скриншот из приложения магазина или фото этикетки, где видны ккал и Б/Ж/У. Цифры потом
           проверьте.
         </p>
-        <label className="bg-surface-2 border-border flex min-h-12 cursor-pointer items-center justify-center rounded-xl border">
+        <label
+          className={cn(
+            buttonVariants({ variant: 'secondary', size: 'lg', block: true }),
+            'cursor-pointer',
+          )}
+        >
+          <ScanText aria-hidden="true" />
           Распознать скриншот или фото
           <input
             type="file"

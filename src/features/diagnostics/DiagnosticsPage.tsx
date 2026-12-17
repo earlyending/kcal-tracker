@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { buttonVariants } from '../../ui/buttonVariants';
+import { BackButton } from '../../ui/BackButton';
 import { PageTitle } from '../../ui/Placeholder';
 import { isStandalone, isStoragePersisted } from '../../lib/platform';
 import {
@@ -57,12 +58,7 @@ function Button({
   disabled?: boolean;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className="bg-accent active:bg-accent-strong min-h-11 rounded-lg px-4 font-semibold text-white disabled:opacity-50"
-    >
+    <button type="button" onClick={onClick} disabled={disabled} className={buttonVariants()}>
       {children}
     </button>
   );
@@ -172,9 +168,7 @@ export function DiagnosticsPage() {
 
   return (
     <div>
-      <Link to="/profile" className="text-accent mb-2 inline-block py-2">
-        ‹ Профиль
-      </Link>
+      <BackButton to="/profile" label="Профиль" />
       <PageTitle>Диагностика</PageTitle>
 
       <Card title="Штрихкод в Open Food Facts">

@@ -1,5 +1,10 @@
 import type { ReactNode } from 'react';
+import { CircleAlert } from 'lucide-react';
+import { Button } from './button';
+import { inputClass } from './buttonVariants';
+import { cn } from './cn';
 
+/** shadcn/ui Card */
 export function Card({
   children,
   className = '',
@@ -12,7 +17,7 @@ export function Card({
 }) {
   return (
     <section
-      className={`bg-surface border-border mb-4 rounded-xl border p-4 ${className}`}
+      className={cn('bg-surface border-border mb-3 rounded-xl border p-4 shadow-xs', className)}
       data-no-day-swipe={noDaySwipe ? '' : undefined}
     >
       {children}
@@ -32,14 +37,9 @@ export function PrimaryButton({
   type?: 'button' | 'submit';
 }) {
   return (
-    <button
-      type={type}
-      onClick={onClick}
-      disabled={disabled}
-      className="bg-accent active:bg-accent-strong min-h-12 w-full rounded-xl px-4 font-semibold text-white disabled:opacity-50"
-    >
+    <Button type={type} onClick={onClick} disabled={disabled} size="lg" block>
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -53,17 +53,13 @@ export function SecondaryButton({
   disabled?: boolean;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className="border-border text-text min-h-12 w-full rounded-xl border px-4 disabled:opacity-50"
-    >
+    <Button variant="outline" size="lg" block onClick={onClick} disabled={disabled}>
       {children}
-    </button>
+    </Button>
   );
 }
 
+/** shadcn/ui Tabs look; semantically a radio group. */
 export function Segmented<T extends string>({
   label,
   value,
@@ -84,9 +80,10 @@ export function Segmented<T extends string>({
           role="radio"
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`min-h-11 flex-1 rounded-lg px-2 text-sm ${
-            value === o.value ? 'bg-accent font-semibold text-white' : 'text-muted'
-          }`}
+          className={cn(
+            'min-h-10 flex-1 rounded-lg px-2 text-sm font-medium transition-colors',
+            value === o.value ? 'bg-bg text-text shadow-sm' : 'text-muted',
+          )}
         >
           {o.title}
         </button>
@@ -97,7 +94,7 @@ export function Segmented<T extends string>({
 
 export function FieldLabel({ htmlFor, children }: { htmlFor?: string; children: ReactNode }) {
   return (
-    <label htmlFor={htmlFor} className="text-muted mb-1 block text-sm">
+    <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium">
       {children}
     </label>
   );
@@ -105,7 +102,7 @@ export function FieldLabel({ htmlFor, children }: { htmlFor?: string; children: 
 
 export function FieldError({ children }: { children?: string }) {
   if (!children) return null;
-  return <p className="text-danger mt-1 text-sm">{children}</p>;
+  return <p className="text-danger mt-1.5 text-sm">{children}</p>;
 }
 
 export function TextInput({
@@ -141,9 +138,7 @@ export function TextInput({
         placeholder={placeholder}
         aria-invalid={invalid || undefined}
         onChange={(e) => onChange(e.target.value)}
-        className={`bg-surface-2 min-h-12 w-full appearance-none rounded-xl border px-3 ${
-          suffix ? 'pr-12' : ''
-        } ${invalid ? 'border-danger' : 'border-border'}`}
+        className={cn(inputClass(invalid), suffix && 'pr-12')}
       />
       {suffix && (
         <span className="text-muted pointer-events-none absolute top-1/2 right-3 -translate-y-1/2">
@@ -154,13 +149,46 @@ export function TextInput({
   );
 }
 
+/** shadcn/ui Alert (warning tone) */
 export function Warning({ children }: { children: ReactNode }) {
   return (
     <div
       role="note"
-      className="mb-4 rounded-xl border border-amber-400/40 bg-amber-400/10 p-3 text-sm text-amber-200"
+      className="mb-3 flex gap-3 rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 text-sm text-amber-100"
     >
-      {children}
+      <CircleAlert className="mt-0.5 size-4 shrink-0 text-amber-300" aria-hidden="true" />
+      <div>{children}</div>
+    </div>
+  );
+}
+
+/** Thin progress bar (shadcn/ui Progress); `over` paints the overflow part. */
+export function ProgressBar({
+  value,
+  max,
+  label,
+  className,
+}: {
+  value: number;
+  max: number;
+  label: string;
+  className?: string;
+}) {
+  const share = max > 0 ? value / max : 0;
+  const over = share > 1;
+  return (
+    <div
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={Math.round(max)}
+      aria-valuenow={Math.round(value)}
+      className={cn('bg-surface-2 h-2 overflow-hidden rounded-full', className)}
+    >
+      <div
+        className={cn('h-full rounded-full transition-[width]', over ? 'bg-danger' : 'bg-chart')}
+        style={{ width: `${Math.min(100, Math.max(0, share * 100))}%` }}
+      />
     </div>
   );
 }

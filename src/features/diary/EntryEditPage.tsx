@@ -1,4 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { cn } from '../../ui/cn';
+import { inputClass } from '../../ui/buttonVariants';
+import { BackButton } from '../../ui/BackButton';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { db } from '../../lib/db/db';
@@ -58,9 +61,7 @@ function EntryForm({ entry }: { entry: LogEntry }) {
 
   return (
     <div>
-      <button type="button" onClick={backToDay} className="text-accent mb-2 py-2">
-        ‹ Дневник
-      </button>
+      <BackButton onClick={backToDay} label="Дневник" />
       <h1 className="mb-1 text-xl font-bold">{entry.snapshot.name}</h1>
       <p className="mb-4">
         <span className="font-semibold tabular-nums">{fmtKcal(n.kcal)} ккал</span>{' '}
@@ -79,7 +80,7 @@ function EntryForm({ entry }: { entry: LogEntry }) {
                 setGramsText(e.target.value);
                 setError(undefined);
               }}
-              className="bg-surface-2 border-border min-h-12 w-full rounded-xl border px-3 text-lg"
+              className={cn(inputClass(Boolean(error)), 'text-lg font-medium')}
             />
             {entry.amountLabel && (
               <p className="text-muted mt-1 text-xs">Было введено: {entry.amountLabel}</p>

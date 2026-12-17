@@ -1,5 +1,22 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useRef, useState, type TouchEvent } from 'react';
+import {
+  Apple,
+  CalendarPlus,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Layers,
+  Moon,
+  Plus,
+  Repeat,
+  Save,
+  Sun,
+  Sunrise,
+  Trash2,
+  Zap,
+  type LucideIcon,
+} from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
 import { addDays, formatDayTitle } from '../../lib/date';
 import { db } from '../../lib/db/db';
@@ -17,12 +34,16 @@ import { SwipeRow } from '../../ui/SwipeRow';
 import type { LogEntry, Meal } from '../../lib/db/types';
 import { balance, sumEntries, type Totals } from '../../lib/nutrition/entries';
 import { computeNorms, type Norms } from '../../lib/nutrition/norms';
-import { Card } from '../../ui/controls';
+import { Button } from '../../ui/button';
+import { cn } from '../../ui/cn';
+import { inputClass } from '../../ui/buttonVariants';
+import { Card, ProgressBar } from '../../ui/controls';
+import { Menu, MenuItem, MenuLink, MenuSeparator } from '../../ui/menu';
 import { useToast } from '../../ui/Toast';
 import { useProfileData } from '../profile/useProfileData';
 import { diaryQuery, mealTitle, useDiaryParams } from './diaryParams';
 import { MacroLine } from './nutrientsView';
-import { fmtGrams, fmtKcal, fmtMacro } from './fmt';
+import { fmtGrams, fmtKcal } from './fmt';
 
 const totalsOf = (entries: LogEntry[]): Totals =>
   sumEntries(entries.map((e) => ({ per100g: e.snapshot.per100g, grams: e.grams })));
@@ -38,24 +59,43 @@ function Bar({
   target: number;
   missing: number;
 }) {
-  const ratio = target > 0 ? eaten / target : 0;
-  const over = ratio > 1.0001;
+  const over = target > 0 && eaten / target > 1.0001;
   return (
     <div className="flex-1">
-      <div className="mb-1 flex items-baseline justify-between text-xs">
+      <div className="mb-1.5 flex items-baseline justify-between gap-1 text-xs">
         <span className="text-muted">{label}</span>
-        <span className={`tabular-nums ${over ? 'text-danger' : ''}`}>
-          {fmtMacro(eaten)}
-          {missing > 0 ? '*' : ''} / {fmtGrams(target)}
+        <span className={cn('tabular-nums', over && 'text-danger')}>
+          {fmtGrams(eaten)}
+          {missing > 0 ? '*' : ''}
+          <span className="text-muted">/{fmtGrams(target)}</span>
         </span>
       </div>
-      <div className="bg-surface-2 h-2 overflow-hidden rounded-full" role="presentation">
-        <div
-          className={`h-full rounded-full ${over ? 'bg-danger' : 'bg-accent'}`}
-          style={{ width: `${Math.min(100, ratio * 100)}%` }}
-        />
-      </div>
+      <ProgressBar value={eaten} max={target} label={label} />
     </div>
+  );
+}
+
+/** Calories ring: the filled part is what was eaten; red once over the goal. */
+function Ring({ eaten, target }: { eaten: number; target: number | undefined }) {
+  const r = 52;
+  const c = 2 * Math.PI * r;
+  const share = target ? eaten / target : 0;
+  const over = share > 1.0001;
+  return (
+    <svg viewBox="0 0 120 120" className="absolute inset-0 -rotate-90" aria-hidden="true">
+      <circle cx="60" cy="60" r={r} fill="none" stroke="var(--color-surface-2)" strokeWidth="9" />
+      <circle
+        cx="60"
+        cy="60"
+        r={r}
+        fill="none"
+        stroke={over ? 'var(--color-danger)' : 'var(--color-chart)'}
+        strokeWidth="9"
+        strokeLinecap="round"
+        strokeDasharray={`${Math.min(1, share) * c} ${c}`}
+        className="transition-[stroke-dasharray] duration-500"
+      />
+    </svg>
   );
 }
 
@@ -64,33 +104,44 @@ function Summary({ totals, norms }: { totals: Totals; norms: Norms | undefined }
   const target = norms?.values.kcal;
   const b = target === undefined ? undefined : balance(target, eaten);
   const incomplete = totals.missing.protein + totals.missing.fat + totals.missing.carbs > 0;
+  const isOver = b?.kind === 'over';
   return (
     <Card>
-      <div className="mb-3 grid grid-cols-3 text-center">
-        <div>
-          <p className="text-muted text-xs">Съедено</p>
-          <p className="text-xl font-bold tabular-nums">{fmtKcal(eaten)}</p>
+      <div className="flex items-center gap-5">
+        <div className="relative size-32 shrink-0">
+          <Ring eaten={eaten} target={target} />
+          <div className="absolute inset-0 flex flex-col items-center justify-center">
+            <p
+              data-testid="balance"
+              className={cn(
+                'text-[28px] leading-none font-semibold tracking-tight tabular-nums',
+                isOver && 'text-danger',
+              )}
+            >
+              {b ? fmtKcal(b.amount) : '—'}
+            </p>
+            <p className={cn('mt-1 text-xs', isOver ? 'text-danger' : 'text-muted')}>
+              {isOver ? 'Перебор' : 'Осталось'}
+            </p>
+          </div>
         </div>
-        <div>
-          <p className="text-muted text-xs">Цель</p>
-          <p data-testid="target" className="text-xl font-bold tabular-nums">
-            {fmtKcal(target)}
-          </p>
-        </div>
-        <div>
-          <p className={`text-xs ${b?.kind === 'over' ? 'text-danger' : 'text-muted'}`}>
-            {b?.kind === 'over' ? 'Перебор' : 'Осталось'}
-          </p>
-          <p
-            data-testid="balance"
-            className={`text-xl font-bold tabular-nums ${b?.kind === 'over' ? 'text-danger' : 'text-ok'}`}
-          >
-            {b ? fmtKcal(b.amount) : '—'}
-          </p>
-        </div>
+        <dl className="grid flex-1 gap-3">
+          <div>
+            <dt className="text-muted text-xs">Съедено</dt>
+            <dd className="text-xl font-semibold tabular-nums">
+              {fmtKcal(eaten)} <span className="text-muted text-sm font-normal">ккал</span>
+            </dd>
+          </div>
+          <div>
+            <dt className="text-muted text-xs">Цель</dt>
+            <dd data-testid="target" className="text-xl font-semibold tabular-nums">
+              {fmtKcal(target)} <span className="text-muted text-sm font-normal">ккал</span>
+            </dd>
+          </div>
+        </dl>
       </div>
       {norms && (
-        <div className="flex gap-3">
+        <div className="border-border mt-4 flex gap-4 border-t pt-4">
           <Bar
             label="Белки"
             eaten={totals.values.protein}
@@ -131,7 +182,7 @@ function CopyTo({
 }) {
   const [date, setDate] = useState(defaultDate);
   return (
-    <div className="border-border mt-2 flex flex-wrap items-center gap-2 border-t pt-2">
+    <div className="border-border mt-3 flex flex-wrap items-center gap-2 border-t pt-3">
       <label className="text-muted text-sm" htmlFor="copy-date">
         На дату
       </label>
@@ -140,18 +191,12 @@ function CopyTo({
         type="date"
         value={date}
         onChange={(e) => setDate(e.target.value)}
-        className="bg-surface-2 border-border min-h-11 rounded-lg border px-2"
+        className={cn(inputClass(), 'min-h-11 w-auto flex-1')}
       />
-      <button
-        type="button"
-        className="text-accent min-h-11 px-2 font-semibold"
-        onClick={() => date && onCopy(date)}
-      >
-        Копировать
-      </button>
-      <button type="button" className="text-muted min-h-11 px-2" onClick={onCancel}>
+      <Button onClick={() => date && onCopy(date)}>Копировать</Button>
+      <Button variant="ghost" onClick={onCancel}>
         Отмена
-      </button>
+      </Button>
     </div>
   );
 }
@@ -168,7 +213,7 @@ function SaveSetForm({
   const [name, setName] = useState(defaultName);
   return (
     <form
-      className="flex w-full items-center gap-2 py-1"
+      className="border-border mt-3 flex w-full items-center gap-2 border-t pt-3"
       onSubmit={(e) => {
         e.preventDefault();
         if (name.trim()) onSave(name);
@@ -179,19 +224,31 @@ function SaveSetForm({
         value={name}
         onChange={(e) => setName(e.target.value)}
         onFocus={(e) => e.target.select()}
-        className="bg-surface-2 border-border min-h-11 min-w-0 flex-1 rounded-lg border px-2"
+        className={cn(inputClass(), 'min-h-11 min-w-0 flex-1')}
       />
-      <button
-        type="submit"
-        disabled={!name.trim()}
-        className="bg-accent min-h-11 rounded-lg px-3 text-white disabled:opacity-50"
-      >
+      <Button type="submit" disabled={!name.trim()}>
         Сохранить
-      </button>
-      <button type="button" className="text-muted min-h-11 px-2" onClick={onCancel}>
+      </Button>
+      <Button variant="ghost" onClick={onCancel}>
         Отмена
-      </button>
+      </Button>
     </form>
+  );
+}
+
+const MEAL_ICONS: Record<Meal, LucideIcon> = {
+  breakfast: Sunrise,
+  lunch: Sun,
+  dinner: Moon,
+  snack: Apple,
+};
+
+function MealIcon({ meal }: { meal: Meal }) {
+  const Icon = MEAL_ICONS[meal];
+  return (
+    <span className="bg-surface-2 text-muted flex size-8 items-center justify-center rounded-lg">
+      <Icon className="size-4" aria-hidden="true" />
+    </span>
   );
 }
 
@@ -207,20 +264,17 @@ function MealSection({
   today: string;
 }) {
   const toast = useToast();
-  const [menu, setMenu] = useState(false);
   const [copying, setCopying] = useState(false);
   const [savingSet, setSavingSet] = useState(false);
   const totals = totalsOf(entries);
 
   async function saveAsSet(name: string) {
     setSavingSet(false);
-    setMenu(false);
     const set = await saveSet(db, { name, items: itemsFromEntries(entries) });
     toast({ text: `Набор сохранён: «${set.name}» (${set.items.length})` });
   }
 
   async function repeatYesterday() {
-    setMenu(false);
     const n = await copyEntries(db, { date: addDays(date, -1), meal }, { date, meal });
     toast({
       text: n > 0 ? `Добавлено записей: ${n}` : `Вчера в «${mealTitle(meal)}» ничего не было`,
@@ -239,7 +293,6 @@ function MealSection({
   }
 
   async function clearAll() {
-    setMenu(false);
     const removed = await clearMeal(db, date, meal);
     toast({
       text: `Очищено: ${mealTitle(meal)} (${removed.length})`,
@@ -250,85 +303,63 @@ function MealSection({
 
   async function copyTo(target: string) {
     setCopying(false);
-    setMenu(false);
     const n = await copyEntries(db, { date, meal }, { date: target, meal });
     toast({ text: `Скопировано записей: ${n} → ${formatDayTitle(target, today)}` });
   }
 
   return (
-    <Card noDaySwipe={entries.length > 0}>
-      <div className="flex items-center gap-2">
+    <Card noDaySwipe={entries.length > 0} className="pb-2">
+      <div className="-mt-1 flex items-center gap-3">
+        <MealIcon meal={meal} />
         <h2 className="flex-1 font-semibold">{mealTitle(meal)}</h2>
         {entries.length > 0 && (
-          <span className="text-muted text-sm tabular-nums">
-            {fmtKcal(totals.values.kcal)} ккал
+          <span className="text-sm font-medium tabular-nums">
+            {fmtKcal(totals.values.kcal)} <span className="text-muted font-normal">ккал</span>
           </span>
         )}
-        <button
-          type="button"
-          aria-label={`Действия: ${mealTitle(meal)}`}
-          aria-expanded={menu}
-          onClick={() => setMenu(!menu)}
-          className="text-muted min-h-11 min-w-11 text-xl"
-        >
-          ⋯
-        </button>
-      </div>
-      {menu && (
-        <div className="border-border mt-1 flex flex-col items-start border-t pt-1">
-          <button
-            type="button"
-            className="text-accent min-h-11"
-            onClick={() => void repeatYesterday()}
-          >
+        <Menu label={`Действия: ${mealTitle(meal)}`}>
+          <MenuItem icon={<Repeat />} onSelect={() => void repeatYesterday()}>
             Повторить как вчера
-          </button>
+          </MenuItem>
           {entries.length > 0 && (
-            <button type="button" className="text-accent min-h-11" onClick={() => setCopying(true)}>
+            <MenuItem icon={<CalendarPlus />} onSelect={() => setCopying(true)}>
               Копировать на дату…
-            </button>
+            </MenuItem>
           )}
           {entries.length > 0 && (
-            <button
-              type="button"
-              className="text-accent min-h-11"
-              onClick={() => setSavingSet(true)}
-            >
+            <MenuItem icon={<Save />} onSelect={() => setSavingSet(true)}>
               Сохранить как набор…
-            </button>
+            </MenuItem>
           )}
-          <Link
-            to={`/sets${diaryQuery(date, meal)}`}
-            className="text-accent flex min-h-11 items-center"
-          >
+          <MenuLink icon={<Layers />} to={`/sets${diaryQuery(date, meal)}`}>
             Добавить набор…
-          </Link>
-          {entries.length > 0 && (
-            <button type="button" className="text-danger min-h-11" onClick={() => void clearAll()}>
-              Очистить всё
-            </button>
-          )}
-          <Link
-            to={`/quick${diaryQuery(date, meal)}`}
-            className="text-accent flex min-h-11 items-center"
-          >
+          </MenuLink>
+          <MenuLink icon={<Zap />} to={`/quick${diaryQuery(date, meal)}`}>
             Быстрая запись (только калории)
-          </Link>
-          {savingSet && (
-            <SaveSetForm
-              defaultName={`Мой ${mealTitle(meal).toLowerCase()}`}
-              onSave={(n) => void saveAsSet(n)}
-              onCancel={() => setSavingSet(false)}
-            />
+          </MenuLink>
+          {entries.length > 0 && (
+            <>
+              <MenuSeparator />
+              <MenuItem icon={<Trash2 />} destructive onSelect={() => void clearAll()}>
+                Очистить всё
+              </MenuItem>
+            </>
           )}
-          {copying && (
-            <CopyTo
-              defaultDate={addDays(date, 1)}
-              onCopy={(d) => void copyTo(d)}
-              onCancel={() => setCopying(false)}
-            />
-          )}
-        </div>
+        </Menu>
+      </div>
+      {savingSet && (
+        <SaveSetForm
+          defaultName={`Мой ${mealTitle(meal).toLowerCase()}`}
+          onSave={(n) => void saveAsSet(n)}
+          onCancel={() => setSavingSet(false)}
+        />
+      )}
+      {copying && (
+        <CopyTo
+          defaultDate={addDays(date, 1)}
+          onCopy={(d) => void copyTo(d)}
+          onCancel={() => setCopying(false)}
+        />
       )}
       {entries.length > 0 && (
         <ul className="mt-1">
@@ -339,10 +370,10 @@ function MealSection({
                 <SwipeRow label={e.snapshot.name} onDelete={() => void removeEntry(e)}>
                   <Link
                     to={`/entry/${e.id}`}
-                    className="border-border flex min-h-12 items-center gap-3 border-t py-2"
+                    className="border-border flex min-h-14 items-center gap-3 border-t py-2"
                   >
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate">{e.snapshot.name}</span>
+                      <span className="block truncate text-[15px]">{e.snapshot.name}</span>
                       <span className="text-muted block text-xs">
                         {e.quick ? 'быстрая запись' : (e.amountLabel ?? `${fmtGrams(e.grams)} г`)}
                         {e.quick ? '' : ' · '}
@@ -351,7 +382,9 @@ function MealSection({
                         )}
                       </span>
                     </span>
-                    <span className="shrink-0 tabular-nums">{fmtKcal(s.kcal)}</span>
+                    <span className="shrink-0 text-[15px] font-medium tabular-nums">
+                      {fmtKcal(s.kcal)}
+                    </span>
                   </Link>
                 </SwipeRow>
               </li>
@@ -361,9 +394,13 @@ function MealSection({
       )}
       <Link
         to={`/add${diaryQuery(date, meal)}`}
-        className="text-accent mt-1 flex min-h-11 items-center text-sm"
+        className={cn(
+          'text-accent flex min-h-11 items-center gap-1.5 text-sm font-medium',
+          entries.length > 0 && 'border-border border-t',
+        )}
       >
-        + Добавить
+        <Plus className="size-4" aria-hidden="true" />
+        Добавить
       </Link>
     </Card>
   );
@@ -417,40 +454,41 @@ export function DiaryPage() {
   return (
     <section onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       <div className="mb-3 flex items-center gap-1">
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="icon"
           aria-label="Предыдущий день"
           onClick={() => go(addDays(date, -1))}
-          className="text-accent min-h-11 min-w-11 text-2xl"
         >
-          ‹
-        </button>
-        <h1 className="flex-1 text-center text-xl font-bold first-letter:uppercase">
-          {formatDayTitle(date, today)}
-        </h1>
-        <button
-          type="button"
+          <ChevronLeft className="size-6" aria-hidden="true" />
+        </Button>
+        <div className="flex-1 text-center">
+          <h1 className="text-xl font-semibold tracking-tight first-letter:uppercase">
+            {formatDayTitle(date, today)}
+          </h1>
+          {date !== today && (
+            <button
+              type="button"
+              className="text-accent text-xs font-medium"
+              onClick={() => go(today)}
+            >
+              Вернуться к сегодня
+            </button>
+          )}
+        </div>
+        <Button
+          variant="ghost"
+          size="icon"
           aria-label="Следующий день"
           onClick={() => go(addDays(date, 1))}
-          className="text-accent min-h-11 min-w-11 text-2xl"
         >
-          ›
-        </button>
-      </div>
-      <div className="mb-3 flex justify-center gap-4 text-sm">
-        {date !== today && (
-          <button type="button" className="text-accent min-h-9" onClick={() => go(today)}>
-            Сегодня
-          </button>
-        )}
-        <button
-          type="button"
-          className="text-muted min-h-9"
-          aria-expanded={dayMenu}
-          onClick={() => setDayMenu(!dayMenu)}
-        >
-          Копировать день…
-        </button>
+          <ChevronRight className="size-6" aria-hidden="true" />
+        </Button>
+        <Menu label="Действия с днём">
+          <MenuItem icon={<Copy />} onSelect={() => setDayMenu(true)}>
+            Копировать день…
+          </MenuItem>
+        </Menu>
       </div>
       {dayMenu && (
         <Card>

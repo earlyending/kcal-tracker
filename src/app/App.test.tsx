@@ -113,9 +113,15 @@ describe('first launch (onboarding)', () => {
 
     // Saved → main app with the norm
     expect(await screen.findByTestId('target')).toHaveTextContent('2210');
-    expect(screen.getByText('0 / 144')).toBeInTheDocument();
-    expect(screen.getByText('0 / 64')).toBeInTheDocument();
-    expect(screen.getByText('0 / 265')).toBeInTheDocument();
+    for (const [label, max] of [
+      ['Белки', '144'],
+      ['Жиры', '64'],
+      ['Углеводы', '265'],
+    ] as const) {
+      const bar = screen.getByRole('progressbar', { name: label });
+      expect(bar).toHaveAttribute('aria-valuemax', max);
+      expect(bar).toHaveAttribute('aria-valuenow', '0');
+    }
     expect(await db.weights.toArray()).toEqual([{ date: localDateString(), kg: 80 }]);
   });
 
@@ -284,21 +290,23 @@ describe('diary flow', () => {
     });
     renderAt('/');
     await user.click(await screen.findByRole('button', { name: 'Действия: Завтрак' }));
-    await user.click(screen.getByRole('button', { name: 'Повторить как вчера' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Повторить как вчера' }));
     expect(await screen.findByText('Овсянка')).toBeInTheDocument();
     expect(await db.log.where('date').equals(today).count()).toBe(1);
 
     // «Очистить всё» empties the meal, «Отменить» brings it back
     await user.click(screen.getByRole('button', { name: 'Действия: Завтрак' }));
-    await user.click(screen.getByRole('button', { name: 'Очистить всё' }));
-    expect(await screen.findByRole('status')).toHaveTextContent('Очищено: Завтрак (1)');
+    await user.click(screen.getByRole('menuitem', { name: 'Очистить всё' }));
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('Очищено: Завтрак (1)'),
+    );
     await waitFor(() => expect(screen.queryByText('Овсянка')).not.toBeInTheDocument());
     await user.click(screen.getByRole('button', { name: 'Отменить' }));
     expect(await screen.findByText('Овсянка')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Предыдущий день' }));
     expect(await screen.findByRole('heading', { name: 'Вчера' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Сегодня' }));
+    await user.click(screen.getByRole('button', { name: 'Вернуться к сегодня' }));
     expect(await screen.findByRole('heading', { name: 'Сегодня' })).toBeInTheDocument();
   });
 });
@@ -675,7 +683,7 @@ describe('quick delete (swipe and «⋯»)', () => {
 
     await user.click(screen.getByText('Суп ВВ'));
     await user.click(await screen.findByRole('button', { name: 'Действия с продуктом' }));
-    await user.click(screen.getByRole('button', { name: 'Удалить продукт' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Удалить продукт' }));
     expect(await screen.findByRole('status')).toHaveTextContent('Удалён: Суп ВВ');
     expect(await db.foods.get('custom-b')).toBeUndefined();
   });
@@ -774,9 +782,7 @@ describe('recipes (phase 5)', () => {
     expect(screen.getByText(/Усреднённый рецепт/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Действия с продуктом' }));
     await user.click(
-      screen.getAllByRole('link', {
-        name: 'Сделать своим рецептом (копия для правки)',
-      })[0] as Element,
+      screen.getByRole('menuitem', { name: 'Сделать своим рецептом (копия для правки)' }),
     );
     expect(await screen.findByLabelText('Название')).toHaveValue('Борщ с говядиной (мой)');
     expect(screen.getByLabelText('Граммы: Свёкла сырая')).toHaveValue('300');
@@ -824,7 +830,7 @@ describe('sets «Наборы» (phase 5)', () => {
     renderAt('/');
     await screen.findByText('Овсянка');
     await user.click(screen.getByRole('button', { name: 'Действия: Завтрак' }));
-    await user.click(screen.getByRole('button', { name: 'Сохранить как набор…' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Сохранить как набор…' }));
     expect(screen.getByLabelText('Название набора')).toHaveValue('Мой завтрак');
     await user.click(screen.getByRole('button', { name: 'Сохранить' }));
     expect(await screen.findByRole('status')).toHaveTextContent(

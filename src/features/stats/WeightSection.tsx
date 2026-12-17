@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { buttonVariants, inputClass } from '../../ui/buttonVariants';
 import { useMemo, useState } from 'react';
 import { addDays, formatDayTitle, formatLongDate } from '../../lib/date';
 import { db } from '../../lib/db/db';
@@ -129,7 +130,7 @@ export function WeightSection({ profile, today }: { profile: Profile; today: str
               value={date}
               max={today}
               onChange={(e) => setDate(e.target.value)}
-              className="bg-surface-2 border-border min-h-12 w-full rounded-xl border px-3"
+              className={inputClass()}
             />
           </div>
         </div>
@@ -293,7 +294,7 @@ function ProgressCard({
                 invalid={error}
               />
             </div>
-            <button type="submit" className="bg-accent min-h-12 rounded-xl px-4 text-white">
+            <button type="submit" className={buttonVariants({ size: 'lg' })}>
               Сохранить
             </button>
           </form>
