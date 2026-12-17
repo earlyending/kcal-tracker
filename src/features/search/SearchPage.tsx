@@ -11,6 +11,8 @@ import { PageTitle } from '../../ui/Placeholder';
 import { diaryQuery, mealTitle, useDiaryParams } from '../diary/diaryParams';
 import { fmtKcal } from '../diary/fmt';
 import { useFoods } from '../foods/useFoods';
+import { SetRow } from '../sets/SetsPage';
+import { useAddSet, useSets } from '../sets/useAddSet';
 
 const SOURCE_LABEL: Record<Food['source'], string> = {
   local: 'USDA',
@@ -157,6 +159,8 @@ export function SearchPage() {
   const recent = useMemo(() => (foods ? recentFoods(foods) : []), [foods]);
   const hasQuery = deferred.trim().length > 0;
   const [off, setOff] = useState<OffState>({ status: 'idle' });
+  const sets = useSets();
+  const addSet = useAddSet(date, meal);
 
   async function searchOnline() {
     const q = query.trim();
@@ -217,6 +221,12 @@ export function SearchPage() {
       >
         Рецепты
       </Link>
+      <Link
+        to={`/sets${diaryQuery(date, meal)}`}
+        className="text-accent mb-4 ml-4 inline-block py-1 text-sm"
+      >
+        Наборы
+      </Link>
 
       {foods === undefined && <p className="text-muted">Загрузка…</p>}
       {foods?.length === 0 && (
@@ -246,6 +256,24 @@ export function SearchPage() {
         </>
       ) : (
         <>
+          {sets && sets.length > 0 && (
+            <div className="mb-4">
+              <h2 className="text-muted mb-1 text-sm font-semibold">Наборы</h2>
+              <ul>
+                {sets.slice(0, 3).map((s) => (
+                  <li key={s.id} className="border-border border-t">
+                    <SetRow
+                      set={s}
+                      date={date}
+                      meal={meal}
+                      busy={addSet.busy}
+                      onAdd={(x) => void addSet.add(x)}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <Section title="Избранное" foods={favorites} date={date} meal={meal} />
           <Section title="Недавние" foods={recent} date={date} meal={meal} />
           {favorites.length === 0 && recent.length === 0 && foods && foods.length > 0 && (

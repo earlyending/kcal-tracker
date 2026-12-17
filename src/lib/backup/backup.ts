@@ -4,6 +4,7 @@ import type { TrackerDB } from '../db/db';
 import type {
   Food,
   LogEntry,
+  MealSet,
   ProfileRecord,
   Recipe,
   SettingRecord,
@@ -14,7 +15,8 @@ import { formatNum } from '../format';
 import { scaleNutrients } from '../nutrition/entries';
 
 export const BACKUP_APP = 'kcal-tracker';
-export const BACKUP_FORMAT = 1;
+/** 2: adds data.sets («Наборы»). Format-1 files are still accepted (no sets). */
+export const BACKUP_FORMAT = 2;
 export const LAST_BACKUP_KEY = 'lastBackupAt';
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -76,6 +78,21 @@ const backupSchema = z.object({
     foods: z.array(food),
     recipes: z.array(z.looseObject({ id: z.string().min(1), name: z.string() })),
     log: z.array(logEntry),
+    sets: z
+      .array(
+        z.looseObject({
+          id: z.string().min(1),
+          name: z.string(),
+          items: z.array(
+            z.looseObject({
+              snapshot: z.looseObject({ name: z.string(), per100g: nutrients }),
+              grams: num.positive(),
+            }),
+          ),
+          updatedAt: num,
+        }),
+      )
+      .default([]),
   }),
 });
 
@@ -91,6 +108,7 @@ export type Backup = {
     foods: Food[];
     recipes: Recipe[];
     log: LogEntry[];
+    sets: MealSet[];
   };
 };
 
@@ -101,7 +119,7 @@ export async function createBackup(
 ): Promise<Backup> {
   return db.transaction(
     'r',
-    [db.profile, db.settings, db.weights, db.foods, db.recipes, db.log],
+    [db.profile, db.settings, db.weights, db.foods, db.recipes, db.log, db.sets],
     async () => ({
       app: BACKUP_APP,
       format: BACKUP_FORMAT,
@@ -114,6 +132,7 @@ export async function createBackup(
         foods: await db.foods.toArray(),
         recipes: await db.recipes.toArray(),
         log: await db.log.toArray(),
+        sets: await db.sets.toArray(),
       },
     }),
   );
@@ -155,13 +174,14 @@ export function backupSummary(b: Backup) {
     days: days.size,
     weights: b.data.weights.length,
     customFoods: b.data.foods.filter((f) => f.source !== 'local').length,
+    sets: b.data.sets.length,
     hasProfile: b.data.profile.length > 0,
   };
 }
 
 /** Replaces ALL data with the backup in one transaction (all or nothing). */
 export async function restoreBackup(db: TrackerDB, b: Backup): Promise<void> {
-  const tables = [db.profile, db.settings, db.weights, db.foods, db.recipes, db.log];
+  const tables = [db.profile, db.settings, db.weights, db.foods, db.recipes, db.log, db.sets];
   await db.transaction('rw', tables, async () => {
     await Promise.all(tables.map((t) => t.clear()));
     await db.profile.bulkAdd(b.data.profile);
@@ -170,6 +190,7 @@ export async function restoreBackup(db: TrackerDB, b: Backup): Promise<void> {
     await db.foods.bulkAdd(b.data.foods);
     await db.recipes.bulkAdd(b.data.recipes);
     await db.log.bulkAdd(b.data.log);
+    await db.sets.bulkAdd(b.data.sets);
   });
 }
 

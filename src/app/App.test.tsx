@@ -320,7 +320,7 @@ describe('data page', () => {
     expect(await screen.findByText(/Файл сохранён: tracker-backup-/)).toBeInTheDocument();
     expect(screen.queryByText(/ещё не было/)).not.toBeInTheDocument();
     const text = await (created[0] as Blob).text();
-    expect(JSON.parse(text)).toMatchObject({ app: 'kcal-tracker', format: 1 });
+    expect(JSON.parse(text)).toMatchObject({ app: 'kcal-tracker', format: 2 });
   });
 
   it('restore: broken file is rejected, valid file replaces data after confirmation', async () => {
@@ -800,5 +800,112 @@ describe('recipes (phase 5)', () => {
     expect(await db.recipes.get(saved.sourceId ?? '')).toBeUndefined();
     await user.click(screen.getByRole('button', { name: 'Отменить' }));
     expect(await screen.findByText('Суп мамин')).toBeInTheDocument();
+  });
+});
+
+describe('sets «Наборы» (phase 5)', () => {
+  beforeEach(async () => {
+    await saveProfileWithWeight(db, example, 80, localDateString());
+  });
+  const entry = (id: string, name: string, kcal: number, grams: number, createdAt: number) => ({
+    id,
+    date: localDateString(),
+    meal: 'breakfast' as const,
+    snapshot: { name, per100g: { kcal } },
+    grams,
+    createdAt,
+  });
+
+  it('meal ⋯ → save as set → add it to lunch from «Добавить» in one tap → undo', async () => {
+    const user = userEvent.setup();
+    await db.log.bulkAdd([entry('e1', 'Овсянка', 379, 50, 1), entry('e2', 'Банан', 89, 120, 2)]);
+    renderAt('/');
+    await screen.findByText('Овсянка');
+    await user.click(screen.getByRole('button', { name: 'Действия: Завтрак' }));
+    await user.click(screen.getByRole('button', { name: 'Сохранить как набор…' }));
+    expect(screen.getByLabelText('Название набора')).toHaveValue('Мой завтрак');
+    await user.click(screen.getByRole('button', { name: 'Сохранить' }));
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Набор сохранён: «Мой завтрак» (2)',
+    );
+    const [set] = await db.sets.toArray();
+    expect(set?.items.map((i) => [i.snapshot.name, i.grams])).toEqual([
+      ['Овсянка', 50],
+      ['Банан', 120],
+    ]);
+
+    cleanup();
+    renderAt(`/add?meal=lunch`);
+    // 379 × 0,5 + 89 × 1,2 = 189,5 + 106,8 = 296,3
+    expect(await screen.findByText(/296 ккал · Овсянка, Банан/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Добавить набор: Мой завтрак' }));
+    expect(await screen.findByRole('heading', { name: 'Сегодня' })).toBeInTheDocument();
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Добавлен набор «Мой завтрак» в обед: 2 шт.',
+    );
+    const lunch = (await db.log.toArray())
+      .filter((e) => e.meal === 'lunch')
+      .sort((a, b) => a.createdAt - b.createdAt);
+    expect(lunch.map((e) => e.snapshot.name)).toEqual(['Овсянка', 'Банан']);
+    await user.click(screen.getByRole('button', { name: 'Отменить' }));
+    await waitFor(async () => expect(await db.log.count()).toBe(2));
+  });
+
+  it('new set from scratch: search, grams, «Сохранить и добавить в дневник»', async () => {
+    const user = userEvent.setup();
+    await db.foods.put({
+      id: 'custom-k',
+      source: 'custom',
+      name: 'Кефир мой',
+      per100g: { kcal: 40 },
+      servings: [],
+      updatedAt: 1,
+    });
+    renderAt('/set/new?meal=snack');
+    await user.type(await screen.findByLabelText('Название'), 'Вечер');
+    await user.type(screen.getByLabelText('Добавить продукт в набор'), 'кефир мой');
+    await user.click(await screen.findByRole('button', { name: /Кефир мой/ }, { timeout: 5000 }));
+    const g = screen.getByLabelText('Граммы: Кефир мой');
+    await user.clear(g);
+    await user.type(g, '250');
+    await user.click(screen.getByRole('button', { name: 'Сохранить и добавить в дневник' }));
+    expect(await screen.findByRole('heading', { name: 'Сегодня' })).toBeInTheDocument();
+    const [e] = await db.log.toArray();
+    expect(e).toMatchObject({ meal: 'snack', grams: 250, foodId: 'custom-k' });
+    expect((await db.sets.toArray())[0]?.name).toBe('Вечер');
+  });
+
+  it('validation: empty name and 0 g are not saved', async () => {
+    const user = userEvent.setup();
+    renderAt('/set/new');
+    await user.click(await screen.findByRole('button', { name: 'Сохранить набор' }));
+    expect(screen.getByText('Укажите название')).toBeInTheDocument();
+    expect(screen.getByText('Добавьте продукты')).toBeInTheDocument();
+    expect(await db.sets.count()).toBe(0);
+  });
+
+  it('sets list: swipe delete + undo; editor delete', async () => {
+    const user = userEvent.setup();
+    const item = { snapshot: { name: 'Творог', per100g: { kcal: 98 } }, grams: 200 };
+    await db.sets.bulkAdd([
+      { id: 'a', name: 'Альфа', items: [item], updatedAt: 1 },
+      { id: 'b', name: 'Бета', items: [item], updatedAt: 1 },
+    ]);
+    renderAt('/sets');
+    await screen.findByText('Альфа');
+    const row = screen.getAllByTestId('swipe-row')[0] as Element;
+    fireEvent.touchStart(row, { touches: [{ clientX: 300, clientY: 100 }] });
+    fireEvent.touchMove(row, { touches: [{ clientX: 250, clientY: 101 }] });
+    fireEvent.touchMove(row, { touches: [{ clientX: 180, clientY: 101 }] });
+    fireEvent.touchEnd(row, { changedTouches: [{ clientX: 180, clientY: 101 }] });
+    await user.click(screen.getByRole('button', { name: 'Удалить: Альфа' }));
+    await waitFor(() => expect(screen.queryByText('Альфа')).not.toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: 'Отменить' }));
+    expect(await screen.findByText('Альфа')).toBeInTheDocument();
+
+    await user.click(screen.getByText('Бета'));
+    await user.click(await screen.findByRole('button', { name: 'Удалить набор' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Удалён набор: Бета');
+    expect(await db.sets.get('b')).toBeUndefined();
   });
 });

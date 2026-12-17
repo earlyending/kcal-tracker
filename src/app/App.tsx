@@ -18,6 +18,8 @@ import { CustomFoodEditPage, CustomFoodPage } from '../features/foods/CustomFood
 import { MyFoodsPage } from '../features/foods/MyFoodsPage';
 import { RecipeEditPage, RecipeNewPage } from '../features/recipes/RecipeEditorPage';
 import { RecipesPage } from '../features/recipes/RecipesPage';
+import { SetEditPage, SetNewPage } from '../features/sets/SetEditorPage';
+import { SetsPage } from '../features/sets/SetsPage';
 import { ScanPage } from '../features/scanner/ScanPage';
 import { BarcodeLookupPage } from '../features/scanner/BarcodeLookupPage';
 import { db } from '../lib/db/db';
@@ -57,6 +59,9 @@ export function App() {
           <Route path="food/:id/edit" element={<CustomFoodEditPage />} />
           <Route path="foods" element={<MyFoodsPage />} />
           <Route path="recipes" element={<RecipesPage />} />
+          <Route path="sets" element={<SetsPage />} />
+          <Route path="set/new" element={<SetNewPage />} />
+          <Route path="set/:id/edit" element={<SetEditPage />} />
           <Route path="recipe/new" element={<RecipeNewPage />} />
           <Route path="recipe/:id/edit" element={<RecipeEditPage />} />
           <Route path="scan" element={<ScanPage />} />

@@ -72,6 +72,7 @@ describe('JSON backup', () => {
       days: 1,
       weights: 1,
       customFoods: 1,
+      sets: 0,
       hasProfile: true,
     });
     await restoreBackup(other, parsed.backup);
@@ -193,5 +194,69 @@ describe('diary CSV', () => {
 
   it('empty diary → header only', () => {
     expect(diaryCsv([]).slice(1).trimEnd().split('\r\n')).toHaveLength(1);
+  });
+});
+
+describe('format 2: sets', () => {
+  it('old format-1 files (no sets) still restore; sets round-trip in format 2', async () => {
+    const old = {
+      app: 'kcal-tracker',
+      format: 1,
+      exportedAt: 'x',
+      data: { profile: [], settings: [], weights: [], foods: [], recipes: [], log: [] },
+    };
+    const r1 = parseBackup(JSON.stringify(old));
+    expect(r1.ok && r1.backup.data.sets).toEqual([]);
+    await db.sets.add({
+      id: 's0',
+      name: 'старый',
+      items: [{ snapshot: { name: 'x', per100g: {} }, grams: 1 }],
+      updatedAt: 0,
+    });
+    if (r1.ok) await restoreBackup(db, r1.backup);
+    expect(await db.sets.count()).toBe(0); // restore replaces everything, sets included
+
+    const set = {
+      id: 's1',
+      name: 'Мой завтрак',
+      items: [{ foodId: 'f1', snapshot: { name: 'Овсянка', per100g: { kcal: 379 } }, grams: 50 }],
+      lastUsedAt: 7,
+      updatedAt: 5,
+    };
+    await db.sets.add(set);
+    const backup = await createBackup(db, 'test');
+    expect(backup.format).toBe(2);
+    const r2 = parseBackup(JSON.stringify(backup));
+    expect(r2.ok && backupSummary(r2.backup).sets).toBe(1);
+    await db.sets.clear();
+    if (r2.ok) await restoreBackup(db, r2.backup);
+    expect(await db.sets.get('s1')).toEqual(set);
+  });
+
+  it('a set with 0 g is rejected', () => {
+    const bad = {
+      app: 'kcal-tracker',
+      format: 2,
+      exportedAt: 'x',
+      data: {
+        profile: [],
+        settings: [],
+        weights: [],
+        foods: [],
+        recipes: [],
+        log: [],
+        sets: [
+          {
+            id: 's',
+            name: 'x',
+            items: [{ snapshot: { name: 'a', per100g: {} }, grams: 0 }],
+            updatedAt: 0,
+          },
+        ],
+      },
+    };
+    const r = parseBackup(JSON.stringify(bad));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error).toContain('sets.0.items.0.grams');
   });
 });

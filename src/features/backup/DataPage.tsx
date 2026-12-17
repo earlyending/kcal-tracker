@@ -206,7 +206,7 @@ export function DataPage() {
             <p className="mb-1 text-sm">
               В копии от {formatDateTime(Date.parse(incoming.exportedAt))}: записей в дневнике —{' '}
               {summary.entries} (дней: {summary.days}), записей веса — {summary.weights}, своих
-              продуктов — {summary.customFoods}
+              продуктов — {summary.customFoods}, наборов — {summary.sets}
               {summary.hasProfile ? ', профиль' : ''}.
             </p>
             <p className="text-danger mb-3 text-sm">

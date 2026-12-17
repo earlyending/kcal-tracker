@@ -67,6 +67,18 @@ export type LogEntry = {
   createdAt: number;
 };
 
+/** One line of a set: what a diary entry would hold. Values are refreshed from the food when added. */
+export type MealSetItem = Pick<LogEntry, 'foodId' | 'snapshot' | 'grams' | 'amountLabel' | 'quick'>;
+
+/** «Набор»: several foods added to the diary with one tap («мой обычный завтрак»). Schema v2. */
+export type MealSet = {
+  id: string;
+  name: string;
+  items: MealSetItem[];
+  lastUsedAt?: number;
+  updatedAt: number;
+};
+
 export type WeightEntry = { date: string; kg: number };
 
 /** The single profile row */

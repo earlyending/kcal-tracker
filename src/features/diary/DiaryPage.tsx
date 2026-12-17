@@ -12,6 +12,7 @@ import {
   restoreEntries,
   restoreEntry,
 } from '../../lib/db/diaryRepo';
+import { itemsFromEntries, saveSet } from '../../lib/db/setRepo';
 import { SwipeRow } from '../../ui/SwipeRow';
 import type { LogEntry, Meal } from '../../lib/db/types';
 import { balance, sumEntries, type Totals } from '../../lib/nutrition/entries';
@@ -155,6 +156,45 @@ function CopyTo({
   );
 }
 
+function SaveSetForm({
+  defaultName,
+  onSave,
+  onCancel,
+}: {
+  defaultName: string;
+  onSave: (name: string) => void;
+  onCancel: () => void;
+}) {
+  const [name, setName] = useState(defaultName);
+  return (
+    <form
+      className="flex w-full items-center gap-2 py-1"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (name.trim()) onSave(name);
+      }}
+    >
+      <input
+        aria-label="Название набора"
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        onFocus={(e) => e.target.select()}
+        className="bg-surface-2 border-border min-h-11 min-w-0 flex-1 rounded-lg border px-2"
+      />
+      <button
+        type="submit"
+        disabled={!name.trim()}
+        className="bg-accent min-h-11 rounded-lg px-3 text-white disabled:opacity-50"
+      >
+        Сохранить
+      </button>
+      <button type="button" className="text-muted min-h-11 px-2" onClick={onCancel}>
+        Отмена
+      </button>
+    </form>
+  );
+}
+
 function MealSection({
   meal,
   entries,
@@ -169,7 +209,15 @@ function MealSection({
   const toast = useToast();
   const [menu, setMenu] = useState(false);
   const [copying, setCopying] = useState(false);
+  const [savingSet, setSavingSet] = useState(false);
   const totals = totalsOf(entries);
+
+  async function saveAsSet(name: string) {
+    setSavingSet(false);
+    setMenu(false);
+    const set = await saveSet(db, { name, items: itemsFromEntries(entries) });
+    toast({ text: `Набор сохранён: «${set.name}» (${set.items.length})` });
+  }
 
   async function repeatYesterday() {
     setMenu(false);
@@ -241,6 +289,21 @@ function MealSection({
             </button>
           )}
           {entries.length > 0 && (
+            <button
+              type="button"
+              className="text-accent min-h-11"
+              onClick={() => setSavingSet(true)}
+            >
+              Сохранить как набор…
+            </button>
+          )}
+          <Link
+            to={`/sets${diaryQuery(date, meal)}`}
+            className="text-accent flex min-h-11 items-center"
+          >
+            Добавить набор…
+          </Link>
+          {entries.length > 0 && (
             <button type="button" className="text-danger min-h-11" onClick={() => void clearAll()}>
               Очистить всё
             </button>
@@ -251,6 +314,13 @@ function MealSection({
           >
             Быстрая запись (только калории)
           </Link>
+          {savingSet && (
+            <SaveSetForm
+              defaultName={`Мой ${mealTitle(meal).toLowerCase()}`}
+              onSave={(n) => void saveAsSet(n)}
+              onCancel={() => setSavingSet(false)}
+            />
+          )}
           {copying && (
             <CopyTo
               defaultDate={addDays(date, 1)}

@@ -1,5 +1,13 @@
 import { Dexie, type EntityTable } from 'dexie';
-import type { Food, LogEntry, ProfileRecord, Recipe, SettingRecord, WeightEntry } from './types';
+import type {
+  Food,
+  LogEntry,
+  MealSet,
+  ProfileRecord,
+  Recipe,
+  SettingRecord,
+  WeightEntry,
+} from './types';
 
 export const DB_NAME = 'kcal-tracker';
 
@@ -10,6 +18,7 @@ export class TrackerDB extends Dexie {
   foods!: EntityTable<Food, 'id'>;
   recipes!: EntityTable<Recipe, 'id'>;
   log!: EntityTable<LogEntry, 'id'>;
+  sets!: EntityTable<MealSet, 'id'>;
 
   constructor(name = DB_NAME) {
     super(name);
@@ -21,6 +30,11 @@ export class TrackerDB extends Dexie {
       foods: 'id, barcode, name, *aliases, lastUsedAt, source',
       recipes: 'id, name',
       log: 'id, date',
+    });
+    // Schema v2 (phase 5, «Наборы»): only adds a table, existing data is untouched.
+    // NEVER edit once released either.
+    this.version(2).stores({
+      sets: 'id, name, lastUsedAt',
     });
   }
 }
