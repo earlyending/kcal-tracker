@@ -145,12 +145,12 @@ describe('with a saved profile', () => {
     await saveProfileWithWeight(db, example, 80, localDateString());
   });
 
-  it('shows the four tabs and the norm on the diary', async () => {
+  it('shows the five tabs and the norm on the diary', async () => {
     renderAt('/');
     expect(await screen.findByTestId('target')).toHaveTextContent('2210');
     expect(screen.getByTestId('balance')).toHaveTextContent('2210');
     const nav = screen.getByRole('navigation', { name: 'Основная навигация' });
-    for (const label of ['Дневник', 'Добавить', 'Статистика', 'Профиль']) {
+    for (const label of ['Дневник', 'Добавить', 'Статистика', 'Деньги', 'Профиль']) {
       expect(nav).toHaveTextContent(label);
     }
   });
@@ -331,7 +331,7 @@ describe('data page', () => {
     expect(await screen.findByText(/Файл сохранён: tracker-backup-/)).toBeInTheDocument();
     expect(screen.queryByText(/ещё не было/)).not.toBeInTheDocument();
     const text = await (created[0] as Blob).text();
-    expect(JSON.parse(text)).toMatchObject({ app: 'kcal-tracker', format: 4 });
+    expect(JSON.parse(text)).toMatchObject({ app: 'kcal-tracker', format: 5 });
   });
 
   it('restore: broken file is rejected, valid file replaces data after confirmation', async () => {
@@ -1391,5 +1391,120 @@ describe('Apple Watch activity (phase 8)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/нет данных об активности/);
     expect(await db.activity.count()).toBe(0);
     expect((await db.profile.get('me'))?.watch).toBeUndefined();
+  });
+});
+
+describe('money (phase 9)', () => {
+  beforeEach(async () => {
+    await saveProfileWithWeight(db, example, 80, localDateString());
+  });
+
+  const pkg = {
+    app: 'tracker-finance',
+    format: 1,
+    accounts: [
+      { id: 'tb', name: 'T-Bank дебетовая', kind: 'card', currency: 'RUB' },
+      { id: 'scb', name: 'SCB', kind: 'bank', currency: 'THB' },
+    ],
+    transactions: [
+      {
+        account: 'tb',
+        date: '2026-11-07',
+        amount: -1250,
+        kind: 'expense',
+        category: 'Продукты',
+        counterparty: 'Пятёрочка',
+      },
+      {
+        account: 'tb',
+        date: '2026-11-20',
+        amount: 50000,
+        kind: 'income',
+        category: 'Зарплата и работа',
+      },
+      { account: 'tb', date: '2026-11-21', amount: -10000, kind: 'transfer' },
+      {
+        account: 'scb',
+        date: '2026-11-22',
+        amount: -100,
+        kind: 'expense',
+        category: 'Кафе и рестораны',
+        counterparty: 'Кофейня',
+      },
+    ],
+    rates: [
+      { currency: 'RUB', date: '2026-11-01', usd: 0.0125 },
+      { currency: 'THB', date: '2026-11-01', usd: 0.03 },
+    ],
+  };
+
+  function setClipboard(readText: () => Promise<string>) {
+    Object.defineProperty(navigator, 'clipboard', { value: { readText }, configurable: true });
+  }
+
+  it('empty → paste a package → preview → save → month totals in ₽ and $ → operations', async () => {
+    const user = userEvent.setup();
+    setClipboard(() => Promise.resolve('Вот пакет:\n```json\n' + JSON.stringify(pkg) + '\n```'));
+    renderAt('/');
+    await user.click(
+      within(await screen.findByRole('navigation', { name: 'Основная навигация' })).getByRole(
+        'link',
+        { name: /Деньги/ },
+      ),
+    );
+    expect(await screen.findByText('Здесь будут ваши деньги')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Вставить' }));
+    expect(await screen.findByText('Что изменится')).toBeInTheDocument();
+    expect(screen.getByText(/Всего: новых операций/)).toHaveTextContent('новых операций — 4');
+    expect(await db.finTx.count()).toBe(0); // nothing saved before «Сохранить»
+
+    await user.click(screen.getByRole('button', { name: 'Сохранить' }));
+    expect(await screen.findByText('Ноябрь 2026')).toBeInTheDocument();
+    // 1250 ₽ + 100 ฿ × 0,03 $ / 0,0125 $ = 1250 + 240 = 1490 ₽; the transfer does not count
+    const nb = (el: HTMLElement) => (el.textContent ?? '').replace(/[\u00a0\u202f]/g, ' ');
+    await waitFor(() => expect(nb(screen.getByTestId('money-spent'))).toBe('1 490 ₽'));
+    expect(await db.finTx.count()).toBe(4);
+
+    await user.click(screen.getByRole('radio', { name: '$ доллары' }));
+    await waitFor(() => expect(nb(screen.getByTestId('money-spent'))).toBe('18,63 $'));
+
+    await user.click(screen.getByRole('link', { name: /Все операции/ }));
+    expect(await screen.findByText('Пятёрочка')).toBeInTheDocument();
+    expect(screen.getByText('Найдено: 4')).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Счёт'), 'scb');
+    expect(screen.getByText('Найдено: 1')).toBeInTheDocument();
+    expect(screen.getByText('Кофейня')).toBeInTheDocument();
+    expect(screen.queryByText('Пятёрочка')).not.toBeInTheDocument();
+  });
+
+  it('a broken package is explained; clipboard refused → manual field; undo the last import', async () => {
+    const user = userEvent.setup();
+    setClipboard(() => Promise.reject(new Error('denied')));
+    renderAt('/money');
+    await user.click(await screen.findByRole('button', { name: 'Вставить' }));
+    const field = await screen.findByLabelText('Текст пакета');
+    fireEvent.change(field, {
+      target: {
+        value: JSON.stringify({
+          ...pkg,
+          transactions: [{ ...pkg.transactions[0], kind: 'покупка' }],
+        }),
+      },
+    });
+    await user.click(screen.getByRole('button', { name: 'Проверить' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('операция № 1');
+
+    fireEvent.change(screen.getByLabelText('Текст пакета'), {
+      target: { value: JSON.stringify(pkg) },
+    });
+    await user.click(screen.getByRole('button', { name: 'Проверить' }));
+    await user.click(await screen.findByRole('button', { name: 'Сохранить' }));
+    await waitFor(async () => expect(await db.finTx.count()).toBe(4));
+
+    await user.click(await screen.findByRole('button', { name: /Отменить последнюю загрузку/ }));
+    await user.click(await screen.findByRole('button', { name: 'Отменить загрузку' }));
+    await waitFor(async () => expect(await db.finTx.count()).toBe(0));
+    expect(await screen.findByText('Здесь будут ваши деньги')).toBeInTheDocument();
   });
 });

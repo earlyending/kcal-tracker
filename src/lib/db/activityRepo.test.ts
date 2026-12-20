@@ -85,7 +85,7 @@ describe('Dexie v3 → v4 migration', () => {
 
     db = new TrackerDB(name);
     await db.open();
-    expect(db.verno).toBe(4);
+    expect(db.verno).toBe(5);
     expect(await db.log.get('e1')).toEqual(entry);
     expect(await db.water.get('w1')).toEqual(drink);
     expect(await db.weights.get('2026-12-17')).toEqual({ date: '2026-12-17', kg: 80 });

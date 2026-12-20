@@ -75,6 +75,7 @@ describe('JSON backup', () => {
       sets: 0,
       water: 0,
       activity: 0,
+      finTx: 0,
       hasProfile: true,
     });
     await restoreBackup(other, parsed.backup);
@@ -227,7 +228,7 @@ describe('format 2: sets', () => {
     };
     await db.sets.add(set);
     const backup = await createBackup(db, 'test');
-    expect(backup.format).toBe(4);
+    expect(backup.format).toBe(5);
     const r2 = parseBackup(JSON.stringify(backup));
     expect(r2.ok && backupSummary(r2.backup).sets).toBe(1);
     await db.sets.clear();
@@ -280,7 +281,7 @@ describe('format 3: water', () => {
     const drink = { id: 'w1', date: '2026-12-17', ml: 250, createdAt: 5 };
     await db.water.add(drink);
     const backup = await createBackup(db, 'test');
-    expect(backup.format).toBe(4);
+    expect(backup.format).toBe(5);
     const r2 = parseBackup(JSON.stringify(backup));
     expect(r2.ok && backupSummary(r2.backup).water).toBe(1);
     await db.water.clear();
@@ -335,7 +336,7 @@ describe('format 4: activity', () => {
     const day = { date: '2026-12-18', activeKcal: 640, updatedAt: 7 };
     await db.activity.put(day);
     const backup = await createBackup(db, 'test');
-    expect(backup.format).toBe(4);
+    expect(backup.format).toBe(5);
     const r2 = parseBackup(JSON.stringify(backup));
     expect(r2.ok && backupSummary(r2.backup).activity).toBe(1);
     await db.activity.clear();

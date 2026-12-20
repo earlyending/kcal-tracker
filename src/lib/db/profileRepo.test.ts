@@ -33,10 +33,15 @@ afterEach(async () => {
 describe('schema v1', () => {
   it('creates all tables, including the ones for later phases', async () => {
     await db.open();
-    expect(db.verno).toBe(4);
+    expect(db.verno).toBe(5);
     expect(db.tables.map((t) => t.name).sort()).toEqual(
       [
         'activity',
+        'finAccounts',
+        'finBalances',
+        'finImports',
+        'finRates',
+        'finTx',
         'foods',
         'log',
         'profile',

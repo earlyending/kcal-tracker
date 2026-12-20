@@ -151,7 +151,8 @@ export function DataPage() {
         <h2 className="mb-1 font-semibold">Резервная копия</h2>
         <p className="text-muted mb-3 text-sm">
           Все данные хранятся только на этом телефоне. Сохраните копию в «Файлы» (или iCloud Drive),
-          чтобы не потерять их при удалении приложения.
+          чтобы не потерять их при удалении приложения. В копии есть и данные о деньгах: не
+          отправляйте её посторонним.
         </p>
         <p className="mb-3 text-sm">
           Последняя копия:{' '}
@@ -211,7 +212,7 @@ export function DataPage() {
               В копии от {formatDateTime(Date.parse(incoming.exportedAt))}: записей в дневнике —{' '}
               {summary.entries} (дней: {summary.days}), записей веса — {summary.weights}, своих
               продуктов — {summary.customFoods}, наборов — {summary.sets}, воды — {summary.water},
-              дней активности — {summary.activity}
+              дней активности — {summary.activity}, денежных операций — {summary.finTx}
               {summary.hasProfile ? ', профиль' : ''}.
             </p>
             <p className="text-danger mb-3 text-sm">

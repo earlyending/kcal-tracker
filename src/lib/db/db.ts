@@ -10,6 +10,7 @@ import type {
   WaterEntry,
   WeightEntry,
 } from './types';
+import type { FinAccount, FinBalance, FinImport, FinRate, FinTx } from '../finance/types';
 
 export const DB_NAME = 'kcal-tracker';
 
@@ -23,6 +24,11 @@ export class TrackerDB extends Dexie {
   sets!: EntityTable<MealSet, 'id'>;
   water!: EntityTable<WaterEntry, 'id'>;
   activity!: EntityTable<ActivityRecord, 'date'>;
+  finAccounts!: EntityTable<FinAccount, 'id'>;
+  finTx!: EntityTable<FinTx, 'id'>;
+  finBalances!: EntityTable<FinBalance, 'id'>;
+  finRates!: EntityTable<FinRate, 'id'>;
+  finImports!: EntityTable<FinImport, 'id'>;
 
   constructor(name = DB_NAME) {
     super(name);
@@ -49,6 +55,15 @@ export class TrackerDB extends Dexie {
     // NEVER edit once released either.
     this.version(4).stores({
       activity: 'date',
+    });
+    // Schema v5 (phase 9, «Деньги»): only adds tables, existing data is untouched.
+    // NEVER edit once released either.
+    this.version(5).stores({
+      finAccounts: 'id',
+      finTx: 'id, date, [account+date], importId',
+      finBalances: 'id, date, account',
+      finRates: 'id, [currency+date]',
+      finImports: 'id, importedAt',
     });
   }
 }

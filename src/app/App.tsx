@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import { AboutPage } from '../features/about/AboutPage';
 import { WatchSettingsPage } from '../features/health/WatchSettingsPage';
 import { MicrosPage } from '../features/micros/MicrosPage';
+import { MoneyPage } from '../features/money/MoneyPage';
+import { OpsPage } from '../features/money/OpsPage';
 import { Navigate, Route, Routes } from 'react-router';
 import { Layout } from './Layout';
 import { DiaryPage } from '../features/diary/DiaryPage';
@@ -73,6 +75,8 @@ export function App() {
           <Route path="entry/:id" element={<EntryEditPage />} />
           <Route path="micros" element={<MicrosPage />} />
           <Route path="stats" element={<StatsPage />} />
+          <Route path="money" element={<MoneyPage />} />
+          <Route path="money/ops" element={<OpsPage />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="profile/edit" element={<ProfileEditPage />} />
           <Route path="profile/norms" element={<NormsSettingsPage />} />

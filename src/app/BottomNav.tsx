@@ -1,4 +1,11 @@
-import { ChartNoAxesColumn, NotebookText, Plus, UserRound, type LucideIcon } from 'lucide-react';
+import {
+  ChartNoAxesColumn,
+  NotebookText,
+  Plus,
+  UserRound,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react';
 import { NavLink } from 'react-router';
 import { cn } from '../ui/cn';
 
@@ -8,6 +15,7 @@ const TABS: Tab[] = [
   { to: '/', label: 'Дневник', icon: NotebookText, end: true },
   { to: '/add', label: 'Добавить', icon: Plus },
   { to: '/stats', label: 'Статистика', icon: ChartNoAxesColumn },
+  { to: '/money', label: 'Деньги', icon: Wallet },
   { to: '/profile', label: 'Профиль', icon: UserRound },
 ];
 

@@ -12,16 +12,18 @@ import type {
   WaterEntry,
   WeightEntry,
 } from '../db/types';
+import type { FinAccount, FinBalance, FinImport, FinRate, FinTx } from '../finance/types';
 import { MEALS } from '../db/diaryRepo';
 import { formatNum } from '../format';
 import { scaleNutrients } from '../nutrition/entries';
 
 export const BACKUP_APP = 'kcal-tracker';
 /**
- * 2: adds data.sets («Наборы»); 3: adds data.water (phase 7); 4: adds data.activity (phase 8).
+ * 2: adds data.sets («Наборы»); 3: adds data.water (phase 7); 4: adds data.activity (phase 8);
+ * 5: adds data.finAccounts, finTx, finBalances, finRates, finImports («Деньги», phase 9).
  * Older files are still accepted: missing tables become empty.
  */
-export const BACKUP_FORMAT = 4;
+export const BACKUP_FORMAT = 5;
 export const LAST_BACKUP_KEY = 'lastBackupAt';
 
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
@@ -102,6 +104,43 @@ const backupSchema = z.object({
       .array(z.looseObject({ id: z.string().min(1), date, ml: num.positive(), createdAt: num }))
       .default([]),
     activity: z.array(z.looseObject({ date, activeKcal: nonNeg, updatedAt: num })).default([]),
+    finAccounts: z
+      .array(z.looseObject({ id: z.string().min(1), name: z.string(), currency: z.string() }))
+      .default([]),
+    finTx: z
+      .array(
+        z.looseObject({
+          id: z.string().min(1),
+          account: z.string().min(1),
+          date,
+          amount: num,
+          currency: z.string().min(1),
+          kind: z.enum(['expense', 'income', 'transfer', 'exchange', 'fee', 'refund', 'ignore']),
+        }),
+      )
+      .default([]),
+    finBalances: z
+      .array(
+        z.looseObject({
+          id: z.string().min(1),
+          account: z.string().min(1),
+          asset: z.string().min(1),
+          amount: num,
+          date,
+        }),
+      )
+      .default([]),
+    finRates: z
+      .array(
+        z.looseObject({
+          id: z.string().min(1),
+          currency: z.string().min(1),
+          date,
+          usd: num.positive(),
+        }),
+      )
+      .default([]),
+    finImports: z.array(z.looseObject({ id: z.string().min(1), importedAt: num })).default([]),
   }),
 });
 
@@ -120,6 +159,11 @@ export type Backup = {
     sets: MealSet[];
     water: WaterEntry[];
     activity: ActivityRecord[];
+    finAccounts: FinAccount[];
+    finTx: FinTx[];
+    finBalances: FinBalance[];
+    finRates: FinRate[];
+    finImports: FinImport[];
   };
 };
 
@@ -140,6 +184,11 @@ export async function createBackup(
       db.sets,
       db.water,
       db.activity,
+      db.finAccounts,
+      db.finTx,
+      db.finBalances,
+      db.finRates,
+      db.finImports,
     ],
     async () => ({
       app: BACKUP_APP,
@@ -156,6 +205,12 @@ export async function createBackup(
         sets: await db.sets.toArray(),
         water: await db.water.toArray(),
         activity: await db.activity.toArray(),
+        finAccounts: await db.finAccounts.toArray(),
+        finTx: await db.finTx.toArray(),
+        finBalances: await db.finBalances.toArray(),
+        finRates: await db.finRates.toArray(),
+        // the undo copy of the last money import would double the file: it is not saved
+        finImports: (await db.finImports.toArray()).map(({ undo: _undo, ...rest }) => rest),
       },
     }),
   );
@@ -200,6 +255,7 @@ export function backupSummary(b: Backup) {
     sets: b.data.sets.length,
     water: b.data.water.length,
     activity: b.data.activity.length,
+    finTx: b.data.finTx.length,
     hasProfile: b.data.profile.length > 0,
   };
 }
@@ -216,6 +272,11 @@ export async function restoreBackup(db: TrackerDB, b: Backup): Promise<void> {
     db.sets,
     db.water,
     db.activity,
+    db.finAccounts,
+    db.finTx,
+    db.finBalances,
+    db.finRates,
+    db.finImports,
   ];
   await db.transaction('rw', tables, async () => {
     await Promise.all(tables.map((t) => t.clear()));
@@ -228,6 +289,11 @@ export async function restoreBackup(db: TrackerDB, b: Backup): Promise<void> {
     await db.sets.bulkAdd(b.data.sets);
     await db.water.bulkAdd(b.data.water);
     await db.activity.bulkAdd(b.data.activity);
+    await db.finAccounts.bulkAdd(b.data.finAccounts);
+    await db.finTx.bulkAdd(b.data.finTx);
+    await db.finBalances.bulkAdd(b.data.finBalances);
+    await db.finRates.bulkAdd(b.data.finRates);
+    await db.finImports.bulkAdd(b.data.finImports);
   });
 }
 
