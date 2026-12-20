@@ -118,7 +118,7 @@ export function NutritionSection({
     filledDates.length > 0
       ? filledDates.reduce((sum, d) => sum + targetFor(d), 0) / filledDates.length
       : target;
-  const variableTarget = filledDates.some((d) => targets.has(d));
+  const variableTarget = filledDates.some((d) => targetFor(d) !== target);
   const move = (dir: -1 | 1) =>
     setAnchor((a) => (mode === 'week' ? addDays(a, 7 * dir) : shiftMonth(a, dir)));
   const nextDisabled = addDays(last, 1) > today;

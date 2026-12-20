@@ -6,6 +6,7 @@ import type { Norms } from '../../lib/nutrition/norms';
 import { Card } from '../../ui/controls';
 import { IconTile } from '../../ui/IconTile';
 import { ActivitySyncControls } from './ActivitySyncControls';
+import { MANUAL_KCAL_HINT } from './watchTexts';
 
 function updatedLabel(at: number, today: string): string {
   const d = new Date(at);
@@ -45,10 +46,14 @@ export function ActivityCard({
         </div>
       </div>
       <p className="text-muted mt-3 text-xs" data-testid="activity-explain">
-        {norms?.activitySource === 'watch'
-          ? `Расход: ${norms.explanations.tdee}. Норма дня — от этого расхода.`
-          : 'Без данных часов норма считается по уровню активности из профиля.'}
-        {date === today && ' Сегодня активность растёт — обновите после тренировки или вечером.'}
+        {norms?.overridden.kcal
+          ? `Норма калорий задана вручную (${formatNum(norms.values.kcal, 0)} ккал), активность с часов на неё не влияет. ${MANUAL_KCAL_HINT}`
+          : norms?.activitySource === 'watch'
+            ? `Расход: ${norms.explanations.tdee}. Норма дня — от этого расхода.`
+            : 'Без данных часов норма считается по уровню активности из профиля.'}
+        {date === today &&
+          !norms?.overridden.kcal &&
+          ' Сегодня активность растёт — обновите после тренировки или вечером.'}
       </p>
       <ActivitySyncControls compact />
     </Card>

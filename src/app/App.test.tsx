@@ -1326,6 +1326,62 @@ describe('Apple Watch activity (phase 8)', () => {
     expect(screen.queryByTestId('activity-total')).not.toBeInTheDocument();
   });
 
+  it('review fix: a manual kcal norm wins over the watch and the app says so everywhere', async () => {
+    const today = localDateString();
+    await saveProfileWithWeight(
+      db,
+      { ...example, overrides: { kcal: 2000 }, watch: { enabled: true, trustPercent: 100 } },
+      80,
+      today,
+    );
+    await db.activity.put({ date: today, activeKcal: 640, updatedAt: 1 });
+
+    renderAt('/');
+    expect(await screen.findByTestId('target')).toHaveTextContent('2000');
+    expect(screen.getByTestId('activity-explain')).toHaveTextContent(
+      'Норма калорий задана вручную (2000 ккал), активность с часов на неё не влияет',
+    );
+    cleanup();
+    renderAt('/profile/watch');
+    expect(await screen.findByRole('note')).toHaveTextContent('Норма калорий задана вручную');
+    expect(await screen.findByTestId('activity-days')).not.toHaveTextContent('норма');
+    cleanup();
+    renderAt('/profile/norms');
+    expect(
+      await screen.findByText(/Калории, заданные вручную, главнее Apple Watch/),
+    ).toBeInTheDocument();
+  });
+
+  it('stats: a training day is judged by its own norm, the average target is marked «≈»', async () => {
+    const today = localDateString();
+    await saveProfileWithWeight(
+      db,
+      { ...example, watch: { enabled: true, trustPercent: 100 } },
+      80,
+      today,
+    );
+    // 2300 kcal eaten on a 640-kcal day: norm 1870 → 123 % → «перебор»; without the watch 2210 → ok
+    await db.log.add({
+      id: 'e1',
+      date: today,
+      meal: 'lunch',
+      snapshot: { name: 'x', per100g: { kcal: 2300 } },
+      grams: 100,
+      createdAt: 1,
+    });
+    await db.activity.put({ date: today, activeKcal: 640, updatedAt: 1 });
+    renderAt('/stats');
+    expect(await screen.findByTestId('avg-kcal')).toHaveTextContent('2300 из ≈ 1870 ккал');
+    expect(screen.getByTestId('status-counts')).toHaveTextContent('перебор: 1');
+    expect(screen.getByTestId('balance')).toHaveTextContent('+430 ккал');
+
+    // no «≈» when the watch day happens to give the same target as the profile
+    await db.profile.update('me', { overrides: { kcal: 2000 } });
+    await waitFor(() =>
+      expect(screen.getByTestId('avg-kcal')).toHaveTextContent('2300 из 2000 ккал'),
+    );
+  });
+
   it('junk in the clipboard: a clear error, nothing saved', async () => {
     const user = userEvent.setup();
     await saveProfileWithWeight(db, example, 80, localDateString());

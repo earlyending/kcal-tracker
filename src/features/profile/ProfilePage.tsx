@@ -159,9 +159,12 @@ export function ProfilePage() {
             {weightKg === undefined ? 'вес не указан' : `${formatNum(weightKg)} кг`}
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
-            <span className="border-input rounded-full border px-2.5 py-0.5">
-              {profile.watch?.enabled ? 'Активность: Apple Watch' : activityTitle}
-            </span>
+            <span className="border-input rounded-full border px-2.5 py-0.5">{activityTitle}</span>
+            {profile.watch?.enabled && (
+              <span className="rounded-full bg-rose-400/15 px-2.5 py-0.5 text-rose-300">
+                Apple Watch
+              </span>
+            )}
             <span className="bg-accent/15 text-accent rounded-full px-2.5 py-0.5">
               {goalTitle}
               {profile.goal !== 'maintain' && result.ok

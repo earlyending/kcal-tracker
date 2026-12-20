@@ -106,6 +106,8 @@ function NormsForm({ profile, weightKg }: { profile: Profile; weightKg: number |
         <p className="text-muted mb-4 text-sm">
           Пустое поле — значение по расчёту (серым). Впишите своё число, чтобы задать его вручную.
           Если задать только калории, белки, жиры и углеводы пересчитаются от них.
+          {profile.watch?.enabled &&
+            ' Калории, заданные вручную, главнее Apple Watch: активность с часов перестанет менять норму.'}
         </p>
         <div className="space-y-3">
           {FIELDS.map(({ key, label, unit }) => (

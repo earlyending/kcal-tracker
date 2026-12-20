@@ -11,12 +11,13 @@ import { WATCH_TRUST } from '../../lib/nutrition/constants';
 import { computeNorms } from '../../lib/nutrition/norms';
 import type { Profile } from '../../lib/nutrition/types';
 import { BackButton } from '../../ui/BackButton';
-import { Card, Segmented } from '../../ui/controls';
+import { Card, Segmented, Warning } from '../../ui/controls';
 import { IconTile } from '../../ui/IconTile';
 import { PageTitle } from '../../ui/Placeholder';
 import { useProfileData } from '../profile/useProfileData';
 import { ActivitySyncControls } from './ActivitySyncControls';
 import { ShortcutGuide } from './ShortcutGuide';
+import { MANUAL_KCAL_HINT } from './watchTexts';
 
 const TRUST_OPTIONS = Array.from(
   { length: (WATCH_TRUST.max - WATCH_TRUST.min) / WATCH_TRUST.step + 1 },
@@ -49,11 +50,21 @@ function WatchSettings({ profile, weightKg }: { profile: Profile; weightKg: numb
   const trust = clampTrust(profile.watch?.trustPercent);
   const save = (patch: Partial<NonNullable<Profile['watch']>>) =>
     void updateProfile(db, { watch: { enabled, trustPercent: trust, ...patch } });
+  // a manual kcal norm wins over the watch (§13): say so instead of silently ignoring the data
+  const today0 = computeNorms(profile, weightKg, today);
+  const manualKcal =
+    today0.ok && today0.norms.overridden.kcal ? today0.norms.values.kcal : undefined;
 
   return (
     <section>
       <BackButton to="/profile" label="Профиль" />
       <PageTitle>Apple Watch и Здоровье</PageTitle>
+      {manualKcal !== undefined && (
+        <Warning>
+          Норма калорий задана вручную ({formatNum(manualKcal, 0)} ккал), поэтому активность с часов
+          на неё сейчас не влияет. {MANUAL_KCAL_HINT}
+        </Warning>
+      )}
 
       <Card>
         <div className="mb-3 flex items-center gap-3">
@@ -121,7 +132,7 @@ function WatchSettings({ profile, weightKg }: { profile: Profile; weightKg: numb
                   </span>
                   <span>
                     {formatNum(d.activeKcal, 0)} ккал
-                    {r?.ok && (
+                    {r?.ok && manualKcal === undefined && (
                       <span className="text-muted">
                         {' '}
                         → норма {formatNum(r.norms.values.kcal, 0)}

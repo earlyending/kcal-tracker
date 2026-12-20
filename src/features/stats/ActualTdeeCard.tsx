@@ -77,6 +77,8 @@ export function ActualTdeeCard({
     profile.sex,
   );
   const current = norms.values.kcal;
+  // StatsPage passes the norm without the day's activity: with the watch it changes day by day
+  const watchOn = profile.watch?.enabled === true && !norms.overridden.kcal;
   const same = suggestion.kcal === current;
 
   async function apply() {
@@ -112,7 +114,14 @@ export function ActualTdeeCard({
           </span>
         </div>
         <div className="text-muted flex text-xs">
-          <span className="flex-1">Сейчас{norms.overridden.kcal ? ' (задана вручную)' : ''}</span>
+          <span className="flex-1">
+            Сейчас
+            {norms.overridden.kcal
+              ? ' (задана вручную)'
+              : watchOn
+                ? ' (в дни без данных часов)'
+                : ''}
+          </span>
           <span>{kcal(current)}</span>
         </div>
       </div>
@@ -144,7 +153,9 @@ export function ActualTdeeCard({
             onConfirm={() => void apply()}
           >
             Норма калорий станет {kcal(suggestion.kcal)}, белки, жиры и углеводы пересчитаются от
-            неё. Вернуть расчёт по формуле можно в «Профиль → Нормы».
+            неё. Вернуть расчёт по формуле можно в «Профиль → Настроить норму вручную».
+            {watchOn &&
+              ' Это ручная норма: Apple Watch перестанет менять её по дням. Чтобы оставить часы, лучше уменьшите «Доверие к часам».'}
           </ConfirmDialog>
         </>
       )}
