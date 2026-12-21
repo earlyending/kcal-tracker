@@ -1460,7 +1460,7 @@ describe('money (phase 9)', () => {
     expect(await db.finTx.count()).toBe(0); // nothing saved before «Сохранить»
 
     await user.click(screen.getByRole('button', { name: 'Сохранить' }));
-    expect(await screen.findByText('Ноябрь 2026')).toBeInTheDocument();
+    expect(await screen.findByTestId('money-period')).toHaveTextContent('Ноябрь 2026');
     // 1250 ₽ + 100 ฿ × 0,03 $ / 0,0125 $ = 1250 + 240 = 1490 ₽; the transfer does not count
     const nb = (el: HTMLElement) => (el.textContent ?? '').replace(/[\u00a0\u202f]/g, ' ');
     await waitFor(() => expect(nb(screen.getByTestId('money-spent'))).toBe('1 490 ₽'));
@@ -1469,13 +1469,48 @@ describe('money (phase 9)', () => {
     await user.click(screen.getByRole('radio', { name: '$ доллары' }));
     await waitFor(() => expect(nb(screen.getByTestId('money-spent'))).toBe('18,63 $'));
 
-    await user.click(screen.getByRole('link', { name: /Все операции/ }));
-    expect(await screen.findByText('Пятёрочка')).toBeInTheDocument();
-    expect(screen.getByText('Найдено: 4')).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: '₽ рубли' }));
+
+    // categories right on the main screen: tap → its operations → tap → details
+    const categories = screen
+      .getByRole('heading', { name: 'Траты по категориям' })
+      .closest('section');
+    if (!categories) throw new Error('no categories card');
+    const food = within(categories).getByRole('button', { name: /Продукты/ });
+    await waitFor(() => expect(food).toHaveTextContent('1 250 ₽'));
+    expect(food).toHaveAttribute('aria-expanded', 'false');
+    await user.click(food);
+    expect(food).toHaveAttribute('aria-expanded', 'true');
+    await user.click(within(categories).getByRole('button', { name: /Пятёрочка/ }));
+    const sheet = await screen.findByRole('dialog');
+    expect(sheet).toHaveTextContent('Пятёрочка');
+    expect(sheet).toHaveTextContent('T-Bank дебетовая');
+    expect(sheet).toHaveTextContent('Трата');
+    expect(
+      within(sheet).getByRole('link', { name: /Все операции «Пятёрочка»/ }),
+    ).toBeInTheDocument();
+    await user.click(within(sheet).getByRole('button', { name: 'Закрыть' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+    // income card and the previous month: nothing there, arrows move the period
+    expect(screen.getByRole('heading', { name: 'Доходы по категориям' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Предыдущий период' }));
+    expect(screen.getByTestId('money-period')).toHaveTextContent('Октябрь 2026');
+    expect(screen.getByText('За этот период трат и доходов нет.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Следующий период' }));
+
+    await user.click(screen.getByRole('link', { name: /Все операции за период \(4\)/ }));
+    expect(await screen.findByTestId('ops-found')).toHaveTextContent('Найдено: 4');
+    expect(screen.getByTestId('money-period')).toHaveTextContent('Ноябрь 2026');
     await user.selectOptions(screen.getByLabelText('Счёт'), 'scb');
-    expect(screen.getByText('Найдено: 1')).toBeInTheDocument();
+    expect(screen.getByTestId('ops-found')).toHaveTextContent('Найдено: 1 · траты 240 ₽');
     expect(screen.getByText('Кофейня')).toBeInTheDocument();
     expect(screen.queryByText('Пятёрочка')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Сбросить' }));
+    await user.click(screen.getByRole('radio', { name: 'Доходы' }));
+    expect(screen.getByTestId('ops-found')).toHaveTextContent('Найдено: 1');
+    await user.type(screen.getByLabelText('Поиск'), 'пятёр');
+    expect(screen.getByTestId('ops-found')).toHaveTextContent('Найдено: 0');
   });
 
   it('a broken package is explained; clipboard refused → manual field; undo the last import', async () => {

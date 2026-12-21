@@ -46,10 +46,63 @@ export function periodTotals(
   return { spent, earned, net: earned - spent, unconverted, counted };
 }
 
-/** First and last day of the month that contains `date`. */
-export function monthRange(date: string): { from: string; to: string } {
-  const [y, m] = date.split('-').map(Number) as [number, number];
-  const last = new Date(y, m, 0).getDate();
-  const mm = String(m).padStart(2, '0');
-  return { from: `${y}-${mm}-01`, to: `${y}-${mm}-${String(last).padStart(2, '0')}` };
+export const NO_CATEGORY = 'Без категории';
+
+/** Category of an operation for the breakdown: a fee without one is «Комиссии». */
+export function categoryOf(t: FinTx): string {
+  return t.category ?? (t.kind === 'fee' ? 'Комиссии' : NO_CATEGORY);
+}
+
+export type CategoryRow = {
+  category: string;
+  /** Positive: money spent (purchases − refunds) or earned in this category */
+  total: number;
+  /** Operations of the category in the period (refunds included) */
+  count: number;
+  /** total / sum of all positive totals, 0…1 */
+  share: number;
+};
+
+/**
+ * Spending or earnings by category (FINANCE_MATH §4): a refund lowers its own category,
+ * biggest first. Categories that net to zero or less (fully refunded) go last with share 0.
+ */
+export function categoryBreakdown(
+  txs: FinTx[],
+  side: 'spending' | 'income',
+  target: ViewCurrency,
+  book: RateBook,
+  from?: string,
+  to?: string,
+): { rows: CategoryRow[]; total: number; unconverted: number } {
+  const sums = new Map<string, { total: number; count: number }>();
+  let unconverted = 0;
+  for (const t of txs) {
+    if ((from && t.date < from) || (to && t.date > to)) continue;
+    const counts = side === 'spending' ? SPENDING_KINDS.has(t.kind) : t.kind === 'income';
+    if (!counts) continue;
+    const value = valueIn(t, target, book);
+    const key = categoryOf(t);
+    const row = sums.get(key) ?? { total: 0, count: 0 };
+    row.count++;
+    if (value === undefined) unconverted++;
+    else row.total += side === 'spending' ? -value : value;
+    sums.set(key, row);
+  }
+  const positive = [...sums.values()].reduce((s, r) => s + Math.max(0, r.total), 0);
+  const rows = [...sums.entries()]
+    .map(([category, r]) => ({
+      category,
+      total: r.total,
+      count: r.count,
+      share: positive > 0 ? Math.max(0, r.total) / positive : 0,
+    }))
+    .sort((a, b) => b.total - a.total || a.category.localeCompare(b.category, 'ru'));
+  return { rows, total: rows.reduce((s, r) => s + r.total, 0), unconverted };
+}
+
+/** Change against the previous period in %, or undefined when there was nothing to compare with. */
+export function changePercent(current: number, previous: number): number | undefined {
+  if (!(previous > 0)) return undefined;
+  return ((current - previous) / previous) * 100;
 }

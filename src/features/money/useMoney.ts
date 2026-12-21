@@ -1,7 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo } from 'react';
+import { useSearchParams } from 'react-router';
+import { localDateString } from '../../lib/date';
 import { db } from '../../lib/db/db';
 import { makeRateBook, type RateBook, type ViewCurrency } from '../../lib/finance/convert';
+import { parsePeriodParam, periodOf, periodParam, type Period } from '../../lib/finance/period';
 import type { FinAccount, FinImport, FinTx } from '../../lib/finance/types';
 
 export type MoneyData = {
@@ -46,3 +49,30 @@ export const CURRENCY_OPTIONS: { value: ViewCurrency; title: string }[] = [
   { value: 'RUB', title: '₽ рубли' },
   { value: 'USD', title: '$ доллары' },
 ];
+
+/**
+ * The period of the money screens, kept in the address (?p=2026-12 | 2026 | all) so «Назад»
+ * comes back to it. Default: the month of the newest operation (packages come every few weeks).
+ */
+export function usePeriod(newest: string | undefined): [Period, (p: Period) => void] {
+  const [params, setParams] = useSearchParams();
+  const period =
+    parsePeriodParam(params.get('p')) ?? periodOf('month', newest ?? localDateString());
+  const set = (p: Period) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set('p', periodParam(p));
+        return next;
+      },
+      { replace: true },
+    );
+  return [period, set];
+}
+
+export function newestDate(txs: FinTx[]): string | undefined {
+  return txs.reduce<string | undefined>(
+    (max, t) => (!max || t.date > max ? t.date : max),
+    undefined,
+  );
+}

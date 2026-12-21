@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { makeRateBook, valueIn } from './convert';
 import { formatAmount, formatMoney, formatSignedAmount } from './money';
-import { monthRange, periodTotals } from './summary';
+import {
+  inPeriod,
+  parsePeriodParam,
+  periodInWords,
+  periodOf,
+  periodParam,
+  periodRange,
+  periodTitle,
+  shiftPeriod,
+} from './period';
+import { categoryBreakdown, changePercent, periodTotals } from './summary';
 import type { FinKind, FinTx } from './types';
 
 // 1 ₽ = 0,0125 $ (80 ₽ за доллар) in November, 0,0100 $ (100 ₽) from December; 1 ฿ = 0,03 $
@@ -105,10 +115,11 @@ describe('periodTotals', () => {
     });
   });
 
-  it('month range handles month lengths and leap years', () => {
-    expect(monthRange('2026-11-17')).toEqual({ from: '2026-11-01', to: '2026-11-30' });
-    expect(monthRange('2028-02-03')).toEqual({ from: '2028-02-01', to: '2028-02-29' });
-    expect(monthRange('2026-12-31')).toEqual({ from: '2026-12-01', to: '2026-12-31' });
+  it('changePercent: nothing to compare with → undefined', () => {
+    expect(changePercent(150, 100)).toBe(50);
+    expect(changePercent(50, 100)).toBe(-50);
+    expect(changePercent(10, 0)).toBeUndefined();
+    expect(changePercent(10, -5)).toBeUndefined();
   });
 });
 
@@ -123,5 +134,131 @@ describe('money formatting', () => {
     expect(nb(formatAmount(0.00012345, 'BTC'))).toBe('0,00012345 BTC');
     expect(nb(formatSignedAmount(250, 'USDT'))).toBe('+250 USDT');
     expect(nb(formatSignedAmount(-3, 'THB'))).toBe('-3 ฿');
+  });
+});
+
+describe('periods', () => {
+  it('ranges handle month lengths and leap years; all time has no limits', () => {
+    expect(periodRange(periodOf('month', '2026-11-17'))).toEqual({
+      from: '2026-11-01',
+      to: '2026-11-30',
+    });
+    expect(periodRange(periodOf('month', '2028-02-03'))).toEqual({
+      from: '2028-02-01',
+      to: '2028-02-29',
+    });
+    expect(periodRange(periodOf('year', '2026-05-05'))).toEqual({
+      from: '2026-01-01',
+      to: '2026-12-31',
+    });
+    expect(periodRange({ kind: 'all' })).toEqual({});
+  });
+
+  it('shift crosses year borders; all time does not move', () => {
+    expect(shiftPeriod({ kind: 'month', year: 2026, month: 1 }, -1)).toEqual({
+      kind: 'month',
+      year: 2025,
+      month: 12,
+    });
+    expect(shiftPeriod({ kind: 'month', year: 2026, month: 12 }, 1)).toEqual({
+      kind: 'month',
+      year: 2027,
+      month: 1,
+    });
+    expect(shiftPeriod({ kind: 'year', year: 2026 }, -1)).toEqual({ kind: 'year', year: 2025 });
+    expect(shiftPeriod({ kind: 'all' }, 1)).toEqual({ kind: 'all' });
+  });
+
+  it('titles and words', () => {
+    expect(periodTitle({ kind: 'month', year: 2026, month: 12 })).toBe('Декабрь 2026');
+    expect(periodTitle({ kind: 'year', year: 2026 })).toBe('2026 год');
+    expect(periodTitle({ kind: 'all' })).toBe('Всё время');
+    const dec = { kind: 'month', year: 2026, month: 12 } as const;
+    expect(periodInWords({ kind: 'month', year: 2026, month: 11 }, dec)).toBe('в ноябре');
+    expect(
+      periodInWords(
+        { kind: 'month', year: 2025, month: 12 },
+        { kind: 'month', year: 2026, month: 1 },
+      ),
+    ).toBe('в декабре 2025');
+    expect(periodInWords({ kind: 'year', year: 2025 })).toBe('в 2025 году');
+  });
+
+  it('address form round-trips; junk is ignored', () => {
+    for (const p of [
+      { kind: 'month', year: 2026, month: 3 },
+      { kind: 'year', year: 2026 },
+      { kind: 'all' },
+    ] as const) {
+      expect(parsePeriodParam(periodParam(p))).toEqual(p);
+    }
+    expect(periodParam({ kind: 'month', year: 2026, month: 3 })).toBe('2026-03');
+    expect(parsePeriodParam('2026-13')).toBeUndefined();
+    expect(parsePeriodParam('вчера')).toBeUndefined();
+    expect(parsePeriodParam(null)).toBeUndefined();
+  });
+
+  it('inPeriod', () => {
+    expect(inPeriod({ kind: 'month', year: 2026, month: 11 }, '2026-11-30')).toBe(true);
+    expect(inPeriod({ kind: 'month', year: 2026, month: 11 }, '2026-12-01')).toBe(false);
+    expect(inPeriod({ kind: 'all' }, '1999-01-01')).toBe(true);
+  });
+});
+
+describe('categoryBreakdown', () => {
+  const txs = [
+    tx('expense', -1000, 'RUB', '2026-11-10', { category: 'Продукты' }),
+    tx('expense', -500, 'RUB', '2026-11-11', { category: 'Продукты' }),
+    tx('expense', -153838, 'RUB', '2026-11-26', { category: 'Техника и электроника' }),
+    tx('refund', 153838, 'RUB', '2026-11-26', { category: 'Техника и электроника' }),
+    tx('expense', -100, 'THB', '2026-11-12', { category: 'Кафе и рестораны' }), // 240 ₽
+    tx('fee', -30),
+    tx('expense', -70),
+    tx('transfer', -5000, 'RUB', '2026-11-12', { category: 'Продукты' }),
+    tx('income', 8000, 'RUB', '2026-11-20', { category: 'Зарплата и работа' }),
+    tx('expense', -999, 'RUB', '2026-12-02', { category: 'Продукты' }),
+  ];
+
+  it('spending: refunds net out in their own category, fees without one are «Комиссии»', () => {
+    const { rows, total } = categoryBreakdown(
+      txs,
+      'spending',
+      'RUB',
+      book,
+      '2026-11-01',
+      '2026-11-30',
+    );
+    expect(rows.map((r) => [r.category, Math.round(r.total), r.count])).toEqual([
+      ['Продукты', 1500, 2],
+      ['Кафе и рестораны', 240, 1],
+      ['Без категории', 70, 1],
+      ['Комиссии', 30, 1],
+      ['Техника и электроника', 0, 2], // fully refunded: last, share 0
+    ]);
+    expect(Math.round(total)).toBe(1840);
+    expect(rows[0]?.share).toBeCloseTo(1500 / 1840);
+    expect(rows[4]?.share).toBe(0);
+  });
+
+  it('income side and empty periods', () => {
+    expect(categoryBreakdown(txs, 'income', 'RUB', book).rows).toEqual([
+      { category: 'Зарплата и работа', total: 8000, count: 1, share: 1 },
+    ]);
+    expect(categoryBreakdown(txs, 'spending', 'RUB', book, '2020-01-01', '2020-01-31')).toEqual({
+      rows: [],
+      total: 0,
+      unconverted: 0,
+    });
+  });
+
+  it('operations without a rate are counted but not summed', () => {
+    const r = categoryBreakdown(
+      [tx('expense', -5, 'EUR', '2026-11-10', { category: 'X' })],
+      'spending',
+      'RUB',
+      book,
+    );
+    expect(r.unconverted).toBe(1);
+    expect(r.rows[0]).toMatchObject({ category: 'X', total: 0, count: 1 });
   });
 });

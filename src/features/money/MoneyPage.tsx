@@ -1,34 +1,35 @@
-import { ChevronRight, ListOrdered, Wallet } from 'lucide-react';
+import { ChevronRight, History, Wallet } from 'lucide-react';
 import { Link } from 'react-router';
 import { formatShortDate } from '../../lib/date';
 import { ACCOUNT_KIND_LABEL, formatMoney } from '../../lib/finance/money';
-import { monthRange, periodTotals } from '../../lib/finance/summary';
+import {
+  inPeriod,
+  periodInWords,
+  periodParam,
+  periodRange,
+  shiftPeriod,
+  type Period,
+} from '../../lib/finance/period';
+import { changePercent, periodTotals } from '../../lib/finance/summary';
 import type { FinAccount, FinTx } from '../../lib/finance/types';
 import { Card, Segmented } from '../../ui/controls';
 import { IconTile } from '../../ui/IconTile';
 import { PageTitle } from '../../ui/Placeholder';
+import { CategoriesCard } from './CategoriesCard';
 import { ImportCard } from './ImportCard';
-import { CURRENCY_OPTIONS, useMoneyData, useViewCurrency } from './useMoney';
+import { PeriodBar } from './PeriodBar';
+import { TxList, type TxContext } from './TxList';
+import { byNewest } from './txUtils';
+import {
+  CURRENCY_OPTIONS,
+  newestDate,
+  useMoneyData,
+  usePeriod,
+  useViewCurrency,
+  type MoneyData,
+} from './useMoney';
 
-const MONTHS = [
-  'Январь',
-  'Февраль',
-  'Март',
-  'Апрель',
-  'Май',
-  'Июнь',
-  'Июль',
-  'Август',
-  'Сентябрь',
-  'Октябрь',
-  'Ноябрь',
-  'Декабрь',
-];
-
-function monthTitle(date: string): string {
-  const [y, m] = date.split('-').map(Number) as [number, number];
-  return `${MONTHS[m - 1] ?? ''} ${y}`;
-}
+const RECENT = 5;
 
 function EmptyState() {
   return (
@@ -50,6 +51,98 @@ function EmptyState() {
   );
 }
 
+function SummaryCard({
+  data,
+  period,
+  ctx,
+  newest,
+}: {
+  data: MoneyData;
+  period: Period;
+  ctx: TxContext;
+  newest?: string;
+}) {
+  const { from, to } = periodRange(period);
+  const totals = periodTotals(data.txs, ctx.currency, data.book, from, to);
+  const prevPeriod = shiftPeriod(period, -1);
+  const prev =
+    period.kind === 'all'
+      ? undefined
+      : periodTotals(
+          data.txs,
+          ctx.currency,
+          data.book,
+          periodRange(prevPeriod).from,
+          periodRange(prevPeriod).to,
+        );
+  const change = prev ? changePercent(totals.spent, prev.spent) : undefined;
+  const partial = newest && to && newest < to && inPeriod(period, newest);
+  return (
+    <Card>
+      <p className="text-muted text-sm">
+        Потрачено{partial ? ` · данные по ${formatShortDate(newest)}` : ''}
+      </p>
+      <p
+        data-testid="money-spent"
+        className="text-[40px] leading-none font-bold tracking-tight tabular-nums"
+      >
+        {formatMoney(totals.spent, ctx.currency)}
+      </p>
+      {change !== undefined && Math.abs(change) >= 1 && (
+        <p className="text-muted mt-1.5 text-sm" data-testid="money-change">
+          {change > 0 ? '▲' : '▼'} на {Math.round(Math.abs(change))} %{' '}
+          {change > 0 ? 'больше' : 'меньше'}, чем {periodInWords(prevPeriod, period)}
+        </p>
+      )}
+      <div className="border-border mt-4 grid grid-cols-2 gap-3 border-t pt-3">
+        <div>
+          <p className="text-muted text-sm">Заработано</p>
+          <p className="text-lg font-semibold tabular-nums">
+            {formatMoney(totals.earned, ctx.currency)}
+          </p>
+        </div>
+        <div>
+          <p className="text-muted text-sm">Разница</p>
+          <p className="text-lg font-semibold tabular-nums">
+            {totals.net > 0 ? '+' : ''}
+            {formatMoney(totals.net, ctx.currency)}
+          </p>
+        </div>
+      </div>
+      {totals.unconverted > 0 && (
+        <p className="text-warning mt-3 text-xs">
+          Без курса и не вошли в сумму: {totals.unconverted} операций. Попросите Claude добавить
+          курсы (rates) в пакет.
+        </p>
+      )}
+      {totals.counted === 0 && (
+        <p className="text-muted mt-3 text-sm">За этот период трат и доходов нет.</p>
+      )}
+    </Card>
+  );
+}
+
+function RecentCard({ txs, period, ctx }: { txs: FinTx[]; period: Period; ctx: TxContext }) {
+  const inside = txs.filter((t) => inPeriod(period, t.date)).sort(byNewest);
+  if (inside.length === 0) return null;
+  return (
+    <Card className="px-0 pb-0">
+      <div className="mb-2 flex items-center gap-3 px-4">
+        <IconTile icon={History} tone="emerald" size="sm" />
+        <h2 className="font-semibold">Последние операции</h2>
+      </div>
+      <TxList txs={inside.slice(0, RECENT)} ctx={ctx} showDate className="border-border border-t" />
+      <Link
+        to={`/money/ops?p=${periodParam(period)}`}
+        className="text-accent border-border flex min-h-12 items-center gap-1 border-t px-4 text-sm font-medium"
+      >
+        Все операции за период ({inside.length})
+        <ChevronRight className="size-4" aria-hidden="true" />
+      </Link>
+    </Card>
+  );
+}
+
 function AccountsCard({ accounts, txs }: { accounts: FinAccount[]; txs: FinTx[] }) {
   const stats = new Map<string, { count: number; last?: string }>();
   for (const t of txs) {
@@ -65,17 +158,22 @@ function AccountsCard({ accounts, txs }: { accounts: FinAccount[]; txs: FinTx[] 
         {accounts.map((a) => {
           const s = stats.get(a.id);
           return (
-            <li key={a.id} className="border-border border-t py-2.5 first:border-t-0">
-              <div className="flex items-baseline justify-between gap-2">
-                <span>{a.name}</span>
-                <span className="text-muted shrink-0 text-sm">{a.currency}</span>
-              </div>
-              <p className="text-muted text-xs">
-                {ACCOUNT_KIND_LABEL[a.kind]}
-                {s
-                  ? ` · операций ${s.count}${s.last ? `, последняя ${formatShortDate(s.last)}` : ''}`
-                  : ' · без операций'}
-              </p>
+            <li key={a.id} className="border-border border-t first:border-t-0">
+              <Link
+                to={`/money/ops?acc=${encodeURIComponent(a.id)}&p=all`}
+                className="active:bg-surface-2 -mx-2 flex min-h-12 items-center gap-2 rounded-xl px-2 py-2"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block">{a.name}</span>
+                  <span className="text-muted block text-xs">
+                    {ACCOUNT_KIND_LABEL[a.kind]} · {a.currency}
+                    {s
+                      ? ` · операций ${s.count}${s.last ? `, последняя ${formatShortDate(s.last)}` : ''}`
+                      : ' · без операций'}
+                  </span>
+                </span>
+                <ChevronRight aria-hidden="true" className="text-muted/70 size-4" />
+              </Link>
             </li>
           );
         })}
@@ -87,18 +185,15 @@ function AccountsCard({ accounts, txs }: { accounts: FinAccount[]; txs: FinTx[] 
 export function MoneyPage() {
   const data = useMoneyData();
   const [currency, setCurrency] = useViewCurrency();
+  const newest = data ? newestDate(data.txs) : undefined;
+  const [period, setPeriod] = usePeriod(newest);
   if (!data) return null;
   const hasData = data.txs.length > 0 || data.accounts.length > 0;
-
-  // the month of the newest operation: packages come every few weeks, «this month» may be empty
-  const newest = data.txs.reduce<string | undefined>(
-    (max, t) => (!max || t.date > max ? t.date : max),
-    undefined,
-  );
-  const month = newest ? monthRange(newest) : undefined;
-  const totals = month
-    ? periodTotals(data.txs, currency, data.book, month.from, month.to)
-    : undefined;
+  const ctx: TxContext = {
+    book: data.book,
+    currency,
+    names: new Map(data.accounts.map((a) => [a.id, a.name])),
+  };
 
   return (
     <section>
@@ -106,7 +201,7 @@ export function MoneyPage() {
       {!hasData && <EmptyState />}
       {hasData && (
         <>
-          <div className="mb-3">
+          <div className="mb-2">
             <Segmented
               label="Валюта"
               size="sm"
@@ -115,52 +210,11 @@ export function MoneyPage() {
               onChange={setCurrency}
             />
           </div>
-          {month && totals && newest && (
-            <Card>
-              <h2 className="font-semibold">{monthTitle(month.from)}</h2>
-              <p className="text-muted mb-3 text-xs">по {formatShortDate(newest)}</p>
-              <p className="text-muted text-sm">Потрачено</p>
-              <p
-                data-testid="money-spent"
-                className="text-[40px] leading-none font-bold tracking-tight tabular-nums"
-              >
-                {formatMoney(totals.spent, currency)}
-              </p>
-              <div className="border-border mt-4 grid grid-cols-2 gap-3 border-t pt-3">
-                <div>
-                  <p className="text-muted text-sm">Заработано</p>
-                  <p className="text-lg font-semibold tabular-nums">
-                    {formatMoney(totals.earned, currency)}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-muted text-sm">Разница</p>
-                  <p className="text-lg font-semibold tabular-nums">
-                    {totals.net > 0 ? '+' : ''}
-                    {formatMoney(totals.net, currency)}
-                  </p>
-                </div>
-              </div>
-              {totals.unconverted > 0 && (
-                <p className="text-warning mt-3 text-xs">
-                  Без курса и не вошли в сумму: {totals.unconverted} операций. Попросите Claude
-                  добавить курсы (rates) в пакет.
-                </p>
-              )}
-              <p className="text-muted mt-3 text-xs">
-                Переводы между своими счетами и обмены не считаются ни тратой, ни доходом.
-              </p>
-            </Card>
-          )}
-          <Link
-            to="/money/ops"
-            className="surface-card active:bg-surface-2 mb-3 flex min-h-[52px] items-center gap-3 rounded-xl px-4"
-          >
-            <IconTile icon={ListOrdered} tone="emerald" size="sm" />
-            <span className="flex-1">Все операции</span>
-            <span className="text-muted text-sm tabular-nums">{data.txs.length}</span>
-            <ChevronRight aria-hidden="true" className="text-muted/70 size-4" />
-          </Link>
+          <PeriodBar period={period} onChange={setPeriod} newest={newest} />
+          <SummaryCard data={data} period={period} ctx={ctx} newest={newest} />
+          <CategoriesCard side="spending" txs={data.txs} period={period} ctx={ctx} />
+          <RecentCard txs={data.txs} period={period} ctx={ctx} />
+          <CategoriesCard side="income" txs={data.txs} period={period} ctx={ctx} />
           {data.accounts.length > 0 && <AccountsCard accounts={data.accounts} txs={data.txs} />}
         </>
       )}
