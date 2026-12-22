@@ -1,19 +1,24 @@
 // «Деньги»: saving a package from Claude, showing what it will change, undoing the last one.
 // Rules: docs/FINANCE_MATH.md §1 (the package is the full truth for each account within its period).
 import { makeRateBook, type RateBook } from '../finance/convert';
-import type { FinancePackage, PackagePeriod } from '../finance/pkg';
-import type { FinAccount, FinImport, FinSnapshot, FinTx } from '../finance/types';
+import { coveredBy, type FinancePackage, type PackageTx } from '../finance/pkg';
+import type { FinAccount, FinImport, FinRate, FinSnapshot, FinTx } from '../finance/types';
+import { formatShortDate, localDateString } from '../date';
 import type { TrackerDB } from './db';
 import { newId } from './diaryRepo';
 
 export type ImportPlanAccount = {
   account: string;
   name: string;
-  /** Period that the package replaces for this account (no period: only balances) */
-  period?: { from: string; to: string };
+  /** Periods that the package replaces for this account (none: only balances) */
+  periods: { from: string; to: string }[];
   added: number;
   removed: number;
+  /** First and last day of the operations that disappear */
+  removedDates?: { from: string; to: string };
   kept: number;
+  /** The same operation, but its type or category is another one now */
+  changed: number;
   isNew: boolean;
 };
 
@@ -22,78 +27,173 @@ export type ImportPlan = {
   added: number;
   removed: number;
   kept: number;
+  changed: number;
   balances: number;
   rates: number;
   warnings: string[];
+  /** Probably a mistake in the package: saving asks once more */
+  risks: string[];
 };
 
+type Comparable = Pick<FinTx, 'date' | 'amount' | 'currency' | 'kind' | 'category'>;
+
 /** The same operation in two packages: same day, same amount, same currency. */
-function fingerprint(t: Pick<FinTx, 'date' | 'amount' | 'currency'>): string {
+function fingerprint(t: Comparable): string {
   return `${t.date}|${Math.round(t.amount * 1e8) / 1e8}|${t.currency}`;
 }
 
-function txInPeriod(db: TrackerDB, p: PackagePeriod) {
-  return db.finTx
-    .where('[account+date]')
-    .between([p.account, p.from], [p.account, p.to], true, true);
+const meaning = (t: Comparable) => `${fingerprint(t)}|${t.kind}|${t.category ?? ''}`;
+
+/** Pairs up equal operations, counting repeats; exact pairs (type and category too) go first. */
+function match(saved: FinTx[], incoming: PackageTx[]) {
+  let left = [...saved];
+  let rest = [...incoming];
+  const pair = (keyOf: (t: Comparable) => string): FinTx[] => {
+    const byKey = new Map<string, FinTx[]>();
+    for (const t of left) byKey.set(keyOf(t), [...(byKey.get(keyOf(t)) ?? []), t]);
+    const paired: FinTx[] = [];
+    rest = rest.filter((t) => {
+      const found = byKey.get(keyOf(t))?.shift();
+      if (found) paired.push(found);
+      return !found;
+    });
+    const used = new Set(paired);
+    left = left.filter((t) => !used.has(t));
+    return paired;
+  };
+  const kept = pair(meaning);
+  const changed = pair(fingerprint);
+  return { kept, changed, added: rest, gone: left };
 }
+
+/** What the package does to one account: which saved operations it replaces and with what. */
+async function compareAccount(db: TrackerDB, pkg: FinancePackage, account: string) {
+  const periods = pkg.periods.filter((p) => p.account === account);
+  const incoming = pkg.transactions.filter((t) => t.account === account);
+  const saved = await db.finTx
+    .where('[account+date]')
+    .between([account, ''], [account, '\uffff'])
+    .toArray();
+  const inside = match(
+    saved.filter((t) => coveredBy(periods, t)),
+    incoming.filter((t) => coveredBy(periods, t)),
+  );
+  // outside of the periods the package is not the full truth: nothing is removed there
+  const outside = match(
+    saved.filter((t) => !coveredBy(periods, t)),
+    incoming.filter((t) => !coveredBy(periods, t)),
+  );
+  return {
+    periods,
+    saved,
+    incoming,
+    added: inside.added.length + outside.added.length,
+    kept: inside.kept.length + outside.kept.length,
+    changed: inside.changed.length + outside.changed.length,
+    gone: inside.gone,
+    /** Saved operations that the package's ones take the place of */
+    replaced: [
+      ...inside.kept,
+      ...inside.changed,
+      ...inside.gone,
+      ...outside.kept,
+      ...outside.changed,
+    ],
+  };
+}
+
+/** Fewer disappearing operations than this are usual (cancelled holds and the like) */
+const MANY_REMOVED = 10;
+/** A new account with this many operations of a saved one is probably the same account */
+const LOOKALIKE_MIN = 3;
 
 /**
  * What saving the package would do: per account, how many operations are new, how many
  * disappear (they were saved before but are not in the new package) and how many stay.
  * Matching is by day + amount + currency, counting repeats (two equal coffees on one day stay two).
  */
-export async function planImport(db: TrackerDB, pkg: FinancePackage): Promise<ImportPlan> {
-  const known = new Set((await db.finAccounts.toArray()).map((a) => a.id));
+export async function planImport(
+  db: TrackerDB,
+  pkg: FinancePackage,
+  today = localDateString(),
+): Promise<ImportPlan> {
+  const known = await db.finAccounts.toArray();
+  const knownIds = new Set(known.map((a) => a.id));
   const rows: ImportPlanAccount[] = [];
+  const risks: string[] = [];
   for (const acc of pkg.accounts) {
-    const period = pkg.periods.find((p) => p.account === acc.id);
-    const row: ImportPlanAccount = {
+    const c = await compareAccount(db, pkg, acc.id);
+    const isNew = !knownIds.has(acc.id);
+    const goneDates = c.gone.map((t) => t.date).sort();
+    const removedDates = goneDates[0]
+      ? { from: goneDates[0], to: goneDates.at(-1) as string }
+      : undefined;
+    rows.push({
       account: acc.id,
       name: acc.name,
-      added: 0,
-      removed: 0,
-      kept: 0,
-      isNew: !known.has(acc.id),
-    };
-    if (period) {
-      row.period = { from: period.from, to: period.to };
-      const existing = new Map<string, number>();
-      for (const t of await txInPeriod(db, period).toArray()) {
-        const f = fingerprint(t);
-        existing.set(f, (existing.get(f) ?? 0) + 1);
-      }
-      for (const t of pkg.transactions) {
-        if (t.account !== acc.id) continue;
-        const f = fingerprint(t);
-        const left = existing.get(f) ?? 0;
-        if (left > 0) {
-          existing.set(f, left - 1);
-          row.kept++;
-        } else row.added++;
-      }
-      for (const left of existing.values()) row.removed += left;
+      periods: c.periods.map(({ from, to }) => ({ from, to })),
+      added: c.added,
+      removed: c.gone.length,
+      ...(removedDates ? { removedDates } : {}),
+      kept: c.kept,
+      changed: c.changed,
+      isNew,
+    });
+    if (
+      removedDates &&
+      (c.gone.length >= MANY_REMOVED || c.gone.length > c.added + c.kept + c.changed)
+    ) {
+      risks.push(
+        `Со счёта «${acc.name}» исчезнет операций: ${c.gone.length} (${formatShortDate(removedDates.from, today)} – ${formatShortDate(removedDates.to, today)}). В новом пакете их нет.`,
+      );
     }
-    rows.push(row);
+    if (isNew && c.incoming.length >= LOOKALIKE_MIN) {
+      for (const other of known) {
+        const twin = match(
+          await db.finTx
+            .where('[account+date]')
+            .between([other.id, ''], [other.id, '\uffff'])
+            .toArray(),
+          c.incoming,
+        );
+        const same = twin.kept.length + twin.changed.length;
+        if (same >= LOOKALIKE_MIN && same * 2 >= c.incoming.length) {
+          risks.push(
+            `Новый счёт «${acc.name}» похож на сохранённый «${other.name}»: одинаковых операций ${same}. Если это один и тот же счёт, траты удвоятся. Попросите Claude писать id «${other.id}».`,
+          );
+        }
+      }
+    }
   }
+  const sum = (key: 'added' | 'removed' | 'kept' | 'changed') =>
+    rows.reduce((total, r) => total + r[key], 0);
   return {
     accounts: rows,
-    added: rows.reduce((s, r) => s + r.added, 0),
-    removed: rows.reduce((s, r) => s + r.removed, 0),
-    kept: rows.reduce((s, r) => s + r.kept, 0),
+    added: sum('added'),
+    removed: sum('removed'),
+    kept: sum('kept'),
+    changed: sum('changed'),
     balances: pkg.balances.length,
     rates: pkg.rates.length,
     warnings: pkg.warnings,
+    risks,
   };
 }
+
+/** Rates of the package and from the internet live side by side: one must not replace the other. */
+export function rateId(r: Pick<FinRate, 'currency' | 'date' | 'source'>): string {
+  return `${r.currency}|${r.date}${r.source === 'online' ? '|online' : ''}`;
+}
+
+const isPackageRate = (r: FinRate) => r.source !== 'online';
 
 function finTables(db: TrackerDB) {
   return [db.finAccounts, db.finTx, db.finBalances, db.finRates, db.finImports];
 }
 
 /**
- * Saves the package in one transaction (all or nothing). Within each account's period the old
- * operations are replaced by the package's ones; balances and rates are added or replaced by key.
+ * Saves the package in one transaction (all or nothing). Within each account's periods the old
+ * operations are replaced by the package's ones, outside of them only equal operations are; balances and rates are added or replaced by key.
  * Before that, everything is copied into the import record, so it can be undone.
  */
 export async function applyImport(
@@ -107,7 +207,7 @@ export async function applyImport(
       accounts: await db.finAccounts.toArray(),
       tx: await db.finTx.toArray(),
       balances: await db.finBalances.toArray(),
-      rates: await db.finRates.toArray(),
+      rates: await db.finRates.filter(isPackageRate).toArray(),
     };
     // only the newest import can be undone: older snapshots are dropped to save space
     await db.finImports.toCollection().modify((imp) => {
@@ -115,7 +215,10 @@ export async function applyImport(
     });
 
     const importId = newId();
-    for (const p of pkg.periods) await txInPeriod(db, p).delete();
+    for (const acc of pkg.accounts) {
+      const { replaced } = await compareAccount(db, pkg, acc.id);
+      await db.finTx.bulkDelete(replaced.map((t) => t.id));
+    }
     await db.finTx.bulkAdd(pkg.transactions.map((t): FinTx => ({ ...t, id: newId(), importId })));
     await db.finAccounts.bulkPut(pkg.accounts.map((a): FinAccount => ({ ...a, updatedAt: now })));
     await db.finBalances.bulkPut(
@@ -124,7 +227,7 @@ export async function applyImport(
     await db.finRates.bulkPut(
       pkg.rates.map((r) => ({
         ...r,
-        id: `${r.currency}|${r.date}`,
+        id: rateId({ ...r, source: 'package' }),
         source: 'package' as const,
       })),
     );
@@ -134,6 +237,7 @@ export async function applyImport(
       added: plan.added,
       removed: plan.removed,
       kept: plan.kept,
+      changed: plan.changed,
       undo,
       ...(pkg.createdAt ? { packageCreatedAt: pkg.createdAt } : {}),
     };
@@ -152,7 +256,7 @@ export async function undoLastImport(db: TrackerDB): Promise<boolean> {
       db.finAccounts.clear(),
       db.finTx.clear(),
       db.finBalances.clear(),
-      db.finRates.clear(),
+      db.finRates.filter(isPackageRate).delete(), // rates from the internet stay
     ]);
     await db.finAccounts.bulkAdd(accounts);
     await db.finTx.bulkAdd(tx);

@@ -2,28 +2,42 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router';
 import { localDateString } from '../../lib/date';
+import { LAST_BACKUP_KEY } from '../../lib/backup/backup';
 import { db } from '../../lib/db/db';
 import { makeRateBook, type RateBook, type ViewCurrency } from '../../lib/finance/convert';
 import { parsePeriodParam, periodOf, periodParam, type Period } from '../../lib/finance/period';
-import type { FinAccount, FinImport, FinTx } from '../../lib/finance/types';
+import { currentBalances } from '../../lib/finance/balances';
+import type { FinAccount, FinBalance, FinImport, FinTx } from '../../lib/finance/types';
 
 export type MoneyData = {
   accounts: FinAccount[];
   txs: FinTx[];
   book: RateBook;
+  /** Last known balances by account id (FINANCE_MATH §5) */
+  balances: Map<string, FinBalance[]>;
   lastImport?: FinImport;
+  lastBackupAt?: number;
 };
 
 /** All money data, live (a few thousand operations fit in memory easily). undefined while loading. */
 export function useMoneyData(): MoneyData | undefined {
   const raw = useLiveQuery(async () => {
-    const [accounts, txs, rates, lastImport] = await Promise.all([
+    const [accounts, txs, rates, balances, imports, backup] = await Promise.all([
       db.finAccounts.toArray(),
       db.finTx.toArray(),
       db.finRates.toArray(),
-      db.finImports.orderBy('importedAt').last(),
+      db.finBalances.toArray(),
+      db.finImports.orderBy('importedAt').toArray(),
+      db.settings.get(LAST_BACKUP_KEY),
     ]);
-    return { accounts, txs, rates, lastImport };
+    return {
+      accounts,
+      txs,
+      rates,
+      balances: currentBalances(balances, new Map(imports.map((i) => [i.id, i.importedAt]))),
+      lastImport: imports.at(-1),
+      lastBackupAt: typeof backup?.value === 'number' ? backup.value : undefined,
+    };
   }, []);
   return useMemo(() => {
     if (!raw) return undefined;
@@ -31,7 +45,9 @@ export function useMoneyData(): MoneyData | undefined {
       accounts: raw.accounts.sort((a, b) => a.name.localeCompare(b.name, 'ru')),
       txs: raw.txs,
       book: makeRateBook(raw.rates),
+      balances: raw.balances,
       ...(raw.lastImport ? { lastImport: raw.lastImport } : {}),
+      ...(raw.lastBackupAt !== undefined ? { lastBackupAt: raw.lastBackupAt } : {}),
     };
   }, [raw]);
 }

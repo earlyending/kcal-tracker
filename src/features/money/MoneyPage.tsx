@@ -1,7 +1,7 @@
 import { ChevronRight, History, Wallet } from 'lucide-react';
 import { Link } from 'react-router';
 import { formatShortDate } from '../../lib/date';
-import { ACCOUNT_KIND_LABEL, formatMoney } from '../../lib/finance/money';
+import { ACCOUNT_KIND_LABEL, formatAmount, formatMoney } from '../../lib/finance/money';
 import {
   inPeriod,
   periodInWords,
@@ -11,10 +11,11 @@ import {
   type Period,
 } from '../../lib/finance/period';
 import { changePercent, periodTotals } from '../../lib/finance/summary';
-import type { FinAccount, FinTx } from '../../lib/finance/types';
+import type { FinAccount, FinBalance, FinTx } from '../../lib/finance/types';
 import { Card, Segmented } from '../../ui/controls';
 import { IconTile } from '../../ui/IconTile';
 import { PageTitle } from '../../ui/Placeholder';
+import { useToday } from '../../ui/useToday';
 import { CategoriesCard } from './CategoriesCard';
 import { ImportCard } from './ImportCard';
 import { PeriodBar } from './PeriodBar';
@@ -143,7 +144,26 @@ function RecentCard({ txs, period, ctx }: { txs: FinTx[]; period: Period; ctx: T
   );
 }
 
-function AccountsCard({ accounts, txs }: { accounts: FinAccount[]; txs: FinTx[] }) {
+const BALANCES_SHOWN = 4;
+
+/** «15 300 ₽ на 12 дек»: several coins of a wallet in one line */
+function balanceText(list: FinBalance[], today: string): string {
+  const last = list.reduce((max, b) => (b.date > max ? b.date : max), '');
+  const amounts = list.slice(0, BALANCES_SHOWN).map((b) => formatAmount(b.amount, b.asset));
+  const rest = list.length - amounts.length;
+  return `${amounts.join(' · ')}${rest > 0 ? ` и ещё ${rest}` : ''} на ${formatShortDate(last, today)}`;
+}
+
+function AccountsCard({
+  accounts,
+  txs,
+  balances,
+}: {
+  accounts: FinAccount[];
+  txs: FinTx[];
+  balances: Map<string, FinBalance[]>;
+}) {
+  const today = useToday();
   const stats = new Map<string, { count: number; last?: string }>();
   for (const t of txs) {
     const s = stats.get(t.account) ?? { count: 0 };
@@ -157,6 +177,7 @@ function AccountsCard({ accounts, txs }: { accounts: FinAccount[]; txs: FinTx[] 
       <ul>
         {accounts.map((a) => {
           const s = stats.get(a.id);
+          const held = balances.get(a.id) ?? [];
           return (
             <li key={a.id} className="border-border border-t first:border-t-0">
               <Link
@@ -171,6 +192,9 @@ function AccountsCard({ accounts, txs }: { accounts: FinAccount[]; txs: FinTx[] 
                       ? ` · операций ${s.count}${s.last ? `, последняя ${formatShortDate(s.last)}` : ''}`
                       : ' · без операций'}
                   </span>
+                  {held.length > 0 && (
+                    <span className="block text-xs tabular-nums">{balanceText(held, today)}</span>
+                  )}
                 </span>
                 <ChevronRight aria-hidden="true" className="text-muted/70 size-4" />
               </Link>
@@ -215,10 +239,16 @@ export function MoneyPage() {
           <CategoriesCard side="spending" txs={data.txs} period={period} ctx={ctx} />
           <RecentCard txs={data.txs} period={period} ctx={ctx} />
           <CategoriesCard side="income" txs={data.txs} period={period} ctx={ctx} />
-          {data.accounts.length > 0 && <AccountsCard accounts={data.accounts} txs={data.txs} />}
+          {data.accounts.length > 0 && (
+            <AccountsCard accounts={data.accounts} txs={data.txs} balances={data.balances} />
+          )}
         </>
       )}
-      <ImportCard {...(data.lastImport ? { lastImport: data.lastImport } : {})} />
+      <ImportCard
+        accounts={data.accounts}
+        lastImport={data.lastImport}
+        lastBackupAt={data.lastBackupAt}
+      />
     </section>
   );
 }

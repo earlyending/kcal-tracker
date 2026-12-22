@@ -81,7 +81,7 @@ export type FinBalance = {
 
 /** Price of one unit of `currency` in US dollars on `date` (RUB: 1 ₽ = 0,012 $). */
 export type FinRate = {
-  /** `${currency}|${date}` */
+  /** `${currency}|${date}`, rates from the internet end with `|online` */
   id: string;
   currency: string;
   date: string;
@@ -105,5 +105,7 @@ export type FinImport = {
   added: number;
   removed: number;
   kept: number;
+  /** Same operation with another type or category (since 0.10.3) */
+  changed?: number;
   undo?: FinSnapshot;
 };

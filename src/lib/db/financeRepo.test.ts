@@ -4,7 +4,14 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createBackup, parseBackup, restoreBackup, backupCounts } from '../backup/backup';
 import { parsePackage, type FinancePackage } from '../finance/pkg';
 import { TrackerDB } from './db';
-import { applyImport, lastImport, loadRateBook, planImport, undoLastImport } from './financeRepo';
+import {
+  applyImport,
+  lastImport,
+  loadRateBook,
+  planImport,
+  rateId,
+  undoLastImport,
+} from './financeRepo';
 
 let db: TrackerDB;
 let n = 0;
@@ -25,8 +32,8 @@ function pkg(json: object): FinancePackage {
 }
 
 const accounts = [
-  { id: 'tb', name: 'T-Bank', kind: 'card', currency: 'RUB' },
-  { id: 'btc', name: 'Ledger BTC', kind: 'wallet', currency: 'BTC' },
+  { id: 'tb', name: 'Карта', kind: 'card', currency: 'RUB' },
+  { id: 'btc', name: 'Кошелёк BTC', kind: 'wallet', currency: 'BTC' },
 ];
 const t = (account: string, date: string, amount: number, kind = 'expense') => ({
   account,
@@ -54,9 +61,9 @@ describe('import', () => {
     expect(plan.added).toBe(4);
     expect(plan.removed).toBe(0);
     expect(plan.kept).toBe(0);
-    expect(plan.accounts.map((a) => [a.account, a.isNew, a.period])).toEqual([
-      ['tb', true, { from: '2026-11-01', to: '2026-11-30' }],
-      ['btc', true, { from: '2026-11-10', to: '2026-11-10' }],
+    expect(plan.accounts.map((a) => [a.account, a.isNew, a.periods])).toEqual([
+      ['tb', true, [{ from: '2026-11-01', to: '2026-11-30' }]],
+      ['btc', true, [{ from: '2026-11-10', to: '2026-11-10' }]],
     ]);
     const rec = await applyImport(db, first, 1000);
     expect(rec.added).toBe(4);
@@ -120,7 +127,7 @@ describe('import', () => {
     await applyImport(db, first, 1000);
     const before = (await db.finTx.toArray()).sort((a, b) => a.id.localeCompare(b.id));
     const second = pkg({
-      accounts: [{ id: 'tb', name: 'T-Bank новое имя', kind: 'card', currency: 'RUB' }],
+      accounts: [{ id: 'tb', name: 'Карта, новое имя', kind: 'card', currency: 'RUB' }],
       periods: [{ account: 'tb', from: '2026-11-01', to: '2026-11-30' }],
       transactions: [t('tb', '2026-11-07', -1)],
       rates: [{ currency: 'RUB', date: '2026-11-01', usd: 0.02 }],
@@ -132,11 +139,110 @@ describe('import', () => {
     expect(await undoLastImport(db)).toBe(true);
     const after = (await db.finTx.toArray()).sort((a, b) => a.id.localeCompare(b.id));
     expect(after).toEqual(before);
-    expect((await db.finAccounts.get('tb'))?.name).toBe('T-Bank');
+    expect((await db.finAccounts.get('tb'))?.name).toBe('Карта');
     expect((await loadRateBook(db)).usdPer('RUB', '2026-11-15')).toBe(0.0125);
     expect((await lastImport(db))?.importedAt).toBe(1000);
     // the older import has no snapshot left: nothing more to undo
     expect(await undoLastImport(db)).toBe(false);
+  });
+
+  const dates = async () => (await db.finTx.toArray()).map((x) => `${x.date} ${x.amount}`).sort();
+  const tb = [accounts[0]];
+  const period = (from: string, to: string) => ({ account: 'tb', from, to });
+
+  it('operations between two statements survive', async () => {
+    await applyImport(
+      db,
+      pkg({
+        accounts: tb,
+        transactions: [
+          t('tb', '2026-01-10', -1),
+          t('tb', '2026-05-10', -2),
+          t('tb', '2026-11-10', -3),
+        ],
+      }),
+      1,
+    );
+    const next = pkg({
+      accounts: tb,
+      periods: [period('2026-01-01', '2026-01-31'), period('2026-11-01', '2026-11-30')],
+      transactions: [t('tb', '2026-01-10', -1), t('tb', '2026-11-10', -4)],
+    });
+    expect(await planImport(db, next)).toMatchObject({ added: 1, kept: 1, removed: 1, risks: [] });
+    await applyImport(db, next, 2);
+    expect(await dates()).toEqual(['2026-01-10 -1', '2026-05-10 -2', '2026-11-10 -4']);
+  });
+
+  it('one operation with a wrong year does not wipe the years between, even loaded twice', async () => {
+    const history = Array.from({ length: 24 }, (_, i) =>
+      t('tb', `${2025 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}-10`, -100 - i),
+    ).filter((x) => x.date < '2026-12-01');
+    await applyImport(db, pkg({ accounts: tb, transactions: history }), 1);
+    const next = pkg({
+      accounts: tb,
+      periods: [period('2026-12-01', '2026-12-20')],
+      transactions: [t('tb', '2026-12-10', -111), t('tb', '2025-01-15', -5)],
+    });
+    for (const round of [2, 3]) {
+      const plan = await planImport(db, next);
+      expect([plan.removed, plan.added + plan.kept]).toEqual([0, 2]);
+      await applyImport(db, next, round);
+      expect(await db.finTx.count()).toBe(history.length + 2);
+    }
+  });
+
+  it('a big loss is a risk, with the years in its dates', async () => {
+    const many = Array.from({ length: 12 }, (_, i) =>
+      t('tb', `2025-${String(i + 1).padStart(2, '0')}-10`, -1 - i),
+    );
+    await applyImport(db, pkg({ accounts: tb, transactions: many }), 1);
+    const empty = pkg({
+      accounts: tb,
+      periods: [period('2025-01-01', '2025-12-31')],
+      balances: [{ account: 'tb', amount: 5, date: '2025-12-31' }],
+    });
+    const plan = await planImport(db, empty, '2026-12-22');
+    expect(plan.removed).toBe(12);
+    expect(plan.risks).toHaveLength(1);
+    expect(plan.risks[0]).toContain('исчезнет операций: 12 (10 янв 2025 – 10 дек 2025)');
+  });
+
+  it('a new type or category is shown as a change, not as «without changes»', async () => {
+    await applyImport(db, first, 1);
+    const next = pkg({
+      accounts: tb,
+      periods: [period('2026-11-01', '2026-11-30')],
+      transactions: [
+        t('tb', '2026-11-05', -300),
+        t('tb', '2026-11-05', -300, 'transfer'),
+        t('tb', '2026-11-20', 50000, 'income'),
+      ],
+    });
+    const plan = await planImport(db, next);
+    expect([plan.added, plan.removed, plan.kept, plan.changed]).toEqual([0, 0, 2, 1]);
+    expect((await applyImport(db, next, 2)).changed).toBe(1);
+    expect(await db.finTx.count()).toBe(4);
+  });
+
+  it('the same account under a new id is noticed before the spending doubles', async () => {
+    const ops = (id: string) => [1, 2, 3, 4].map((d) => t(id, `2026-11-0${d}`, -100 * d));
+    await applyImport(db, pkg({ accounts: tb, transactions: ops('tb') }), 1);
+    const renamed = pkg({
+      accounts: [{ id: 'tb_card', name: 'Карта', kind: 'card', currency: 'RUB' }],
+      transactions: ops('tb_card'),
+    });
+    const plan = await planImport(db, renamed);
+    expect(plan.risks).toHaveLength(1);
+    expect(plan.risks[0]).toContain('писать id «tb»');
+  });
+
+  it('undo leaves rates from the internet alone', async () => {
+    await applyImport(db, first, 1);
+    const online = { currency: 'RUB', date: '2026-11-01', usd: 0.0123, source: 'online' as const };
+    await db.finRates.put({ ...online, id: rateId(online) });
+    expect(await db.finRates.count()).toBe(2); // the package's rate of that day is still there
+    await undoLastImport(db);
+    expect((await db.finRates.toArray()).map((r) => r.source)).toEqual(['online']);
   });
 
   it('a package with only balances touches no operations', async () => {
@@ -146,7 +252,7 @@ describe('import', () => {
       balances: [{ account: 'btc', amount: 0.02, date: '2026-12-10' }],
     });
     const plan = await planImport(db, onlyBalances);
-    expect(plan.accounts.every((a) => !a.period)).toBe(true);
+    expect(plan.accounts.every((a) => a.periods.length === 0)).toBe(true);
     await applyImport(db, onlyBalances, 2000);
     expect(await db.finTx.count()).toBe(4);
     expect(await db.finBalances.count()).toBe(2);

@@ -1,11 +1,18 @@
 import { ClipboardPaste, Copy, FileUp, Undo2 } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { formatShortDate } from '../../lib/date';
 import { db } from '../../lib/db/db';
-import { applyImport, planImport, undoLastImport, type ImportPlan } from '../../lib/db/financeRepo';
-import { CLAUDE_INSTRUCTION } from '../../lib/finance/claudePrompt';
+import {
+  applyImport,
+  planImport,
+  undoLastImport,
+  type ImportPlan,
+  type ImportPlanAccount,
+} from '../../lib/db/financeRepo';
+import { claudeInstruction } from '../../lib/finance/claudePrompt';
 import { parsePackage, type FinancePackage } from '../../lib/finance/pkg';
-import type { FinImport } from '../../lib/finance/types';
+import type { FinAccount, FinImport } from '../../lib/finance/types';
 import { Button } from '../../ui/button';
 import { buttonVariants } from '../../ui/buttonVariants';
 import { cn } from '../../ui/cn';
@@ -13,6 +20,7 @@ import { Card, Warning } from '../../ui/controls';
 import { ConfirmDialog } from '../../ui/dialog';
 import { useToast } from '../../ui/Toast';
 import { useOnce } from '../../ui/useOnce';
+import { useToday } from '../../ui/useToday';
 
 function formatDateTime(ms: number): string {
   return new Date(ms).toLocaleString('ru-RU', {
@@ -23,7 +31,22 @@ function formatDateTime(ms: number): string {
   });
 }
 
+function periodText(a: ImportPlanAccount, today: string): string {
+  if (a.periods.length === 0 && a.added + a.kept + a.changed === 0) return 'только остатки';
+  const periods = a.periods
+    .map((p) => `${formatShortDate(p.from, today)} – ${formatShortDate(p.to, today)}`)
+    .join(' и ');
+  const counts = [
+    `новых ${a.added}`,
+    `без изменений ${a.kept}`,
+    a.changed > 0 ? `изменится тип или категория ${a.changed}` : '',
+    a.removed > 0 ? `уберётся ${a.removed}` : '',
+  ].filter(Boolean);
+  return `${periods ? `${periods}: ` : ''}${counts.join(', ')}`;
+}
+
 function PlanView({ plan }: { plan: ImportPlan }) {
+  const today = useToday();
   return (
     <div className="border-border mt-3 border-t pt-3">
       <h3 className="mb-2 font-semibold">Что изменится</h3>
@@ -33,16 +56,13 @@ function PlanView({ plan }: { plan: ImportPlan }) {
             <span className="font-medium">{a.name}</span>
             {a.isNew && <span className="text-muted"> · новый счёт</span>}
             <br />
-            <span className="text-muted">
-              {a.period
-                ? `${formatShortDate(a.period.from)} – ${formatShortDate(a.period.to)}: новых ${a.added}, без изменений ${a.kept}${a.removed > 0 ? `, уберётся ${a.removed}` : ''}`
-                : 'только остатки'}
-            </span>
+            <span className="text-muted">{periodText(a, today)}</span>
           </li>
         ))}
       </ul>
       <p className="mt-3 text-sm">
         Всего: новых операций — <b>{plan.added}</b>, без изменений — {plan.kept}
+        {plan.changed > 0 && <>, изменится тип или категория — {plan.changed}</>}
         {plan.removed > 0 && (
           <>
             , уберётся — <b>{plan.removed}</b> (их нет в новом пакете за этот период)
@@ -50,6 +70,13 @@ function PlanView({ plan }: { plan: ImportPlan }) {
         )}
         . Остатков — {plan.balances}, курсов — {plan.rates}.
       </p>
+      {plan.risks.length > 0 && (
+        <ul role="alert" className="text-danger mt-3 space-y-1 text-sm" data-testid="plan-risks">
+          {plan.risks.map((r) => (
+            <li key={r}>{r}</li>
+          ))}
+        </ul>
+      )}
       {plan.warnings.length > 0 && (
         <div className="mt-3">
           <Warning>
@@ -66,7 +93,15 @@ function PlanView({ plan }: { plan: ImportPlan }) {
 }
 
 /** «Обновить данные»: a package from Claude → preview → save. Undo for the newest import. */
-export function ImportCard({ lastImport }: { lastImport?: FinImport }) {
+export function ImportCard({
+  lastImport,
+  accounts,
+  lastBackupAt,
+}: {
+  lastImport?: FinImport;
+  accounts: FinAccount[];
+  lastBackupAt?: number;
+}) {
   const toast = useToast();
   const [busy, once] = useOnce();
   const [error, setError] = useState<string>();
@@ -74,11 +109,14 @@ export function ImportCard({ lastImport }: { lastImport?: FinImport }) {
   const [text, setText] = useState('');
   const [incoming, setIncoming] = useState<{ pkg: FinancePackage; plan: ImportPlan }>();
   const [confirmUndo, setConfirmUndo] = useState(false);
+  const [confirmRisk, setConfirmRisk] = useState(false);
+  const instruction = claudeInstruction(accounts);
 
   async function read(source: string) {
     setError(undefined);
     setIncoming(undefined);
-    const parsed = parsePackage(source);
+    // read from the database, not from the props: the card may be older than the saved accounts
+    const parsed = parsePackage(source, { known: await db.finAccounts.toArray() });
     if (!parsed.ok) {
       setError(parsed.error);
       return;
@@ -89,12 +127,15 @@ export function ImportCard({ lastImport }: { lastImport?: FinImport }) {
   }
 
   async function paste() {
+    let source: string;
     try {
-      await read(await navigator.clipboard.readText());
+      source = await navigator.clipboard.readText();
     } catch {
       setError('Телефон не дал прочитать буфер обмена. Вставьте текст вручную ниже.');
       setManual(true);
+      return;
     }
+    await read(source);
   }
 
   async function save() {
@@ -112,7 +153,7 @@ export function ImportCard({ lastImport }: { lastImport?: FinImport }) {
 
   async function copyInstruction() {
     try {
-      await navigator.clipboard.writeText(CLAUDE_INSTRUCTION);
+      await navigator.clipboard.writeText(instruction);
       toast({ text: 'Инструкция скопирована. Вставьте её в чат с Claude.' });
     } catch {
       toast({ text: 'Не получилось скопировать: выделите текст инструкции ниже вручную.' });
@@ -181,7 +222,13 @@ export function ImportCard({ lastImport }: { lastImport?: FinImport }) {
         <>
           <PlanView plan={incoming.plan} />
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <Button size="lg" disabled={busy} onClick={() => void once(save)}>
+            <Button
+              size="lg"
+              disabled={busy}
+              onClick={() =>
+                incoming.plan.risks.length > 0 ? setConfirmRisk(true) : void once(save)
+              }
+            >
               Сохранить
             </Button>
             <Button variant="outline" size="lg" onClick={() => setIncoming(undefined)}>
@@ -197,6 +244,14 @@ export function ImportCard({ lastImport }: { lastImport?: FinImport }) {
             Последняя загрузка: {formatDateTime(lastImport.importedAt)} · новых {lastImport.added}
             {lastImport.removed > 0 ? `, убрано ${lastImport.removed}` : ''}
           </p>
+          {(lastBackupAt ?? 0) < lastImport.importedAt && (
+            <p className="mt-1">
+              После неё копию данных ещё не сохраняли.{' '}
+              <Link to="/profile/data" className="text-accent font-medium">
+                Сохранить копию
+              </Link>
+            </p>
+          )}
           {lastImport.undo && (
             <Button
               variant="ghost"
@@ -216,17 +271,33 @@ export function ImportCard({ lastImport }: { lastImport?: FinImport }) {
           Инструкция для Claude
         </summary>
         <p className="text-muted mb-3 text-sm">
-          Один раз вставьте этот текст в чат со сводкой или в инструкции проекта в Claude. После
-          этого Claude будет делать пакет по просьбе «файл для трекера».
+          Вставьте этот текст в чат со сводкой или в инструкции проекта в Claude. После этого Claude
+          будет делать пакет по просьбе «файл для трекера». Внизу текста — список ваших счетов: если
+          появился новый счёт, вставьте инструкцию заново.
         </p>
         <Button variant="secondary" block onClick={() => void copyInstruction()}>
           <Copy aria-hidden="true" />
           Скопировать инструкцию
         </Button>
         <pre className="bg-bg border-border text-muted mt-3 max-h-64 overflow-auto rounded-2xl border p-3 text-xs whitespace-pre-wrap">
-          {CLAUDE_INSTRUCTION}
+          {instruction}
         </pre>
       </details>
+
+      <ConfirmDialog
+        open={confirmRisk && incoming !== undefined}
+        onOpenChange={setConfirmRisk}
+        title="Похоже на ошибку в пакете"
+        confirmLabel="Сохранить"
+        destructive
+        onConfirm={() => void once(save)}
+      >
+        <ul className="space-y-1">
+          {incoming?.plan.risks.map((r) => (
+            <li key={r}>{r}</li>
+          ))}
+        </ul>
+      </ConfirmDialog>
 
       <ConfirmDialog
         open={confirmUndo}

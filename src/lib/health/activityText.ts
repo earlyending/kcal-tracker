@@ -1,4 +1,5 @@
 import { addDays, daysBetween, localDateString, parseLocalDate } from '../date';
+import { readNumberText } from '../numberText';
 
 /**
  * Text that the «Tracker Activity» shortcut copies from Apple Health:
@@ -38,16 +39,15 @@ function findDate(line: string): { date: string; rest: string } | undefined {
   return { date, rest: line.slice(0, m.index) + ' ' + line.slice(m.index + m[0].length) };
 }
 
-/** First number after the date: «1 234,5», «1,234.5», «640.52», «640,52». */
+/** First number after the date (a time «08:30» is skipped): «1 234,5», «1.234,5», «640,52». */
 function findNumber(text: string): number | undefined {
-  const m = /-?\d[\d\s\u00a0\u202f]*(?:[.,]\d+)*/.exec(text.replace(/^[\s;:,|\t]+/, ''));
+  const noTime = text.replace(/\d{1,2}:\d{2}(?::\d{2})?/g, ' ');
+  const m = /-?\d[\d\s\u00a0\u202f]*(?:[.,]\d+)*/.exec(noTime);
   if (!m) return undefined;
-  let s = m[0].replace(/[\s\u00a0\u202f]/g, '');
-  if (s.includes('.') && s.includes(',')) s = s.replace(/,/g, '');
-  else if ((s.match(/,/g) ?? []).length > 1) s = s.replace(/,/g, '');
-  else s = s.replace(',', '.');
-  const n = Number(s);
-  return Number.isFinite(n) ? n : undefined;
+  const r = readNumberText(m[0]);
+  if (r.ok) return r.value;
+  // «1,234»: a Russian iPhone writes the comma before decimals
+  return r.reason === 'ambiguous' ? Number(m[0].replace(',', '.')) : undefined;
 }
 
 export function parseActivityText(

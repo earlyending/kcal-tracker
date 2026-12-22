@@ -1403,8 +1403,8 @@ describe('money (phase 9)', () => {
     app: 'tracker-finance',
     format: 1,
     accounts: [
-      { id: 'tb', name: 'T-Bank дебетовая', kind: 'card', currency: 'RUB' },
-      { id: 'scb', name: 'SCB', kind: 'bank', currency: 'THB' },
+      { id: 'tb', name: 'Дебетовая карта', kind: 'card', currency: 'RUB' },
+      { id: 'bank-b', name: 'Второй банк', kind: 'bank', currency: 'THB' },
     ],
     transactions: [
       {
@@ -1424,7 +1424,7 @@ describe('money (phase 9)', () => {
       },
       { account: 'tb', date: '2026-11-21', amount: -10000, kind: 'transfer' },
       {
-        account: 'scb',
+        account: 'bank-b',
         date: '2026-11-22',
         amount: -100,
         kind: 'expense',
@@ -1484,7 +1484,7 @@ describe('money (phase 9)', () => {
     await user.click(within(categories).getByRole('button', { name: /Пятёрочка/ }));
     const sheet = await screen.findByRole('dialog');
     expect(sheet).toHaveTextContent('Пятёрочка');
-    expect(sheet).toHaveTextContent('T-Bank дебетовая');
+    expect(sheet).toHaveTextContent('Дебетовая карта');
     expect(sheet).toHaveTextContent('Трата');
     expect(
       within(sheet).getByRole('link', { name: /Все операции «Пятёрочка»/ }),
@@ -1502,7 +1502,7 @@ describe('money (phase 9)', () => {
     await user.click(screen.getByRole('link', { name: /Все операции за период \(4\)/ }));
     expect(await screen.findByTestId('ops-found')).toHaveTextContent('Найдено: 4');
     expect(screen.getByTestId('money-period')).toHaveTextContent('Ноябрь 2026');
-    await user.selectOptions(screen.getByLabelText('Счёт'), 'scb');
+    await user.selectOptions(screen.getByLabelText('Счёт'), 'bank-b');
     expect(screen.getByTestId('ops-found')).toHaveTextContent('Найдено: 1 · траты 240 ₽');
     expect(screen.getByText('Кофейня')).toBeInTheDocument();
     expect(screen.queryByText('Пятёрочка')).not.toBeInTheDocument();
@@ -1511,6 +1511,49 @@ describe('money (phase 9)', () => {
     expect(screen.getByTestId('ops-found')).toHaveTextContent('Найдено: 1');
     await user.type(screen.getByLabelText('Поиск'), 'пятёр');
     expect(screen.getByTestId('ops-found')).toHaveTextContent('Найдено: 0');
+  });
+
+  it('a suspicious package asks once more; balances and the account list are shown', async () => {
+    const user = userEvent.setup();
+    renderAt('/money');
+    const load = async (json: object) => {
+      setClipboard(() => Promise.resolve(JSON.stringify(json)));
+      await user.click(await screen.findByRole('button', { name: 'Вставить' }));
+      await screen.findByText('Что изменится');
+    };
+    const balances = [
+      { account: 'tb', amount: 15300, date: '2026-12-12' },
+      { account: 'bank-b', asset: 'THB', amount: 0, date: '2026-12-12' },
+    ];
+    await load({ ...pkg, balances });
+    expect(screen.queryByTestId('plan-risks')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Сохранить' }));
+    await waitFor(async () => expect(await db.finTx.count()).toBe(4));
+    const accounts = (await screen.findByText('Счета и кошельки')).closest('section, div');
+    await waitFor(() => expect(accounts).toHaveTextContent(/15\s300 ₽ на 12 дек/));
+    expect(await screen.findByText(/копию данных ещё не сохраняли/)).toBeInTheDocument();
+    // the instruction for Claude now carries the ids that must not change
+    await user.click(screen.getByText('Инструкция для Claude'));
+    expect(await screen.findByText(/- tb — Дебетовая карта, kind card/)).toBeInTheDocument();
+
+    // the next package covers the month but has lost its operations
+    await load({
+      ...pkg,
+      periods: [{ account: 'tb', from: '2026-11-01', to: '2026-11-30' }],
+      transactions: [],
+      balances,
+    });
+    expect(screen.getByTestId('plan-risks')).toHaveTextContent('исчезнет операций: 3');
+    await user.click(screen.getByRole('button', { name: 'Сохранить' }));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(await db.finTx.count()).toBe(4);
+    await user.click(within(dialog).getByRole('button', { name: 'Отмена' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await user.click(screen.getByRole('button', { name: 'Сохранить' }));
+    await user.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Сохранить' }),
+    );
+    await waitFor(async () => expect(await db.finTx.count()).toBe(1));
   });
 
   it('a broken package is explained; clipboard refused → manual field; undo the last import', async () => {

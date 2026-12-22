@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { CLAUDE_INSTRUCTION } from './claudePrompt';
-import { normalizeCurrency, parseDateTime, parseLooseNumber, parsePackage } from './pkg';
+import { claudeInstruction } from './claudePrompt';
+import {
+  localMoment,
+  normalizeCurrency,
+  parseDateTime,
+  parseLooseNumber,
+  parsePackage,
+} from './pkg';
+import type { FinAccount } from './types';
 
 const base = {
   app: 'tracker-finance',
   format: 1,
-  accounts: [{ id: 'tb', name: 'T-Bank', kind: 'card', currency: 'RUB' }],
+  accounts: [{ id: 'tb', name: 'Карта', kind: 'card', currency: 'RUB' }],
   transactions: [
     {
       id: 1,
@@ -57,7 +64,19 @@ describe('primitives', () => {
 
   it('reads dates with and without time, rejects impossible ones', () => {
     expect(parseDateTime('2026-11-07')).toEqual({ date: '2026-11-07' });
-    expect(parseDateTime('2026-11-07T09:05:00Z')).toEqual({ date: '2026-11-07', time: '09:05' });
+    expect(parseDateTime('2026-11-07T09:05:00Z')).toEqual({
+      date: '2026-11-07',
+      time: '09:05',
+      utc: true,
+    });
+    // a bank writes its own local time: the offset is not applied
+    expect(parseDateTime('2026-11-07T23:30:00.123+07:00')).toEqual({
+      date: '2026-11-07',
+      time: '23:30',
+    });
+    expect(parseDateTime('30.11.2026, 22:30')).toEqual({ date: '2026-11-30', time: '22:30' });
+    expect(parseDateTime('2026-11-30T25:99')).toBeUndefined();
+    expect(parseDateTime('2026-11-30garbage')).toBeUndefined();
     expect(parseDateTime('2026-11-07 9:05')).toEqual({ date: '2026-11-07', time: '09:05' });
     expect(parseDateTime('7.11.2026')).toEqual({ date: '2026-11-07' });
     expect(parseDateTime('2026-02-30')).toBeUndefined();
@@ -68,7 +87,7 @@ describe('primitives', () => {
 describe('parsePackage', () => {
   it('reads a normal package and fills defaults', () => {
     const pkg = ok(base);
-    expect(pkg.accounts).toEqual([{ id: 'tb', name: 'T-Bank', kind: 'card', currency: 'RUB' }]);
+    expect(pkg.accounts).toEqual([{ id: 'tb', name: 'Карта', kind: 'card', currency: 'RUB' }]);
     expect(pkg.transactions).toEqual([
       {
         account: 'tb',
@@ -164,20 +183,38 @@ describe('parsePackage', () => {
   it('creates accounts that are only mentioned, with a warning', () => {
     const pkg = ok({
       transactions: [
-        { account: 'scb', date: '2026-10-01', amount: -100, currency: 'thb', kind: 'expense' },
+        { account: 'bank-b', date: '2026-10-01', amount: -100, currency: 'thb', kind: 'expense' },
       ],
     });
-    expect(pkg.accounts).toEqual([{ id: 'scb', name: 'scb', kind: 'other', currency: 'THB' }]);
-    expect(pkg.warnings[0]).toContain('scb');
+    expect(pkg.accounts).toEqual([
+      { id: 'bank-b', name: 'bank-b', kind: 'other', currency: 'THB' },
+    ]);
+    expect(pkg.warnings[0]).toContain('bank-b');
   });
 
-  it('widens a given period to its operations and checks its order', () => {
+  it('UTC moments move to the calendar of the phone, midnight UTC is a date without time', () => {
+    const at = new Date('2026-11-30T22:30:00Z');
+    const pad = (n: number) => String(n).padStart(2, '0');
+    expect(localMoment({ date: '2026-11-30', time: '22:30', utc: true })).toEqual({
+      date: `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`,
+      time: `${pad(at.getHours())}:${pad(at.getMinutes())}`,
+    });
+    expect(localMoment({ date: '2026-11-30', time: '00:00', utc: true })).toEqual({
+      date: '2026-11-30',
+    });
+    expect(localMoment({ date: '2026-11-30', time: '22:30' })).toEqual({
+      date: '2026-11-30',
+      time: '22:30',
+    });
+  });
+
+  it('operations outside a given period do not stretch it; the order is checked', () => {
     const pkg = ok({
       ...base,
       periods: [{ account: 'tb', from: '2026-11-10', to: '2026-12-12' }],
     });
-    expect(pkg.periods).toEqual([{ account: 'tb', from: '2026-11-07', to: '2026-12-12' }]);
-    expect(pkg.warnings.some((w) => w.includes('период расширен'))).toBe(true);
+    expect(pkg.periods).toEqual([{ account: 'tb', from: '2026-11-10', to: '2026-12-12' }]);
+    expect(pkg.warnings[0]).toContain('вне указанного периода (7 ноя)');
     expect(
       error({ ...base, periods: [{ account: 'tb', from: '2026-12-12', to: '2026-11-01' }] }),
     ).toContain('начинается позже');
@@ -215,10 +252,134 @@ describe('parsePackage', () => {
     ]);
   });
 
-  it('the example in the Claude instruction is itself a valid package', () => {
-    const start = CLAUDE_INSTRUCTION.indexOf('{');
-    const end = CLAUDE_INSTRUCTION.indexOf('\n}\n') + 2;
-    const pkg = ok(CLAUDE_INSTRUCTION.slice(start, end));
+  it('two statements with a gap stay two periods; touching ones become one', () => {
+    const period = (from: string, to: string) => ({ account: 'tb', from, to });
+    expect(
+      ok({
+        ...base,
+        periods: [
+          period('2026-11-01', '2026-11-30'),
+          period('2026-01-01', '2026-01-31'),
+          period('2026-02-01', '2026-02-28'),
+        ],
+      }).periods,
+    ).toEqual([period('2026-01-01', '2026-02-28'), period('2026-11-01', '2026-11-30')]);
+  });
+
+  describe('accounts already on the phone', () => {
+    const known: FinAccount[] = [
+      { id: 'th', name: 'Тайский счёт', kind: 'bank', currency: 'THB', updatedAt: 1 },
+      { id: 'd', name: 'Долг друга', kind: 'debt', currency: 'RUB', updatedAt: 1 },
+    ];
+    const op = { account: 'th', date: '2026-11-01', amount: -500, kind: 'expense' };
+    const parse = (json: object) => {
+      const r = parsePackage(JSON.stringify({ app: 'tracker-finance', ...json }), { known });
+      if (!r.ok) throw new Error(r.error);
+      return r.pkg;
+    };
+
+    it('an account only mentioned keeps its name, type and currency', () => {
+      const pkg = parse({
+        transactions: [op],
+        balances: [{ account: 'd', amount: 90000, date: '2026-11-01' }],
+      });
+      expect(pkg.accounts).toEqual(known.map(({ updatedAt: _u, ...a }) => a));
+      expect(pkg.transactions[0]?.currency).toBe('THB');
+      expect(pkg.warnings).toHaveLength(1);
+      expect(pkg.warnings[0]).toContain('Тайский счёт');
+    });
+
+    it('a half-described account keeps the rest; a real change is named', () => {
+      expect(parse({ accounts: [{ id: 'th' }], transactions: [op] })).toMatchObject({
+        accounts: [{ name: 'Тайский счёт', kind: 'bank', currency: 'THB' }],
+        warnings: [],
+      });
+      const changed = parse({
+        accounts: [{ id: 'th', name: 'Новое имя', kind: 'card', currency: 'RUB' }],
+        transactions: [op],
+      });
+      expect(changed.accounts[0]).toMatchObject({ name: 'Новое имя', kind: 'card' });
+      expect(changed.warnings.join(' ')).toContain('THB → RUB');
+      expect(changed.warnings.join(' ')).toContain('Счёт → Карта');
+    });
+  });
+
+  it('an operation without any currency is refused, not counted as roubles', () => {
+    const op = { account: 'x', date: '2026-11-01', amount: -500, kind: 'expense' };
+    expect(error({ transactions: [op] })).toContain('операция № 1 — не указана валюта');
+  });
+
+  it('the sign follows the type, every fixed operation is named', () => {
+    const op = (amount: number, kind: string, usd?: number) => ({
+      account: 'tb',
+      date: '2026-11-01',
+      amount,
+      kind,
+      ...(usd === undefined ? {} : { usd }),
+    });
+    const pkg = ok({
+      ...base,
+      transactions: [
+        op(500, 'expense', 6),
+        op(-200, 'refund'),
+        op(-1000, 'income'),
+        op(50, 'fee'),
+        op(700, 'transfer'),
+        op(-300, 'expense'),
+      ],
+    });
+    expect(pkg.transactions.map((t) => t.amount)).toEqual([-500, 200, 1000, -50, 700, -300]);
+    expect(pkg.transactions[0]?.usd).toBe(-6);
+    expect(pkg.warnings).toHaveLength(1);
+    expect(pkg.warnings[0]).toContain('№ 1 (трата 1 ноя, 500 → -500 RUB)');
+    expect(pkg.warnings[0]).not.toContain('№ 6');
+  });
+
+  it('unclear numbers, wrong years and impossible values are not guessed', () => {
+    const op = { account: 'tb', date: '2026-11-01', amount: -1, kind: 'expense' };
+    const withOp = (patch: object) => ({ ...base, transactions: [{ ...op, ...patch }] });
+    expect(error(withOp({ amount: '-1,250' }))).toContain('двумя способами');
+    expect(ok(withOp({ amount: '-1.234,56' })).transactions[0]?.amount).toBe(-1234.56);
+    expect(error(withOp({ date: '2062-11-01' }))).toContain('проверьте год');
+    expect(error(withOp({ date: '0206-11-01' }))).toContain('проверьте год');
+    // 0 $ for a real sum is «not known»: the rate is used instead
+    expect(ok(withOp({ amount: -1000, usd: 0, rub: 0 })).transactions[0]).not.toHaveProperty('usd');
+    expect(ok(withOp({ amount: -1000, usd: -12000, rub: -1000 })).warnings[0]).toContain(
+      'не сходится по курсу: операции № 1',
+    );
+    const twice = ok({ ...base, transactions: [base.transactions[0], base.transactions[0]] });
+    expect(twice.warnings[0]).toContain('Один id');
+  });
+
+  it('one coin written twice in a wallet is added up; roubles per euro are skipped', () => {
+    const balance = (amount: number, asset: string) => ({
+      account: 'tb',
+      asset,
+      amount,
+      date: '2026-12-01',
+    });
+    const pkg = ok({
+      ...base,
+      balances: [balance(1000, 'USDT'), balance(250, 'USDT'), balance(5, 'ETH'), balance(5, 'ETH')],
+      rates: [{ currency: 'EUR', date: '2026-12-01', usd: 95 }],
+    });
+    expect(pkg.balances.map((b) => [b.asset, b.amount])).toEqual([
+      ['USDT', 1250],
+      ['ETH', 5],
+    ]);
+    expect(pkg.rates).toEqual([]);
+    expect(pkg.warnings).toHaveLength(2);
+  });
+
+  it('the instruction lists the accounts of the phone, the example in it is a valid package', () => {
+    const text = claudeInstruction([
+      { id: 'my-card', name: 'Моя карта', kind: 'card', currency: 'THB' },
+    ]);
+    expect(text).toContain('- my-card — Моя карта, kind card (Карта), THB');
+    expect(claudeInstruction()).not.toContain('Мои счета в трекере (id');
+    const start = text.indexOf('{');
+    const end = text.indexOf('\n}\n') + 2;
+    const pkg = ok(text.slice(start, end));
     expect(pkg.accounts).toHaveLength(2);
     expect(pkg.transactions).toHaveLength(1);
     expect(pkg.balances).toHaveLength(2);

@@ -87,10 +87,12 @@ const MONTHS_SHORT = [
   'дек',
 ];
 
-/** «17 дек» — for chart axes and compact lists. */
-export function formatShortDate(date: string): string {
+/** «17 дек» — for chart axes and compact lists. With `today`: + year when it is another one. */
+export function formatShortDate(date: string, today?: string): string {
   const p = parseLocalDate(date);
-  return p ? `${p.d} ${MONTHS_SHORT[p.m - 1] ?? ''}` : date;
+  if (!p) return date;
+  const year = today === undefined || p.y === parseLocalDate(today)?.y ? '' : ` ${p.y}`;
+  return `${p.d} ${MONTHS_SHORT[p.m - 1] ?? ''}${year}`;
 }
 
 /** «15 марта» (+ year when it is not the year of `today`). */

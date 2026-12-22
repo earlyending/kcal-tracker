@@ -187,28 +187,31 @@ export function WeightSection({ profile, today }: { profile: Profile; today: str
       <Card>
         <h2 className="mb-1 font-semibold">Взвешивания</h2>
         <ul>
-          {[...trend].reverse().slice(0, shownRows).map((p) => (
-            <li key={p.date}>
-              <SwipeRow
-                label={`вес за ${formatLongDate(p.date, today)}`}
-                onDelete={() => void remove({ date: p.date, kg: p.kg })}
-              >
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDate(p.date);
-                    setKg(kgText(p.kg));
-                    scrollPageToTop();
-                  }}
-                  className="border-border flex min-h-12 w-full items-center gap-3 border-t py-2 text-left"
+          {[...trend]
+            .reverse()
+            .slice(0, shownRows)
+            .map((p) => (
+              <li key={p.date}>
+                <SwipeRow
+                  label={`вес за ${formatLongDate(p.date, today)}`}
+                  onDelete={() => void remove({ date: p.date, kg: p.kg })}
                 >
-                  <span className="flex-1">{formatDayTitle(p.date, today)}</span>
-                  <span className="text-muted text-xs tabular-nums">тренд {kgText(p.trend)}</span>
-                  <span className="w-16 text-right tabular-nums">{kgText(p.kg)} кг</span>
-                </button>
-              </SwipeRow>
-            </li>
-          ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDate(p.date);
+                      setKg(kgText(p.kg));
+                      scrollPageToTop();
+                    }}
+                    className="border-border flex min-h-12 w-full items-center gap-3 border-t py-2 text-left"
+                  >
+                    <span className="flex-1">{formatDayTitle(p.date, today)}</span>
+                    <span className="text-muted text-xs tabular-nums">тренд {kgText(p.trend)}</span>
+                    <span className="w-16 text-right tabular-nums">{kgText(p.kg)} кг</span>
+                  </button>
+                </SwipeRow>
+              </li>
+            ))}
         </ul>
         {trend.length > shownRows && (
           <Button
