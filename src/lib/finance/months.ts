@@ -57,11 +57,31 @@ export function monthlyTotals(
 export type MonthlyAverage = { spent: number; earned: number; months: number };
 
 /** Months that the data covers from edge to edge. */
-function fullMonths(rows: readonly MonthTotals[], oldest: string, newest: string): MonthTotals[] {
+function fullMonths<T extends { month: string }>(
+  rows: readonly T[],
+  oldest: string,
+  newest: string,
+): T[] {
   const lastDay = new Date(Number(newest.slice(0, 4)), Number(newest.slice(5, 7)), 0).getDate();
   const cutStart = Number(oldest.slice(8)) > 1 + EDGE_DAYS ? oldest.slice(0, 7) : undefined;
   const cutEnd = Number(newest.slice(8)) < lastDay - EDGE_DAYS ? newest.slice(0, 7) : undefined;
   return rows.filter((r) => r.month !== cutStart && r.month !== cutEnd);
+}
+
+/** The last `count` fully covered months before the month `before`, oldest first. */
+export function lastFullMonths(
+  oldest: string,
+  newest: string,
+  before: string,
+  count: number,
+): string[] {
+  const rows: { month: string }[] = [];
+  for (let i = indexOf(oldest); i <= indexOf(newest); i++) {
+    if (monthOf(i) < before) rows.push({ month: monthOf(i) });
+  }
+  return fullMonths(rows, oldest, newest)
+    .slice(-count)
+    .map((r) => r.month);
 }
 
 function averageOf(full: readonly MonthTotals[]): MonthlyAverage {

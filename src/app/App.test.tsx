@@ -1755,6 +1755,29 @@ describe('money (phase 9)', () => {
     expect(screen.queryByRole('button', { name: /^Продукты/ })).toBeNull();
   });
 
+  it('budget: a limit, over it, change, undo', async () => {
+    const user = userEvent.setup();
+    setClipboard(() => Promise.resolve(JSON.stringify(pkg)));
+    renderAt('/money');
+    await user.click(await screen.findByRole('button', { name: 'Вставить' }));
+    await user.click(await screen.findByRole('button', { name: 'Сохранить' }));
+    await user.click(await screen.findByRole('radio', { name: 'Бюджет' }));
+    await user.click(await screen.findByRole('button', { name: 'Задать самому' }));
+    await user.selectOptions(screen.getByLabelText('Категория'), 'Продукты');
+    await user.type(screen.getByLabelText('Лимит на месяц'), '1000');
+    await user.click(screen.getByRole('button', { name: 'Сохранить' }));
+    const row = await screen.findByRole('button', { name: /Продукты.*из 1\s000 ₽/ });
+    expect(row).toHaveTextContent(/Перерасход 250 ₽/);
+    await user.click(row);
+    const input = screen.getByLabelText('Лимит на месяц: Продукты');
+    await user.clear(input);
+    await user.type(input, '2000');
+    await user.click(screen.getByRole('button', { name: 'Сохранить' }));
+    expect(await screen.findByRole('button', { name: /из 2\s000 ₽/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Отменить' }));
+    expect(await screen.findByRole('button', { name: /из 1\s000 ₽/ })).toBeInTheDocument();
+  });
+
   it('a broken package is explained; clipboard refused → manual field; undo the last import', async () => {
     const user = userEvent.setup();
     setClipboard(() => Promise.reject(new Error('denied')));

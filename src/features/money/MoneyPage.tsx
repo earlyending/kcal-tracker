@@ -20,6 +20,7 @@ import { ButtonLink } from '../../ui/button';
 import { Card, Segmented } from '../../ui/controls';
 import { IconTile } from '../../ui/IconTile';
 import { PageTitle } from '../../ui/Placeholder';
+import { BudgetSection } from './BudgetSection';
 import { CapitalSection } from './CapitalSection';
 import { CategoriesCard } from './CategoriesCard';
 import { ImportCard } from './ImportCard';
@@ -195,15 +196,16 @@ function OperationsCard({ txs, period, ctx }: { txs: FinTx[]; period: Period; ct
   );
 }
 
-type Tab = 'spending' | 'capital';
+type Tab = 'spending' | 'budget' | 'capital';
 const TABS: { value: Tab; title: string }[] = [
   { value: 'spending', title: 'Траты' },
+  { value: 'budget', title: 'Бюджет' },
   { value: 'capital', title: 'Капитал' },
 ];
 
 export function MoneyPage() {
   const [params, setParams] = useSearchParams();
-  const tab: Tab = params.get('tab') === 'capital' ? 'capital' : 'spending';
+  const tab: Tab = TABS.find((t) => t.value === params.get('tab'))?.value ?? 'spending';
   const data = useMoneyData();
   const [currency, setCurrency] = useViewCurrency();
   const newest = data ? newestDate(data.txs) : undefined;
@@ -233,8 +235,8 @@ export function MoneyPage() {
                 setParams(
                   (prev) => {
                     const next = new URLSearchParams(prev);
-                    if (t === 'capital') next.set('tab', t);
-                    else next.delete('tab');
+                    if (t === 'spending') next.delete('tab');
+                    else next.set('tab', t);
                     return next;
                   },
                   { replace: true },
@@ -251,6 +253,15 @@ export function MoneyPage() {
               onChange={setCurrency}
             />
           </div>
+          {tab === 'budget' && (
+            <BudgetSection
+              data={data}
+              ctx={ctx}
+              period={period}
+              onPeriod={setPeriod}
+              newest={newest}
+            />
+          )}
           {tab === 'capital' && (
             <CapitalSection data={data} ctx={ctx} oldest={oldest} newest={covered} />
           )}

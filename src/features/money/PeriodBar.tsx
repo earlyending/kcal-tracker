@@ -37,10 +37,13 @@ export function PeriodBar({
   period,
   onChange,
   newest,
+  onlyArrows,
 }: {
   period: Period;
   onChange: (p: Period) => void;
   newest?: string;
+  /** No «Месяц / Год / Всё время» switch: the screen works with months */
+  onlyArrows?: boolean;
 }) {
   const today = useToday();
   const limit = newest && newest > today ? newest : today;
@@ -49,13 +52,15 @@ export function PeriodBar({
   const nextDisabled = period.kind === 'all' || (nextFrom !== undefined && nextFrom > limit);
   return (
     <div className="mb-3">
-      <Segmented
-        label="Период"
-        size="sm"
-        value={period.kind}
-        options={KINDS}
-        onChange={(kind) => onChange(switchKind(period, kind, newest ?? today))}
-      />
+      {!onlyArrows && (
+        <Segmented
+          label="Период"
+          size="sm"
+          value={period.kind}
+          options={KINDS}
+          onChange={(kind) => onChange(switchKind(period, kind, newest ?? today))}
+        />
+      )}
       {period.kind !== 'all' && (
         <div className="mt-2 flex items-center">
           <button
