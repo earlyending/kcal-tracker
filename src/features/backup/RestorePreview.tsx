@@ -55,7 +55,7 @@ export function RestorePreview({
         <thead>
           <tr className="text-muted text-xs">
             <th className="pb-1 text-left font-normal" />
-            <th className="pb-1 text-right font-normal">на телефоне</th>
+            <th className="pb-1 text-right font-normal whitespace-nowrap">на телефоне</th>
             <th className="pb-1 text-right font-normal">станет</th>
           </tr>
         </thead>
@@ -64,8 +64,13 @@ export function RestorePreview({
             <tr key={r.key} className="border-border border-t">
               <td className="py-1.5 pr-2">{r.title}</td>
               <td className="text-right">{r.now}</td>
-              <td className={cn('pl-3 text-right', r.less && 'text-danger font-semibold')}>
-                {r.kept ? `${r.now}, без изменений` : r.inCopy}
+              <td
+                className={cn(
+                  'pl-3 text-right whitespace-nowrap',
+                  r.less && 'text-danger font-semibold',
+                )}
+              >
+                {r.kept ? 'не изменится' : r.inCopy}
               </td>
             </tr>
           ))}
@@ -87,7 +92,7 @@ export function RestorePreview({
           выше).
         </p>
       )}
-      <div className="flex gap-2">
+      <div className="space-y-2">
         <PrimaryButton onClick={() => (losses.length > 0 ? setAsking(true) : onConfirm())}>
           Заменить данные
         </PrimaryButton>

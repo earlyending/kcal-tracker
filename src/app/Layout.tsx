@@ -43,7 +43,9 @@ export function Layout() {
         id={PAGE_SCROLL_ID}
         ref={mainRef}
         onScroll={(e) => positions.current.set(keyRef.current, e.currentTarget.scrollTop)}
-        className="h-full overflow-y-auto"
+        // relative: hidden inputs (absolute) stay inside, otherwise they stretch the whole page and
+        // it scrolls away together with the tab bar
+        className="relative h-full overflow-y-auto"
         style={{
           paddingTop: 'max(env(safe-area-inset-top), 1rem)',
           // landscape: keep clear of the notch on the sides
@@ -54,7 +56,7 @@ export function Layout() {
       >
         <div className="mx-auto max-w-lg">
           {/* the tab bar stays: another section can still be opened */}
-          <ErrorBoundary resetKey={location.key}>
+          <ErrorBoundary resetKey={`${location.key}${location.pathname}${location.search}`}>
             <Outlet />
           </ErrorBoundary>
         </div>

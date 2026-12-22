@@ -132,7 +132,7 @@ describe('restoring a copy', () => {
       exportedAt: '2026-12-01T10:00:00Z',
       data: old,
     });
-    expect(await screen.findByTestId('restore-table')).toHaveTextContent('41, без изменений');
+    expect(await screen.findByTestId('restore-table')).toHaveTextContent('41не изменится');
     await user.click(screen.getByRole('button', { name: 'Заменить данные' }));
     expect(await screen.findByText('Данные восстановлены из копии')).toBeInTheDocument();
     expect(await db.finTx.count()).toBe(41);
