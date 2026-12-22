@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { TOTAL, budgetMonth, readBudgets, roundLimit, suggestLimits } from './budget';
+import {
+  TOTAL,
+  budgetMonth,
+  forecastBasis,
+  readBudgets,
+  roundLimit,
+  suggestLimits,
+} from './budget';
 import { makeRateBook } from './convert';
 import type { FinTx } from './types';
 
@@ -90,6 +97,7 @@ describe('budget (FINANCE_MATH §11)', () => {
       rows: [{ category: TOTAL, limit: 600, spent: 520, left: 80, status: 'ok' }],
       factor: 0.01,
       daysLeft: 0,
+      typicalMonths: 1,
       asOf: '2026-10-31',
     });
     const empty = makeRateBook([]);
@@ -121,6 +129,13 @@ describe('budget (FINANCE_MATH §11)', () => {
       '2026-12-23',
     );
     expect(r.rows[0]).toMatchObject({ forecast: 5000 + 500 * 21, status: 'risk' });
+    expect(r.typicalMonths).toBe(0);
+    expect([0, 1, 2, 3].map(forecastBasis)).toEqual([
+      'в том же темпе до конца месяца (полных месяцев с данными ещё нет)',
+      'плюс то, что ушло в эти же дни за последний полный месяц',
+      'плюс то, что обычно уходит в оставшиеся дни (по последним двум полным месяцам)',
+      'плюс то, что обычно уходит в оставшиеся дни (по последним трём полным месяцам)',
+    ]);
     const later = budgetMonth(
       [],
       '2027-01',

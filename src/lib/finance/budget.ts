@@ -70,6 +70,8 @@ export type BudgetMonth = {
   daysLeft: number;
   /** The last day with data in the month */
   asOf?: string;
+  /** How many full months the forecast is based on; 0: the pace of this month */
+  typicalMonths: number;
 };
 
 /**
@@ -103,7 +105,7 @@ export function budgetMonth(
   const rub = nowBook.usdPer('RUB', today);
   const factor =
     budgets.currency === view ? 1 : rub === undefined ? undefined : view === 'USD' ? rub : 1 / rub;
-  if (factor === undefined) return { rows: [], daysLeft };
+  if (factor === undefined) return { rows: [], daysLeft, typicalMonths: typical.length };
 
   const rows = Object.entries(budgets.limits).map(([category, stored]): BudgetRow => {
     const limit = stored * factor;
@@ -137,8 +139,16 @@ export function budgetMonth(
     rows,
     factor,
     daysLeft,
+    typicalMonths: typical.length,
     ...(day > 0 ? { asOf: `${month}-${String(day).padStart(2, '0')}` } : {}),
   };
+}
+
+/** What the forecast stands on, in words: «Прогноз: потрачено …». */
+export function forecastBasis(months: number): string {
+  if (months === 0) return 'в том же темпе до конца месяца (полных месяцев с данными ещё нет)';
+  if (months === 1) return 'плюс то, что ушло в эти же дни за последний полный месяц';
+  return `плюс то, что обычно уходит в оставшиеся дни (по последним ${months === 2 ? 'двум' : 'трём'} полным месяцам)`;
 }
 
 /** Up to a number that is easy to remember: 12 340 → 13 000, 1 730 → 1 800, 43 → 45. */

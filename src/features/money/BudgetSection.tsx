@@ -7,6 +7,7 @@ import {
   BUDGETS_KEY,
   TOTAL,
   budgetMonth,
+  forecastBasis,
   readBudgets,
   suggestLimits,
   type BudgetRow,
@@ -123,6 +124,7 @@ export function BudgetSection({
     rows,
     daysLeft,
     asOf,
+    typicalMonths,
     factor = 1,
   } = budgetMonth(
     data.txs,
@@ -325,10 +327,7 @@ export function BudgetSection({
           </div>
         )}
       </Card>
-      <p className="text-muted px-1 text-xs">
-        Прогноз: потрачено плюс то, что обычно уходит в оставшиеся дни месяца (по последним трём
-        полным месяцам).
-      </p>
+      <p className="text-muted px-1 text-xs">Прогноз: потрачено {forecastBasis(typicalMonths)}.</p>
     </>
   );
 }

@@ -251,10 +251,11 @@ export function CapitalSection({
     change && change.from.value > 0
       ? Math.round((change.delta / change.from.value) * 100)
       : undefined;
-  const oldestBalance = holdings
+  const balanceDates = holdings
     .filter((h) => !h.debt)
     .map((h) => h.date)
-    .sort()[0];
+    .sort();
+  const [oldestBalance, newestBalance] = [balanceDates[0], balanceDates.at(-1)];
   const withBalance = new Set(data.allBalances.map((b) => b.account));
   const missing = data.accounts.filter((a) => !withBalance.has(a.id) && a.id !== MANUAL_ACCOUNT);
   const cryptoPrices = assets
@@ -271,7 +272,10 @@ export function CapitalSection({
       <Card>
         <p className="text-muted text-sm">
           Капитал сейчас
-          {oldestBalance ? ` · остатки на ${formatShortDate(oldestBalance, today)}` : ''}
+          {newestBalance ? ` · остатки на ${formatShortDate(newestBalance, today)}` : ''}
+          {oldestBalance && oldestBalance !== newestBalance
+            ? `, самый старый — на ${formatShortDate(oldestBalance, today)}`
+            : ''}
         </p>
         <p
           data-testid="capital-total"
