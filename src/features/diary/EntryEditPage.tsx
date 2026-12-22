@@ -26,14 +26,15 @@ export function EntryEditPage() {
 function EntryForm({ entry }: { entry: LogEntry }) {
   const navigate = useNavigate();
   const toast = useToast();
-  const [gramsText, setGramsText] = useState(
-    String(Math.round(entry.grams * 10) / 10).replace('.', ','),
-  );
+  const shownGrams = String(Math.round(entry.grams * 10) / 10).replace('.', ',');
+  const [gramsText, setGramsText] = useState(shownGrams);
   const [meal, setMeal] = useState(entry.meal);
   const [error, setError] = useState<string>();
   const backToDay = () => void navigate(diaryPath(entry.date));
 
-  const grams = entry.quick ? entry.grams : (parseDecimal(gramsText) ?? 0);
+  // the field shows rounded grams: untouched text means the exact amount stays
+  const untouched = entry.quick || gramsText === shownGrams;
+  const grams = untouched ? entry.grams : (parseDecimal(gramsText) ?? 0);
   const n = scaleNutrients(entry.snapshot.per100g, grams);
 
   async function save() {

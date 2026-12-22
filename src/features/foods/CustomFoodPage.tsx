@@ -13,6 +13,8 @@ import {
   draftFromFood,
   draftFromNutrients,
   emptyCustomDraft,
+  hasHiddenNutrients,
+  isSameFood,
   validateCustomFood,
   type CustomFoodDraft,
   type CustomNutrientField,
@@ -61,7 +63,13 @@ export function CustomFoodPage() {
   if (!from && prefill) {
     initial = draftFromNutrients(initial, prefill.per100g ?? {}, prefill.name, prefill.brand);
   }
-  return <CustomFoodForm initial={initial} title={from ? 'Своя копия' : 'Новый продукт'} />;
+  return (
+    <CustomFoodForm
+      initial={initial}
+      {...(from ? { original: from } : {})}
+      title={from ? 'Своя копия' : 'Новый продукт'}
+    />
+  );
 }
 
 /** /food/:id/edit — edit an own product */
@@ -91,10 +99,14 @@ type RecognizeState =
 function CustomFoodForm({
   initial,
   previous,
+  original = previous,
   title,
 }: {
   initial: CustomFoodDraft;
+  /** The own product being edited */
   previous?: Food;
+  /** The product this one is copied from */
+  original?: Food;
   title: string;
 }) {
   const navigate = useNavigate();
@@ -110,6 +122,11 @@ function CustomFoodForm({
   const result = validateCustomFood(draft);
   const errors = showErrors && !result.ok ? result.errors : {};
   const suspicious = result.ok && qualityFlag(result.per100g) === 'suspicious';
+  const losesHidden =
+    result.ok &&
+    original !== undefined &&
+    hasHiddenNutrients(original.per100g) &&
+    !isSameFood(original.per100g, result.per100g);
   const found = recognize.status === 'done' ? recognize.found : [];
   const set = (patch: Partial<CustomFoodDraft>) => setDraft((d) => ({ ...d, ...patch }));
 
@@ -151,7 +168,8 @@ function CustomFoodForm({
       setShowErrors(true);
       return;
     }
-    const food = customFoodFrom(result, previous?.id ?? `custom-${newId()}`, Date.now(), previous);
+    const id = previous?.id ?? `custom-${newId()}`;
+    const food = customFoodFrom(result, id, Date.now(), previous, original);
     await db.foods.put(food);
     void navigate(`/food/${encodeURIComponent(food.id)}${diaryQuery(date, meal)}`, {
       replace: true,
@@ -349,6 +367,12 @@ function CustomFoodForm({
         <Warning>
           Калории не сходятся с белками, жирами и углеводами больше чем на 20%. Проверьте цифры.
         </Warning>
+      )}
+      {losesHidden && (
+        <p className="text-muted mb-3 px-1 text-sm" data-testid="hidden-lost">
+          Калории или БЖУ сильно отличаются от исходного продукта, поэтому его витамины и минералы
+          не сохранятся: они были бы неверными.
+        </p>
       )}
       <div className="space-y-2">
         <PrimaryButton onClick={() => void once(save)} disabled={busy}>

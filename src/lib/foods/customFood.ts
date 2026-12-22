@@ -178,26 +178,60 @@ export function validateCustomFood(d: CustomFoodDraft): CustomFoodResult {
   };
 }
 
-/** New own product, or the edited version of `previous` (keeps favourite and recent marks). */
+/** Allowed change of kcal and macros after which the product is still the same one. */
+const SAME_FOOD = { share: 0.1, kcal: 5, grams: 0.5 };
+
+/** Values of a product that the form does not show: saturated fat, alcohol, vitamins, minerals. */
+export const hasHiddenNutrients = (n: Nutrients) =>
+  n.satFat !== undefined || n.alcohol !== undefined || Object.keys(n.micro ?? {}).length > 0;
+
+/**
+ * true when the edited kcal and macros are close to the original (a corrected label, ±10 %):
+ * then vitamins and other values the form does not show still describe this product.
+ */
+export function isSameFood(original: Nutrients, edited: Nutrients): boolean {
+  return (['kcal', 'protein', 'fat', 'carbs'] as const).every((f) => {
+    const [a, b] = [original[f], edited[f]];
+    if (a === undefined || b === undefined) return true; // filling a gap is not another product
+    const free = f === 'kcal' ? SAME_FOOD.kcal : SAME_FOOD.grams;
+    return Math.abs(a - b) <= Math.max(free, SAME_FOOD.share * Math.max(a, b));
+  });
+}
+
+/**
+ * New own product. `previous` — the product being edited (keeps favourite and recent marks),
+ * `original` — the product it is copied from. Both pass on what the form does not show.
+ */
 export function customFoodFrom(
   valid: Extract<CustomFoodResult, { ok: true }>,
   id: string,
   now = Date.now(),
   previous?: Food,
+  original: Food | undefined = previous,
 ): Food {
-  const otherServings = (previous?.servings ?? []).filter(
+  const otherServings = (original?.servings ?? []).filter(
     (s) => s.label !== PORTION_LABEL && s.label !== PACKAGE_LABEL,
   );
+  const per100g: Nutrients = { ...valid.per100g };
+  if (original && isSameFood(original.per100g, per100g)) {
+    const { satFat, alcohol, micro } = original.per100g;
+    if (satFat !== undefined) per100g.satFat = satFat;
+    if (alcohol !== undefined) per100g.alcohol = alcohol;
+    if (micro) per100g.micro = { ...micro };
+  }
+  const aliases = new Set((original?.aliases ?? []).filter((a) => a !== original?.brand));
+  if (valid.brand) aliases.add(valid.brand);
   const food: Food = {
     id,
     source: 'custom',
     name: valid.name,
-    aliases: valid.brand ? [valid.brand] : [],
-    per100g: valid.per100g,
+    aliases: [...aliases],
+    per100g,
     servings: [...valid.servings, ...otherServings],
-    qualityFlag: qualityFlag(valid.per100g),
+    qualityFlag: qualityFlag(per100g),
     updatedAt: now,
   };
+  if (original?.densityGPerMl !== undefined) food.densityGPerMl = original.densityGPerMl;
   if (valid.brand) food.brand = valid.brand;
   if (valid.barcode) food.barcode = valid.barcode;
   if (previous?.favorite) food.favorite = true;

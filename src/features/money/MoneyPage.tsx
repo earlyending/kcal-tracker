@@ -7,6 +7,7 @@ import {
   periodInWords,
   periodParam,
   periodRange,
+  previousRange,
   shiftPeriod,
   type Period,
 } from '../../lib/finance/period';
@@ -65,17 +66,9 @@ function SummaryCard({
 }) {
   const { from, to } = periodRange(period);
   const totals = periodTotals(data.txs, ctx.currency, data.book, from, to);
-  const prevPeriod = shiftPeriod(period, -1);
+  const prevRange = previousRange(period, newest);
   const prev =
-    period.kind === 'all'
-      ? undefined
-      : periodTotals(
-          data.txs,
-          ctx.currency,
-          data.book,
-          periodRange(prevPeriod).from,
-          periodRange(prevPeriod).to,
-        );
+    prevRange && periodTotals(data.txs, ctx.currency, data.book, prevRange.from, prevRange.to);
   const change = prev ? changePercent(totals.spent, prev.spent) : undefined;
   const partial = newest && to && newest < to && inPeriod(period, newest);
   return (
@@ -92,7 +85,8 @@ function SummaryCard({
       {change !== undefined && Math.abs(change) >= 1 && (
         <p className="text-muted mt-1.5 text-sm" data-testid="money-change">
           {change > 0 ? '▲' : '▼'} на {Math.round(Math.abs(change))} %{' '}
-          {change > 0 ? 'больше' : 'меньше'}, чем {periodInWords(prevPeriod, period)}
+          {change > 0 ? 'больше' : 'меньше'}, чем {prevRange?.sameDays ? 'за те же дни ' : ''}
+          {periodInWords(shiftPeriod(period, -1), period)}
         </p>
       )}
       <div className="border-border mt-4 grid grid-cols-2 gap-3 border-t pt-3">
@@ -189,7 +183,7 @@ function AccountsCard({
                   <span className="text-muted block text-xs">
                     {ACCOUNT_KIND_LABEL[a.kind]} · {a.currency}
                     {s
-                      ? ` · операций ${s.count}${s.last ? `, последняя ${formatShortDate(s.last)}` : ''}`
+                      ? ` · операций ${s.count}${s.last ? `, последняя ${formatShortDate(s.last, today)}` : ''}`
                       : ' · без операций'}
                   </span>
                   {held.length > 0 && (

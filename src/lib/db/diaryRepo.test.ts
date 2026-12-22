@@ -6,6 +6,7 @@ import {
   addQuickEntry,
   clearMeal,
   copyEntries,
+  deleteEntries,
   deleteEntry,
   entriesForDay,
   restoreEntries,
@@ -118,15 +119,16 @@ describe('diary entries', () => {
     await addQuickEntry(db, { date: '2026-12-15', meal: 'dinner', kcal: 500 });
     expect(
       await copyEntries(db, { date: '2026-12-15', meal: 'breakfast' }, { date: '2026-12-16' }),
-    ).toBe(2);
-    expect(await copyEntries(db, { date: '2026-12-15' }, { date: '2026-12-17' })).toBe(3);
+    ).toHaveLength(2);
+    const copies = await copyEntries(db, { date: '2026-12-15' }, { date: '2026-12-17' });
+    expect(copies).toHaveLength(3);
     expect(
       await copyEntries(
         db,
         { date: '2026-12-15', meal: 'dinner' },
         { date: '2026-12-16', meal: 'lunch' },
       ),
-    ).toBe(1);
+    ).toHaveLength(1);
     const day16 = await entriesForDay(db, '2026-12-16');
     expect(day16.map((e) => `${e.meal}:${e.snapshot.per100g.kcal}`).sort()).toEqual([
       'breakfast:100',
@@ -134,7 +136,15 @@ describe('diary entries', () => {
       'lunch:500',
     ]);
     expect(new Set((await db.log.toArray()).map((e) => e.id)).size).toBe(9);
-    expect(await copyEntries(db, { date: '2020-01-01' }, { date: '2026-12-16' })).toBe(0);
+    expect(await copyEntries(db, { date: '2020-01-01' }, { date: '2026-12-16' })).toEqual([]);
+
+    // undo removes only the copies, also when the target day had entries of its own
+    await addQuickEntry(db, { date: '2026-12-17', meal: 'lunch', kcal: 50 });
+    await deleteEntries(db, copies);
+    expect((await entriesForDay(db, '2026-12-17')).map((e) => e.snapshot.per100g.kcal)).toEqual([
+      50,
+    ]);
+    expect(await entriesForDay(db, '2026-12-15')).toHaveLength(3);
   });
 
   it('clears one meal of one day and can restore it', async () => {

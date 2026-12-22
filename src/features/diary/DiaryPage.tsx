@@ -36,6 +36,7 @@ import {
   MEALS,
   clearMeal,
   copyEntries,
+  deleteEntries,
   deleteEntry,
   entriesForDay,
   restoreEntries,
@@ -323,6 +324,19 @@ function MealIcon({ meal }: { meal: Meal }) {
   return <IconTile icon={MEAL_ICONS[meal]} tone={MEAL_TONE[meal]} />;
 }
 
+const undoCopy = (copies: LogEntry[]) => ({
+  actionLabel: 'Отменить',
+  onAction: () => void deleteEntries(db, copies),
+});
+
+function copiedToast(copies: LogEntry[], target: string, today: string) {
+  if (copies.length === 0) return { text: 'Копировать нечего: записей нет' };
+  return {
+    text: `Скопировано записей: ${copies.length} → ${formatDayTitle(target, today)}`,
+    ...undoCopy(copies),
+  };
+}
+
 function MealSection({
   meal,
   entries,
@@ -346,10 +360,9 @@ function MealSection({
   }
 
   async function repeatYesterday() {
-    const n = await copyEntries(db, { date: addDays(date, -1), meal }, { date, meal });
-    toast({
-      text: n > 0 ? `Добавлено записей: ${n}` : `Вчера в «${mealTitle(meal)}» ничего не было`,
-    });
+    const copies = await copyEntries(db, { date: addDays(date, -1), meal }, { date, meal });
+    if (copies.length === 0) toast({ text: `Накануне в «${mealTitle(meal)}» ничего не было` });
+    else toast({ text: `Добавлено записей: ${copies.length}`, ...undoCopy(copies) });
   }
 
   async function removeEntry(entry: LogEntry) {
@@ -374,8 +387,8 @@ function MealSection({
 
   async function copyTo(target: string) {
     setCopying(false);
-    const n = await copyEntries(db, { date, meal }, { date: target, meal });
-    toast({ text: `Скопировано записей: ${n} → ${formatDayTitle(target, today)}` });
+    const copies = await copyEntries(db, { date, meal }, { date: target, meal });
+    toast(copiedToast(copies, target, today));
   }
 
   return (
@@ -522,8 +535,8 @@ export function DiaryPage() {
 
   async function copyDay(target: string) {
     setDayMenu(false);
-    const n = await copyEntries(db, { date }, { date: target });
-    toast({ text: `Скопировано записей: ${n} → ${formatDayTitle(target, today)}` });
+    const copies = await copyEntries(db, { date }, { date: target });
+    toast(copiedToast(copies, target, today));
   }
 
   const byMeal = (meal: Meal) => (entries ?? []).filter((e) => e.meal === meal);

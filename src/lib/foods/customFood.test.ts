@@ -4,6 +4,7 @@ import {
   applyLabel,
   customFoodFrom,
   draftFromFood,
+  isSameFood,
   draftFromNutrients,
   emptyCustomDraft,
   validateCustomFood,
@@ -161,6 +162,45 @@ describe('editing and copies', () => {
       qualityFlag: 'suspicious',
       updatedAt: 5,
     });
+  });
+
+  const milk: Food = {
+    id: 'local-milk',
+    source: 'local',
+    name: 'Молоко 3,2%',
+    aliases: ['молоко'],
+    per100g: { kcal: 60, protein: 2.9, fat: 3.2, carbs: 4.7, satFat: 2, micro: { calcium: 120 } },
+    servings: [{ label: '1 стакан', grams: 257 }],
+    densityGPerMl: 1.03,
+    updatedAt: 1,
+  };
+  const copyOf = (values: Partial<CustomFoodDraft['values']>) => {
+    const d = draftFromFood(milk, true);
+    const r = validateCustomFood({ ...d, values: { ...d.values, ...values } });
+    if (!r.ok) throw new Error('invalid');
+    return customFoodFrom(r, 'custom-2', 5, undefined, milk);
+  };
+
+  it('a copy keeps ml, servings, aliases and vitamins when the label is only corrected', () => {
+    const copy = copyOf({ kcal: '61', fat: '3,4' });
+    expect(copy).toMatchObject({
+      source: 'custom',
+      name: 'Молоко 3,2% (моё)',
+      aliases: ['молоко'],
+      servings: [{ label: '1 стакан', grams: 257 }],
+      densityGPerMl: 1.03,
+      per100g: { kcal: 61, fat: 3.4, satFat: 2, micro: { calcium: 120 } },
+    });
+    expect(copy.favorite).toBeUndefined();
+  });
+
+  it('another product under the old form does not inherit wrong vitamins', () => {
+    const copy = copyOf({ kcal: '120', fat: '10' });
+    expect(copy.per100g).toEqual({ kcal: 120, protein: 2.9, fat: 10, carbs: 4.7 });
+    expect(copy.servings).toHaveLength(1);
+    expect(isSameFood({ kcal: 60 }, { kcal: 60, protein: 3 })).toBe(true); // a gap was filled
+    expect(isSameFood({ kcal: 2, protein: 0.1 }, { kcal: 4, protein: 0.3 })).toBe(true);
+    expect(isSameFood({ kcal: 200, fat: 10 }, { kcal: 200, fat: 15 })).toBe(false);
   });
 
   it('copy gets «(моё)» in the name', () => {

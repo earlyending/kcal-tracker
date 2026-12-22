@@ -61,6 +61,26 @@ export function shiftPeriod(p: Period, delta: number): Period {
   return { kind: 'month', year: Math.floor(index / 12), month: (index % 12) + 1 };
 }
 
+/**
+ * What to compare the period with (FINANCE_MATH §4): the previous period, but while the data of
+ * this one ends early (`newest` operation), only its same days — 12 days against 12 days.
+ */
+export function previousRange(
+  p: Period,
+  newest?: string,
+): { from: string; to: string; sameDays: boolean } | undefined {
+  const { to: end } = periodRange(p);
+  const { from, to } = periodRange(shiftPeriod(p, -1));
+  if (!from || !to || !end) return undefined;
+  if (!newest || !inPeriod(p, newest) || newest >= end) return { from, to, sameDays: false };
+  // 31 March → 28 February; 29 February → 28 February of the year before
+  const sameDay = p.kind === 'year' ? newest.slice(5) : `${from.slice(5, 7)}-${newest.slice(8)}`;
+  const lastOfMonth = new Date(Number(from.slice(0, 4)), Number(sameDay.slice(0, 2)), 0).getDate();
+  const day = Math.min(Number(sameDay.slice(3)), lastOfMonth);
+  const limit = `${from.slice(0, 4)}-${sameDay.slice(0, 2)}-${pad(day)}`;
+  return { from, to: limit, sameDays: limit < to };
+}
+
 /** «Декабрь 2026», «2026 год», «Всё время». */
 export function periodTitle(p: Period): string {
   if (p.kind === 'all') return 'Всё время';

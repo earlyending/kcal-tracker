@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { App } from './App';
@@ -295,6 +295,13 @@ describe('diary flow', () => {
     expect(await screen.findByText('Овсянка')).toBeInTheDocument();
     expect(await db.log.where('date').equals(today).count()).toBe(1);
 
+    // a mistaken copy can be undone; yesterday stays as it was
+    await user.click(await screen.findByRole('button', { name: 'Отменить' }));
+    await waitFor(async () => expect((await db.log.toArray()).map((e) => e.id)).toEqual(['y1']));
+    await user.click(screen.getByRole('button', { name: 'Действия: Завтрак' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Повторить как вчера' }));
+    expect(await screen.findByText('Овсянка')).toBeInTheDocument();
+
     // «Очистить всё» empties the meal, «Отменить» brings it back
     await user.click(screen.getByRole('button', { name: 'Действия: Завтрак' }));
     await user.click(screen.getByRole('menuitem', { name: 'Очистить всё' }));
@@ -309,6 +316,25 @@ describe('diary flow', () => {
     expect(await screen.findByRole('heading', { name: 'Вчера' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Вернуться к сегодня' }));
     expect(await screen.findByRole('heading', { name: 'Сегодня' })).toBeInTheDocument();
+  });
+
+  it('moving an entry to another meal keeps its exact grams and its label', async () => {
+    const user = userEvent.setup();
+    const entry = {
+      id: 'e1',
+      date: localDateString(),
+      meal: 'breakfast' as const,
+      snapshot: { name: 'Молоко', per100g: { kcal: 60 } },
+      grams: 257.55,
+      amountLabel: '250 мл',
+      createdAt: 1,
+    };
+    await db.log.add(entry);
+    renderAt('/entry/e1');
+    expect(await screen.findByLabelText('Граммы')).toHaveValue('257,6');
+    await user.click(screen.getByRole('radio', { name: 'Ужин' }));
+    await user.click(screen.getByRole('button', { name: 'Сохранить' }));
+    await waitFor(async () => expect(await db.log.get('e1')).toEqual({ ...entry, meal: 'dinner' }));
   });
 });
 
@@ -1511,6 +1537,24 @@ describe('money (phase 9)', () => {
     expect(screen.getByTestId('ops-found')).toHaveTextContent('Найдено: 1');
     await user.type(screen.getByLabelText('Поиск'), 'пятёр');
     expect(screen.getByTestId('ops-found')).toHaveTextContent('Найдено: 0');
+
+    // the typed text survives a filter change, a link from the details replaces it
+    await user.click(screen.getByRole('radio', { name: 'Все' }));
+    expect(screen.getByLabelText('Поиск')).toHaveValue('пятёр');
+    expect(screen.getByTestId('ops-found')).toHaveTextContent('Найдено: 1');
+    await user.click(screen.getByRole('button', { name: /Пятёрочка/ }));
+    await user.click(await screen.findByRole('link', { name: /Все операции «Пятёрочка»/ }));
+    await waitFor(() => expect(screen.getByLabelText('Поиск')).toHaveValue('Пятёрочка'));
+    // correcting a letter in the middle leaves the cursor there
+    const search = screen.getByLabelText<HTMLInputElement>('Поиск');
+    await user.type(search, 'xy', { initialSelectionStart: 2, initialSelectionEnd: 2 });
+    expect(search).toHaveValue('Пяxyтёрочка');
+    await act(() => new Promise((r) => setTimeout(r, 400))); // the address is written by now
+    expect(search).toHaveValue('Пяxyтёрочка');
+    expect(search.selectionStart).toBe(4);
+    await user.click(screen.getByRole('button', { name: 'Сбросить' }));
+    await waitFor(() => expect(search).toHaveValue(''));
+    expect(screen.getByTestId('ops-found')).toHaveTextContent('Найдено: 4');
   });
 
   it('a suspicious package asks once more; balances and the account list are shown', async () => {

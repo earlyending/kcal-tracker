@@ -9,6 +9,7 @@ import {
   periodParam,
   periodRange,
   periodTitle,
+  previousRange,
   shiftPeriod,
 } from './period';
 import { categoryBreakdown, changePercent, periodTotals } from './summary';
@@ -196,6 +197,35 @@ describe('periods', () => {
     expect(parsePeriodParam('2026-13')).toBeUndefined();
     expect(parsePeriodParam('вчера')).toBeUndefined();
     expect(parsePeriodParam(null)).toBeUndefined();
+  });
+
+  it('a period with early-ending data is compared with the same days (FINANCE_MATH §4)', () => {
+    const range = (kind: 'month' | 'year', newest?: string, date = newest ?? '2026-12-31') =>
+      previousRange(periodOf(kind, date), newest);
+    expect(range('month', '2026-12-12')).toEqual({
+      from: '2026-11-01',
+      to: '2026-11-12',
+      sameDays: true,
+    });
+    expect(range('month', '2026-01-05')).toMatchObject({ from: '2025-12-01', to: '2025-12-05' });
+    // a finished month, or one before the newest data: whole against whole
+    const november = { from: '2026-11-01', to: '2026-11-30', sameDays: false };
+    expect(range('month', '2026-12-31')).toEqual(november);
+    expect(range('month', '2027-02-10', '2026-12-15')).toEqual(november);
+    expect(range('month', undefined)).toEqual(november);
+    // the previous month is shorter
+    expect(range('month', '2026-03-30')).toEqual({
+      from: '2026-02-01',
+      to: '2026-02-28',
+      sameDays: false,
+    });
+    expect(range('year', '2026-12-12')).toEqual({
+      from: '2025-01-01',
+      to: '2025-12-12',
+      sameDays: true,
+    });
+    expect(range('year', '2028-02-29')).toMatchObject({ to: '2027-02-28' });
+    expect(previousRange({ kind: 'all' }, '2026-12-12')).toBeUndefined();
   });
 
   it('inPeriod', () => {

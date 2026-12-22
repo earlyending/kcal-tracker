@@ -106,12 +106,12 @@ export async function restoreEntry(db: TrackerDB, entry: LogEntry): Promise<void
   await db.log.put(entry);
 }
 
-/** Copies entries (whole day or one meal) to another date as new entries. Returns how many were copied. */
+/** Copies entries (whole day or one meal) to another date as new entries and returns them («Отменить»). */
 export async function copyEntries(
   db: TrackerDB,
   from: { date: string; meal?: Meal },
   to: { date: string; meal?: Meal },
-): Promise<number> {
+): Promise<LogEntry[]> {
   const source = (await entriesForDay(db, from.date)).filter(
     (e) => !from.meal || e.meal === from.meal,
   );
@@ -124,7 +124,12 @@ export async function copyEntries(
     createdAt: now + i,
   }));
   await db.log.bulkAdd(copies);
-  return copies.length;
+  return copies;
+}
+
+/** Undo of copying: removes exactly the entries it created. */
+export async function deleteEntries(db: TrackerDB, entries: LogEntry[]): Promise<void> {
+  await db.log.bulkDelete(entries.map((e) => e.id));
 }
 
 export async function setFavorite(db: TrackerDB, foodId: string, favorite: boolean): Promise<void> {

@@ -1,5 +1,5 @@
 import { Search, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { formatDayTitle } from '../../lib/date';
 import { valueIn } from '../../lib/finance/convert';
@@ -19,6 +19,8 @@ import { byNewest } from './txUtils';
 import { newestDate, useMoneyData, usePeriod, useViewCurrency } from './useMoney';
 
 const PAGE = 150;
+/** The address is written when typing pauses: Safari limits how often it may change */
+const URL_DELAY_MS = 300;
 
 type KindFilter = 'all' | 'spending' | 'income' | 'other';
 const KIND_OPTIONS: { value: KindFilter; title: string }[] = [
@@ -42,12 +44,21 @@ export function OpsPage() {
   const data = useMoneyData();
   const [currency] = useViewCurrency();
   const newest = data ? newestDate(data.txs) : undefined;
-  const [period, setPeriod] = usePeriod(newest);
+  const [period] = usePeriod(newest);
   const [params, setParams] = useSearchParams();
   const [shown, setShown] = useState(PAGE);
   const today = useToday();
 
   const q = params.get('q') ?? '';
+  // The field has its own text: a value that goes through the address comes back late and moves
+  // the cursor to the end. Links and «Сбросить» change the address, then the field follows it.
+  const [text, setText] = useState(q);
+  const [typing, setTyping] = useState(false);
+  const [seenQ, setSeenQ] = useState(q);
+  if (q !== seenQ) {
+    setSeenQ(q);
+    if (!typing) setText(q);
+  }
   const account = params.get('acc') ?? '';
   const category = params.get('cat') ?? '';
   const kindParam = params.get('kind');
@@ -56,17 +67,29 @@ export function OpsPage() {
     : 'all';
 
   function setParam(key: string, value: string) {
-    setShown(PAGE);
+    if (key !== 'q') setShown(PAGE);
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev);
-        if (value) next.set(key, value);
-        else next.delete(key);
+        // the typed text goes along: `prev` may not have it yet
+        for (const [k, v] of [['q', text] as const, [key, value] as const]) {
+          if (v) next.set(k, v);
+          else next.delete(k);
+        }
         return next;
       },
       { replace: true },
     );
   }
+
+  function writeSearch() {
+    if (text !== q) setParam('q', text);
+  }
+  useEffect(() => {
+    if (!typing) return;
+    const timer = window.setTimeout(writeSearch, URL_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  });
 
   const inPeriodTxs = useMemo(
     () => (data?.txs ?? []).filter((t) => inPeriod(period, t.date)),
@@ -79,7 +102,7 @@ export function OpsPage() {
   );
 
   const filtered = useMemo(() => {
-    const needle = q.trim().toLowerCase();
+    const needle = text.trim().toLowerCase();
     return inPeriodTxs
       .filter(
         (t) =>
@@ -90,7 +113,7 @@ export function OpsPage() {
             [t.counterparty, t.category, t.note].some((s) => s?.toLowerCase().includes(needle))),
       )
       .sort(byNewest);
-  }, [inPeriodTxs, account, kind, category, q]);
+  }, [inPeriodTxs, account, kind, category, text]);
 
   if (!data) return null;
   const ctx: TxContext = {
@@ -117,7 +140,7 @@ export function OpsPage() {
   // a category from a link may not exist in another period: keep it selectable
   const categoryOptions =
     category && !categories.includes(category) ? [category, ...categories] : categories;
-  const filtersOn = Boolean(q || account || category || kind !== 'all');
+  const filtersOn = Boolean(text || account || category || kind !== 'all');
 
   return (
     <section>
@@ -134,13 +157,21 @@ export function OpsPage() {
           aria-label="Поиск"
           autoComplete="off"
           placeholder="Поиск: получатель, категория"
-          value={q}
-          onChange={(e) => setParam('q', e.target.value)}
+          value={text}
+          onFocus={() => setTyping(true)}
+          onBlur={() => {
+            setTyping(false);
+            writeSearch();
+          }}
+          onChange={(e) => {
+            setShown(PAGE);
+            setText(e.target.value);
+          }}
           className="bg-bg border-input focus:border-ring min-h-11 w-full appearance-none rounded-full border pr-4 pl-10 outline-none"
         />
       </div>
 
-      <PeriodBar period={period} onChange={setPeriod} newest={newest} />
+      <PeriodBar period={period} onChange={(p) => setParam('p', periodParam(p))} newest={newest} />
 
       <div className="mb-2">
         <Segmented
@@ -190,6 +221,7 @@ export function OpsPage() {
             type="button"
             onClick={() => {
               setShown(PAGE);
+              setText('');
               setParams({ p: periodParam(period) }, { replace: true });
             }}
             className="text-accent inline-flex min-h-9 items-center gap-1 font-medium"
