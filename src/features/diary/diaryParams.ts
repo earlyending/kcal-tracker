@@ -2,6 +2,7 @@ import { useSearchParams } from 'react-router';
 import { localDateString, parseLocalDate } from '../../lib/date';
 import { MEALS } from '../../lib/db/diaryRepo';
 import type { Meal } from '../../lib/db/types';
+import { useToday } from '../../ui/useToday';
 
 /** Meal suggested by the time of day (local clock). */
 export function mealForTime(date: Date = new Date()): Meal {
@@ -23,11 +24,16 @@ export function mealTitle(meal: Meal): string {
 /** ?date=YYYY-MM-DD&meal=lunch, with safe defaults. */
 export function useDiaryParams(): { date: string; meal: Meal; today: string } {
   const [params] = useSearchParams();
-  const today = localDateString();
+  const today = useToday();
   const rawDate = params.get('date');
   const date = rawDate && parseLocalDate(rawDate) ? rawDate : today;
   const rawMeal = params.get('meal');
   return { date, meal: isMeal(rawMeal) ? rawMeal : mealForTime(), today };
+}
+
+/** The diary of a day. Today has no date in the address, so tomorrow the same screen shows tomorrow. */
+export function diaryPath(date: string): string {
+  return date === localDateString() ? '/' : `/${diaryQuery(date)}`;
 }
 
 export function diaryQuery(date: string, meal?: Meal): string {

@@ -1,8 +1,8 @@
 import { useSearchParams } from 'react-router';
-import { localDateString } from '../../lib/date';
 import { computeNorms } from '../../lib/nutrition/norms';
 import { Segmented } from '../../ui/controls';
 import { PageTitle } from '../../ui/Placeholder';
+import { useToday } from '../../ui/useToday';
 import { useProfileData } from '../profile/useProfileData';
 import { ActualTdeeCard } from './ActualTdeeCard';
 import { NutritionSection } from './NutritionSection';
@@ -18,7 +18,7 @@ export function StatsPage() {
   const data = useProfileData();
   const [params, setParams] = useSearchParams();
   const tab: Tab = params.get('tab') === 'weight' ? 'weight' : 'food';
-  const today = localDateString();
+  const today = useToday();
   if (data.status === 'loading') return null;
   if (!data.profile) {
     return (

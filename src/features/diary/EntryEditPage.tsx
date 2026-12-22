@@ -11,7 +11,7 @@ import { parseDecimal } from '../../lib/format';
 import { scaleNutrients } from '../../lib/nutrition/entries';
 import { Card, FieldLabel, PrimaryButton, Segmented } from '../../ui/controls';
 import { useToast } from '../../ui/Toast';
-import { diaryQuery } from './diaryParams';
+import { diaryPath } from './diaryParams';
 import { MacroLine } from './nutrientsView';
 import { fmtKcal } from './fmt';
 
@@ -31,7 +31,7 @@ function EntryForm({ entry }: { entry: LogEntry }) {
   );
   const [meal, setMeal] = useState(entry.meal);
   const [error, setError] = useState<string>();
-  const backToDay = () => void navigate(`/${diaryQuery(entry.date)}`);
+  const backToDay = () => void navigate(diaryPath(entry.date));
 
   const grams = entry.quick ? entry.grams : (parseDecimal(gramsText) ?? 0);
   const n = scaleNutrients(entry.snapshot.per100g, grams);

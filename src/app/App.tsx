@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { AboutPage } from '../features/about/AboutPage';
 import { WatchSettingsPage } from '../features/health/WatchSettingsPage';
 import { MicrosPage } from '../features/micros/MicrosPage';
@@ -30,10 +30,30 @@ import { BarcodeLookupPage } from '../features/scanner/BarcodeLookupPage';
 import { db } from '../lib/db/db';
 import { ensureLocalBase } from '../lib/foods/localBase';
 import { ToastProvider } from '../ui/Toast';
+import { ErrorScreen } from './ErrorBoundary';
 import { UpdateBanner } from './UpdateBanner';
+import { useNewDay } from './useNewDay';
+
+const SLOW_START_MS = 8000;
+
+/** Nothing for the first seconds, then a way out if the database does not open. */
+function SlowStart() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), SLOW_START_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  if (!slow) return null;
+  return (
+    <div className="p-4" style={{ paddingTop: 'max(env(safe-area-inset-top), 1rem)' }}>
+      <ErrorScreen error="база данных не отвечает" />
+    </div>
+  );
+}
 
 export function App() {
   const data = useProfileData();
+  useNewDay();
 
   // Load the bundled food base into IndexedDB once per base version (works offline via the SW cache)
   // If the very first start is offline, try again as soon as the network is back.
@@ -50,7 +70,7 @@ export function App() {
 
   let content;
   if (data.status === 'loading') {
-    content = null; // IndexedDB answers in a few ms; the dark background stays meanwhile
+    content = <SlowStart />; // IndexedDB answers in a few ms; the dark background stays meanwhile
   } else if (!data.profile) {
     content = <Onboarding />;
   } else {

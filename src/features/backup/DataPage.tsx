@@ -7,11 +7,10 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import {
   LAST_BACKUP_KEY,
-  backupFileName,
-  backupSummary,
   createBackup,
   diaryCsv,
   parseBackup,
+  phoneCounts,
   restoreBackup,
   type Backup,
 } from '../../lib/backup/backup';
@@ -21,30 +20,8 @@ import { ensureLocalBase } from '../../lib/foods/localBase';
 import { Card, PrimaryButton, SecondaryButton, Warning } from '../../ui/controls';
 import { PageTitle } from '../../ui/Placeholder';
 import { useToast } from '../../ui/Toast';
-
-type Outcome = 'shared' | 'downloaded' | 'cancelled' | 'needs-tap';
-
-/** iPhone: share sheet → «Сохранить в Файлы». Elsewhere: a normal download. */
-async function shareOrDownload(file: File): Promise<Outcome> {
-  if (navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: file.name });
-      return 'shared';
-    } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') return 'cancelled';
-      // Safari forgets the tap if preparing the file took too long: ask for one more tap
-      if (error instanceof DOMException && error.name === 'NotAllowedError') return 'needs-tap';
-      throw error;
-    }
-  }
-  const url = URL.createObjectURL(file);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = file.name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
-  return 'downloaded';
-}
+import { RestorePreview } from './RestorePreview';
+import { backupFile, rememberBackup, shareOrDownload } from './saveCopy';
 
 function formatDateTime(ms: number): string {
   return new Date(ms).toLocaleString('ru-RU', {
@@ -56,6 +33,9 @@ function formatDateTime(ms: number): string {
   });
 }
 
+/** «Вернуть как было» after a restore stays longer than a usual toast */
+const RESTORE_UNDO_MS = 20_000;
+
 export function DataPage() {
   const navigate = useNavigate();
   const toast = useToast();
@@ -63,14 +43,11 @@ export function DataPage() {
     const v = (await db.settings.get(LAST_BACKUP_KEY))?.value;
     return typeof v === 'number' ? v : null;
   }, []);
-  const counts = useLiveQuery(
-    async () => ({ log: await db.log.count(), weights: await db.weights.count() }),
-    [],
-  );
+  const counts = useLiveQuery(() => phoneCounts(db), []);
   const [pending, setPending] = useState<{ file: File; isBackup: boolean }>();
   const [busy, setBusy] = useState(false);
   const [openedAt] = useState(() => Date.now());
-  const [incoming, setIncoming] = useState<Backup>();
+  const [incoming, setIncoming] = useState<{ backup: Backup; skipped: number }>();
   const [importError, setImportError] = useState<string>();
 
   async function deliver(file: File, isBackup: boolean) {
@@ -81,18 +58,14 @@ export function DataPage() {
     }
     setPending(undefined);
     if (outcome === 'cancelled') return;
-    if (isBackup) await db.settings.put({ key: LAST_BACKUP_KEY, value: Date.now() });
+    if (isBackup) await rememberBackup();
     toast({ text: outcome === 'shared' ? 'Готово' : `Файл сохранён: ${file.name}` });
   }
 
   async function exportJson() {
     setBusy(true);
     try {
-      const backup = await createBackup(db, __APP_VERSION__);
-      const file = new File([JSON.stringify(backup)], backupFileName(), {
-        type: 'application/json',
-      });
-      await deliver(file, true);
+      await deliver(await backupFile(), true);
     } catch (error) {
       toast({ text: `Не получилось: ${error instanceof Error ? error.message : String(error)}` });
     } finally {
@@ -118,18 +91,27 @@ export function DataPage() {
     setIncoming(undefined);
     if (!file) return;
     const result = parseBackup(await file.text());
-    if (result.ok) setIncoming(result.backup);
+    if (result.ok) setIncoming(result);
     else setImportError(result.error);
   }
 
   async function confirmRestore() {
     if (!incoming) return;
     try {
-      await restoreBackup(db, incoming);
+      // kept in memory for «Отменить»: a wrong file must not cost the current data
+      const before = await createBackup(db, __APP_VERSION__);
+      await restoreBackup(db, incoming.backup);
+      const savedAt = Date.parse(incoming.backup.exportedAt);
+      if (Number.isFinite(savedAt)) await rememberBackup(savedAt);
       // A backup may hold an older food base (or none): bring the bundled one back
       ensureLocalBase(db).catch((error: unknown) => console.error('Local food base', error));
       setIncoming(undefined);
-      toast({ text: 'Данные восстановлены из копии' });
+      toast({
+        text: 'Данные восстановлены из копии',
+        actionLabel: 'Вернуть как было',
+        onAction: () => void restoreBackup(db, before),
+        timeoutMs: RESTORE_UNDO_MS,
+      });
       void navigate('/');
     } catch (error) {
       setImportError(
@@ -140,7 +122,7 @@ export function DataPage() {
 
   const daysSinceBackup =
     lastBackupAt == null ? undefined : Math.floor((openedAt - lastBackupAt) / 86_400_000);
-  const summary = incoming ? backupSummary(incoming) : undefined;
+  const hasData = counts !== undefined && (counts.entries > 0 || counts.finTx > 0);
 
   return (
     <div>
@@ -162,7 +144,7 @@ export function DataPage() {
               ? 'ещё не было'
               : formatDateTime(lastBackupAt)}
         </p>
-        {(lastBackupAt === null || (daysSinceBackup ?? 0) >= 7) && (counts?.log ?? 0) > 0 && (
+        {(lastBackupAt === null || (daysSinceBackup ?? 0) >= 7) && hasData && (
           <Warning>Рекомендуем сохранять копию хотя бы раз в неделю.</Warning>
         )}
         <PrimaryButton onClick={() => void exportJson()} disabled={busy}>
@@ -181,7 +163,8 @@ export function DataPage() {
       <Card>
         <h2 className="mb-1 font-semibold">Восстановить из копии</h2>
         <p className="text-muted mb-3 text-sm">
-          Текущие данные будут <b>заменены</b> данными из файла.
+          Текущие данные будут <b>заменены</b> данными из файла. Перед заменой покажу, что
+          изменится.
         </p>
         <label
           className={cn(
@@ -206,24 +189,14 @@ export function DataPage() {
             {importError}
           </p>
         )}
-        {incoming && summary && (
-          <div className="border-border mt-3 border-t pt-3">
-            <p className="mb-1 text-sm">
-              В копии от {formatDateTime(Date.parse(incoming.exportedAt))}: записей в дневнике —{' '}
-              {summary.entries} (дней: {summary.days}), записей веса — {summary.weights}, своих
-              продуктов — {summary.customFoods}, наборов — {summary.sets}, воды — {summary.water},
-              дней активности — {summary.activity}, денежных операций — {summary.finTx}
-              {summary.hasProfile ? ', профиль' : ''}.
-            </p>
-            <p className="text-danger mb-3 text-sm">
-              Сейчас на телефоне записей в дневнике: {counts?.log ?? 0}, веса:{' '}
-              {counts?.weights ?? 0}. Они будут заменены.
-            </p>
-            <div className="flex gap-2">
-              <PrimaryButton onClick={() => void confirmRestore()}>Заменить данные</PrimaryButton>
-              <SecondaryButton onClick={() => setIncoming(undefined)}>Отмена</SecondaryButton>
-            </div>
-          </div>
+        {incoming && (
+          <RestorePreview
+            backup={incoming.backup}
+            skipped={incoming.skipped}
+            title={`Копия от ${formatDateTime(Date.parse(incoming.backup.exportedAt))}`}
+            onConfirm={() => void confirmRestore()}
+            onCancel={() => setIncoming(undefined)}
+          />
         )}
       </Card>
 

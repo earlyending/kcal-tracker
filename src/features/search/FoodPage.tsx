@@ -12,7 +12,8 @@ import {
   scaleNutrients,
 } from '../../lib/nutrition/entries';
 import { Card, FieldLabel, PrimaryButton, Segmented, Warning } from '../../ui/controls';
-import { diaryQuery, useDiaryParams } from '../diary/diaryParams';
+import { DayNote } from '../diary/DayNote';
+import { diaryPath, diaryQuery, useDiaryParams } from '../diary/diaryParams';
 import { NutrientRow } from '../diary/nutrientsView';
 import { useFood } from '../foods/useFoods';
 import { deleteRecipe, restoreRecipe } from '../../lib/db/recipeRepo';
@@ -136,7 +137,7 @@ function FoodCard({ food }: { food: Food }) {
       grams,
       ...(label ? { amountLabel: label } : {}),
     });
-    void navigate(`/${diaryQuery(params.date)}`);
+    void navigate(diaryPath(params.date));
   }
 
   return (
@@ -323,6 +324,7 @@ function FoodCard({ food }: { food: Food }) {
       </Card>
 
       {/* always reachable: sticks above the floating bar (the offset counts from main's bottom padding) */}
+      <DayNote date={params.date} today={params.today} />
       <div className="sticky z-10 pt-1" style={{ bottom: '-0.25rem' }}>
         <PrimaryButton onClick={() => void once(add)} disabled={busy}>
           <Plus className="size-5" aria-hidden="true" />

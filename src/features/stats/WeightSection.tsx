@@ -27,6 +27,7 @@ import {
   Segmented,
   TextInput,
 } from '../../ui/controls';
+import { Button } from '../../ui/button';
 import { SwipeRow } from '../../ui/SwipeRow';
 import { useToast } from '../../ui/Toast';
 import { useOnce } from '../../ui/useOnce';
@@ -39,6 +40,9 @@ const PERIODS: { value: Period; title: string }[] = [
   { value: 'all', title: 'Всё' },
 ];
 const PERIOD_DAYS: Record<Period, number | undefined> = { month: 30, quarter: 90, all: undefined };
+
+/** Weigh-ins shown at first: years of daily entries would make the screen heavy */
+const WEIGHT_ROWS = 30;
 
 const kgText = (v: number) => formatNum(v, 1);
 const signed = (v: number, digits = 2) =>
@@ -56,8 +60,11 @@ export function WeightSection({ profile, today }: { profile: Profile; today: str
   const trend = useMemo(() => weightTrend(weights ?? []), [weights]);
   const [period, setPeriod] = useState<Period>('month');
   const [kg, setKg] = useState<string>();
-  const [date, setDate] = useState(today);
+  // undefined = today: the field must not keep yesterday when the app stays open overnight
+  const [chosenDate, setDate] = useState<string>();
+  const date = chosenDate ?? today;
   const [showError, setShowError] = useState(false);
+  const [shownRows, setShownRows] = useState(WEIGHT_ROWS);
   const [busy, once] = useOnce();
 
   if (weights === undefined) return null;
@@ -72,10 +79,11 @@ export function WeightSection({ profile, today }: { profile: Profile; today: str
       return;
     }
     const before = computeNorms(profile, latest?.kg, today);
-    await setWeight(db, date, parsed);
+    const replaced = await setWeight(db, date, parsed);
     const newLatest = await db.weights.orderBy('date').last();
     const after = computeNorms(profile, newLatest?.kg, today);
-    let text = `Вес записан: ${kgText(parsed)} кг, ${formatDayTitle(date, today).toLowerCase()}`;
+    const changed = replaced && replaced.kg !== parsed;
+    let text = `${changed ? `Вес заменён: ${kgText(replaced.kg)} →` : 'Вес записан:'} ${kgText(parsed)} кг, ${formatDayTitle(date, today).toLowerCase()}`;
     if (
       before.ok &&
       after.ok &&
@@ -84,9 +92,13 @@ export function WeightSection({ profile, today }: { profile: Profile; today: str
     ) {
       text += `. Норма: ${before.norms.values.kcal} → ${after.norms.values.kcal} ккал`;
     }
-    toast({ text });
+    toast({
+      text,
+      actionLabel: 'Отменить',
+      onAction: () => void (replaced ? restoreWeight(db, replaced) : deleteWeight(db, date)),
+    });
     setKg(undefined);
-    setDate(today);
+    setDate(undefined);
     setShowError(false);
   }
 
@@ -175,7 +187,7 @@ export function WeightSection({ profile, today }: { profile: Profile; today: str
       <Card>
         <h2 className="mb-1 font-semibold">Взвешивания</h2>
         <ul>
-          {[...trend].reverse().map((p) => (
+          {[...trend].reverse().slice(0, shownRows).map((p) => (
             <li key={p.date}>
               <SwipeRow
                 label={`вес за ${formatLongDate(p.date, today)}`}
@@ -198,6 +210,16 @@ export function WeightSection({ profile, today }: { profile: Profile; today: str
             </li>
           ))}
         </ul>
+        {trend.length > shownRows && (
+          <Button
+            variant="outline"
+            block
+            className="mt-3"
+            onClick={() => setShownRows((n) => n + WEIGHT_ROWS * 3)}
+          >
+            Показать ещё ({trend.length - shownRows})
+          </Button>
+        )}
         <p className="text-muted mt-2 text-xs">
           Нажмите на запись, чтобы исправить; свайп влево — удалить.
         </p>

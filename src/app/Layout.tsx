@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { Outlet, useLocation, useNavigationType } from 'react-router';
 import { PAGE_SCROLL_ID } from '../ui/scroll';
 import { BottomNav } from './BottomNav';
+import { ErrorBoundary } from './ErrorBoundary';
 
 export function Layout() {
   const location = useLocation();
@@ -52,7 +53,10 @@ export function Layout() {
         }}
       >
         <div className="mx-auto max-w-lg">
-          <Outlet />
+          {/* the tab bar stays: another section can still be opened */}
+          <ErrorBoundary resetKey={location.key}>
+            <Outlet />
+          </ErrorBoundary>
         </div>
       </main>
       <BottomNav />

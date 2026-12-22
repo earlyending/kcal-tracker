@@ -5,11 +5,12 @@ import { addQuickEntry } from '../db/diaryRepo';
 import { saveProfileWithWeight } from '../db/profileRepo';
 import type { LogEntry } from '../db/types';
 import {
+  backupCounts,
   backupFileName,
-  backupSummary,
   createBackup,
   diaryCsv,
   parseBackup,
+  phoneCounts,
   restoreBackup,
 } from './backup';
 
@@ -67,18 +68,21 @@ describe('JSON backup', () => {
     const parsed = parseBackup(text);
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
-    expect(backupSummary(parsed.backup)).toEqual({
+    expect(parsed.skipped).toBe(0);
+    const counts = {
       entries: 1,
-      days: 1,
       weights: 1,
-      customFoods: 1,
+      foods: 1,
+      recipes: 0,
       sets: 0,
       water: 0,
       activity: 0,
       finTx: 0,
-      hasProfile: true,
-    });
+      finAccounts: 0,
+    };
+    expect(backupCounts(parsed.backup)).toEqual(counts);
     await restoreBackup(other, parsed.backup);
+    expect(await phoneCounts(other)).toEqual(counts);
 
     const again = await createBackup(other, '0.3.0', new Date('2026-12-16T10:00:00Z'));
     expect(again).toEqual(backup);
@@ -164,6 +168,67 @@ describe('JSON backup', () => {
   });
 });
 
+describe('damaged rows', () => {
+  async function copyWith(change: (data: Record<string, unknown[]>) => void) {
+    await seed(db);
+    for (let i = 0; i < 30; i++)
+      await addQuickEntry(db, { date: '2026-12-14', meal: 'snack', kcal: i + 1 });
+    const copy = JSON.parse(JSON.stringify(await createBackup(db, 't'))) as {
+      data: Record<string, unknown[]>;
+    };
+    change(copy.data);
+    return parseBackup(JSON.stringify(copy));
+  }
+
+  it('a recipe without ingredients, an impossible date and a repeated id are left out', async () => {
+    const r = await copyWith((data) => {
+      data.recipes?.push({ id: 'r', name: 'Борщ', foodId: 'recipe-r', updatedAt: 1 });
+      data.weights?.push({ date: '2026-13-45', kg: 80 });
+      data.log?.push(data.log[0]);
+    });
+    expect(r.ok && r.skipped).toBe(3);
+    if (!r.ok) return;
+    expect(r.backup.data.recipes).toEqual([]);
+    expect(r.backup.data.weights).toHaveLength(1);
+    expect(r.backup.data.log).toHaveLength(31);
+    await restoreBackup(db, r.backup); // no «key already exists» any more
+    expect(await db.log.count()).toBe(31);
+  });
+
+  it('a broken profile or too many broken rows → the file is refused', async () => {
+    const profile = await copyWith((data) => {
+      data.profile = [{ id: 'me' }];
+    });
+    expect(profile).toEqual({ ok: false, error: expect.stringContaining('data.profile.0') });
+    const many = parseBackup(
+      JSON.stringify({
+        app: 'kcal-tracker',
+        format: 5,
+        exportedAt: 'x',
+        data: {
+          profile: [],
+          settings: [],
+          foods: [],
+          recipes: [],
+          log: [],
+          weights: [
+            { date: '2026-12-01', kg: 80 },
+            { date: 'x', kg: 80 },
+          ],
+        },
+      }),
+    );
+    expect(many).toEqual({ ok: false, error: expect.stringContaining('data.weights.1.date') });
+  });
+
+  it('a missing basic table → refused, it is not a full copy', () => {
+    const r = parseBackup(
+      JSON.stringify({ app: 'kcal-tracker', format: 1, exportedAt: 'x', data: { profile: [] } }),
+    );
+    expect(r.ok).toBe(false);
+  });
+});
+
 describe('diary CSV', () => {
   const entry = (over: Partial<LogEntry>): LogEntry => ({
     id: 'x',
@@ -201,7 +266,7 @@ describe('diary CSV', () => {
 });
 
 describe('format 2: sets', () => {
-  it('old format-1 files (no sets) still restore; sets round-trip in format 2', async () => {
+  it('old format-1 files (no sets) still restore and keep the sets on the phone; sets round-trip in format 2', async () => {
     const old = {
       app: 'kcal-tracker',
       format: 1,
@@ -217,7 +282,8 @@ describe('format 2: sets', () => {
       updatedAt: 0,
     });
     if (r1.ok) await restoreBackup(db, r1.backup);
-    expect(await db.sets.count()).toBe(0); // restore replaces everything, sets included
+    expect(await db.sets.count()).toBe(1); // the file knows nothing about sets: they stay
+    await db.sets.clear();
 
     const set = {
       id: 's1',
@@ -230,7 +296,7 @@ describe('format 2: sets', () => {
     const backup = await createBackup(db, 'test');
     expect(backup.format).toBe(5);
     const r2 = parseBackup(JSON.stringify(backup));
-    expect(r2.ok && backupSummary(r2.backup).sets).toBe(1);
+    expect(r2.ok && backupCounts(r2.backup).sets).toBe(1);
     await db.sets.clear();
     if (r2.ok) await restoreBackup(db, r2.backup);
     expect(await db.sets.get('s1')).toEqual(set);
@@ -276,14 +342,15 @@ describe('format 3: water', () => {
     expect(r1.ok && r1.backup.data.water).toEqual([]);
     await db.water.add({ id: 'w0', date: '2026-12-01', ml: 100, createdAt: 0 });
     if (r1.ok) await restoreBackup(db, r1.backup);
-    expect(await db.water.count()).toBe(0); // restore replaces everything, water included
+    expect(await db.water.count()).toBe(1); // unknown to the file: stays
+    await db.water.clear();
 
     const drink = { id: 'w1', date: '2026-12-17', ml: 250, createdAt: 5 };
     await db.water.add(drink);
     const backup = await createBackup(db, 'test');
     expect(backup.format).toBe(5);
     const r2 = parseBackup(JSON.stringify(backup));
-    expect(r2.ok && backupSummary(r2.backup).water).toBe(1);
+    expect(r2.ok && backupCounts(r2.backup).water).toBe(1);
     await db.water.clear();
     if (r2.ok) await restoreBackup(db, r2.backup);
     expect(await db.water.get('w1')).toEqual(drink);
@@ -331,14 +398,15 @@ describe('format 4: activity', () => {
     expect(r1.ok && r1.backup.data.activity).toEqual([]);
     await db.activity.put({ date: '2026-12-01', activeKcal: 300, updatedAt: 0 });
     if (r1.ok) await restoreBackup(db, r1.backup);
-    expect(await db.activity.count()).toBe(0);
+    expect(await db.activity.count()).toBe(1); // unknown to the file: stays
+    await db.activity.clear();
 
     const day = { date: '2026-12-18', activeKcal: 640, updatedAt: 7 };
     await db.activity.put(day);
     const backup = await createBackup(db, 'test');
     expect(backup.format).toBe(5);
     const r2 = parseBackup(JSON.stringify(backup));
-    expect(r2.ok && backupSummary(r2.backup).activity).toBe(1);
+    expect(r2.ok && backupCounts(r2.backup).activity).toBe(1);
     await db.activity.clear();
     if (r2.ok) await restoreBackup(db, r2.backup);
     expect(await db.activity.get('2026-12-18')).toEqual(day);

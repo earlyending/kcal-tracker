@@ -9,7 +9,6 @@ import {
   Watch,
   type LucideIcon,
 } from 'lucide-react';
-import { localDateString } from '../../lib/date';
 import { formatNum } from '../../lib/format';
 import { ACTIVITY_OPTIONS, GOAL_OPTIONS, MIN_SAFE_KCAL } from '../../lib/nutrition/constants';
 import type { NormKey, Norms } from '../../lib/nutrition/norms';
@@ -18,6 +17,7 @@ import { Card, Warning } from '../../ui/controls';
 import { IconTile } from '../../ui/IconTile';
 import type { Tone } from '../../ui/tones';
 import { PageTitle } from '../../ui/Placeholder';
+import { useToday } from '../../ui/useToday';
 import { useDayNorms } from '../health/useDayNorms';
 
 const NORM_ROWS: { key: NormKey; label: string; unit: string; dot: string }[] = [
@@ -136,7 +136,8 @@ function NavGroup() {
 
 export function ProfilePage() {
   // today's norm: with today's Apple Watch activity when it is on (NUTRITION_MATH §13)
-  const day = useDayNorms(localDateString());
+  const today = useToday();
+  const day = useDayNorms(today, today);
   if (day.status === 'loading' || !day.profile || !day.result) return null;
   const { profile, weightKg } = day;
   const result = day.result;

@@ -1,5 +1,4 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { localDateString } from '../../lib/date';
 import {
   periodOf,
   periodRange,
@@ -10,6 +9,7 @@ import {
 } from '../../lib/finance/period';
 import { buttonVariants } from '../../ui/buttonVariants';
 import { Segmented } from '../../ui/controls';
+import { useToday } from '../../ui/useToday';
 
 const KINDS: { value: PeriodKind; title: string }[] = [
   { value: 'month', title: 'Месяц' },
@@ -42,7 +42,7 @@ export function PeriodBar({
   onChange: (p: Period) => void;
   newest?: string;
 }) {
-  const today = localDateString();
+  const today = useToday();
   const limit = newest && newest > today ? newest : today;
   const next = shiftPeriod(period, 1);
   const nextFrom = periodRange(next).from;

@@ -12,8 +12,19 @@ import type {
   WaterEntry,
   WeightEntry,
 } from '../db/types';
-import type { FinAccount, FinBalance, FinImport, FinRate, FinTx } from '../finance/types';
+import {
+  FIN_ACCOUNT_KINDS,
+  FIN_KINDS,
+  type FinAccount,
+  type FinAccountKind,
+  type FinBalance,
+  type FinImport,
+  type FinKind,
+  type FinRate,
+  type FinTx,
+} from '../finance/types';
 import { MEALS } from '../db/diaryRepo';
+import { parseLocalDate } from '../date';
 import { formatNum } from '../format';
 import { scaleNutrients } from '../nutrition/entries';
 
@@ -21,14 +32,16 @@ export const BACKUP_APP = 'kcal-tracker';
 /**
  * 2: adds data.sets («Наборы»); 3: adds data.water (phase 7); 4: adds data.activity (phase 8);
  * 5: adds data.finAccounts, finTx, finBalances, finRates, finImports («Деньги», phase 9).
- * Older files are still accepted: missing tables become empty.
+ * Older files are still accepted: tables they do not have stay as they are on the phone.
  */
 export const BACKUP_FORMAT = 5;
 export const LAST_BACKUP_KEY = 'lastBackupAt';
 
-const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+// a date that exists in the calendar: «2026-13-45» would break the statistics screen
+const date = z.string().refine((v) => parseLocalDate(v) !== undefined, 'не дата');
 const num = z.number().finite();
 const nonNeg = num.nonnegative();
+const key = z.string().min(1);
 
 const nutrients = z.looseObject({
   kcal: nonNeg.optional(),
@@ -43,105 +56,107 @@ const nutrients = z.looseObject({
   micro: z.record(z.string(), num).optional(),
 });
 
-// looseObject keeps fields added in later versions instead of silently dropping them
-const profileRecord = z.looseObject({
-  id: z.literal('me'),
-  sex: z.enum(['male', 'female']),
-  birthDate: date,
-  heightCm: num.positive(),
-  activity: z.enum(['sedentary', 'light', 'moderate', 'active', 'very_active']),
-  goal: z.enum(['lose', 'maintain', 'gain']),
-  rateKgPerWeek: nonNeg,
-  updatedAt: num,
-});
+const snapshot = z.looseObject({ name: z.string(), per100g: nutrients });
 
-const food = z.looseObject({
-  id: z.string().min(1),
-  source: z.enum(['local', 'off', 'usda', 'custom', 'recipe']),
-  name: z.string(),
-  per100g: nutrients,
-  servings: z.array(z.looseObject({ label: z.string(), grams: num.positive() })),
-  updatedAt: num,
-});
+/**
+ * One row of every table. looseObject keeps fields added in later versions instead of silently
+ * dropping them. Whatever a screen needs to open must be checked here.
+ */
+const ROWS = {
+  profile: z.looseObject({
+    id: z.literal('me'),
+    sex: z.enum(['male', 'female']),
+    birthDate: date,
+    heightCm: num.positive(),
+    activity: z.enum(['sedentary', 'light', 'moderate', 'active', 'very_active']),
+    goal: z.enum(['lose', 'maintain', 'gain']),
+    rateKgPerWeek: nonNeg,
+    updatedAt: num,
+  }),
+  settings: z.looseObject({ key: z.string(), value: z.unknown() }),
+  weights: z.looseObject({ date, kg: num.positive() }),
+  foods: z.looseObject({
+    id: key,
+    source: z.enum(['local', 'off', 'usda', 'custom', 'recipe']),
+    name: z.string(),
+    per100g: nutrients,
+    servings: z.array(z.looseObject({ label: z.string(), grams: num.positive() })),
+    updatedAt: num,
+  }),
+  recipes: z.looseObject({
+    id: key,
+    name: z.string(),
+    foodId: key,
+    ingredients: z.array(
+      z.looseObject({ foodId: z.string(), name: z.string(), per100g: nutrients, grams: nonNeg }),
+    ),
+    updatedAt: num,
+  }),
+  log: z.looseObject({
+    id: key,
+    date,
+    meal: z.enum(['breakfast', 'lunch', 'dinner', 'snack']),
+    snapshot,
+    grams: nonNeg,
+    createdAt: num,
+  }),
+  sets: z.looseObject({
+    id: key,
+    name: z.string(),
+    items: z.array(z.looseObject({ snapshot, grams: num.positive() })),
+    updatedAt: num,
+  }),
+  water: z.looseObject({ id: key, date, ml: num.positive(), createdAt: num }),
+  activity: z.looseObject({ date, activeKcal: nonNeg, updatedAt: num }),
+  finAccounts: z.looseObject({
+    id: key,
+    name: z.string(),
+    kind: z.enum(FIN_ACCOUNT_KINDS as [FinAccountKind, ...FinAccountKind[]]).catch('other'),
+    currency: z.string(),
+  }),
+  finTx: z.looseObject({
+    id: key,
+    account: key,
+    date,
+    amount: num,
+    currency: key,
+    kind: z.enum(FIN_KINDS as [FinKind, ...FinKind[]]),
+  }),
+  finBalances: z.looseObject({ id: key, account: key, asset: key, amount: num, date }),
+  finRates: z.looseObject({
+    id: key,
+    currency: key,
+    date,
+    usd: num.positive(),
+    source: z.enum(['package', 'online']).catch('package'),
+  }),
+  finImports: z.looseObject({ id: key, importedAt: num }),
+} satisfies Record<BackupTable, z.ZodType>;
 
-const logEntry = z.looseObject({
-  id: z.string().min(1),
-  date,
-  meal: z.enum(['breakfast', 'lunch', 'dinner', 'snack']),
-  snapshot: z.looseObject({ name: z.string(), per100g: nutrients }),
-  grams: nonNeg,
-  createdAt: num,
-});
+const TABLES = Object.keys(ROWS) as BackupTable[];
 
-const backupSchema = z.object({
+/** Tables that every copy has since format 1; the rest came later and may be absent in old files. */
+const SINCE_FORMAT_1: ReadonlySet<BackupTable> = new Set([
+  'profile',
+  'settings',
+  'weights',
+  'foods',
+  'recipes',
+  'log',
+] as const);
+
+/** Primary key of a row (the Dexie schema in db.ts) */
+const rowKey = (table: BackupTable, row: Record<string, unknown>) =>
+  String(
+    row[table === 'settings' ? 'key' : table === 'weights' || table === 'activity' ? 'date' : 'id'],
+  );
+
+const headSchema = z.object({
   app: z.literal(BACKUP_APP),
   format: z.number().int().min(1).max(BACKUP_FORMAT),
   exportedAt: z.string(),
   appVersion: z.string().optional(),
-  data: z.object({
-    profile: z.array(profileRecord).max(1),
-    settings: z.array(z.looseObject({ key: z.string(), value: z.unknown() })),
-    weights: z.array(z.looseObject({ date, kg: num.positive() })),
-    foods: z.array(food),
-    recipes: z.array(z.looseObject({ id: z.string().min(1), name: z.string() })),
-    log: z.array(logEntry),
-    sets: z
-      .array(
-        z.looseObject({
-          id: z.string().min(1),
-          name: z.string(),
-          items: z.array(
-            z.looseObject({
-              snapshot: z.looseObject({ name: z.string(), per100g: nutrients }),
-              grams: num.positive(),
-            }),
-          ),
-          updatedAt: num,
-        }),
-      )
-      .default([]),
-    water: z
-      .array(z.looseObject({ id: z.string().min(1), date, ml: num.positive(), createdAt: num }))
-      .default([]),
-    activity: z.array(z.looseObject({ date, activeKcal: nonNeg, updatedAt: num })).default([]),
-    finAccounts: z
-      .array(z.looseObject({ id: z.string().min(1), name: z.string(), currency: z.string() }))
-      .default([]),
-    finTx: z
-      .array(
-        z.looseObject({
-          id: z.string().min(1),
-          account: z.string().min(1),
-          date,
-          amount: num,
-          currency: z.string().min(1),
-          kind: z.enum(['expense', 'income', 'transfer', 'exchange', 'fee', 'refund', 'ignore']),
-        }),
-      )
-      .default([]),
-    finBalances: z
-      .array(
-        z.looseObject({
-          id: z.string().min(1),
-          account: z.string().min(1),
-          asset: z.string().min(1),
-          amount: num,
-          date,
-        }),
-      )
-      .default([]),
-    finRates: z
-      .array(
-        z.looseObject({
-          id: z.string().min(1),
-          currency: z.string().min(1),
-          date,
-          usd: num.positive(),
-        }),
-      )
-      .default([]),
-    finImports: z.array(z.looseObject({ id: z.string().min(1), importedAt: num })).default([]),
-  }),
+  data: z.record(z.string(), z.unknown()),
 });
 
 export type Backup = {
@@ -165,7 +180,14 @@ export type Backup = {
     finRates: FinRate[];
     finImports: FinImport[];
   };
+  /**
+   * Tables the file knows nothing about (it was saved before they existed). Restoring leaves
+   * them on the phone untouched: an old copy must not erase the money.
+   */
+  absent?: BackupTable[];
 };
+
+export type BackupTable = keyof Backup['data'];
 
 export async function createBackup(
   db: TrackerDB,
@@ -216,9 +238,17 @@ export async function createBackup(
   );
 }
 
-export type ParseResult = { ok: true; backup: Backup } | { ok: false; error: string };
+export type ParseResult =
+  | { ok: true; backup: Backup; /** Damaged or repeated rows left out */ skipped: number }
+  | { ok: false; error: string };
 
-/** Checks a file's text. Never throws: a bad file gives a readable Russian error. */
+/** A file with more damaged rows than this share is refused as a whole. */
+const MAX_SKIPPED_SHARE = 0.1;
+
+/**
+ * Checks a file's text. Never throws: a bad file gives a readable Russian error.
+ * A few damaged rows are left out (and counted), so one bad entry does not cost the whole copy.
+ */
 export function parseBackup(text: string): ParseResult {
   let json: unknown;
   try {
@@ -226,7 +256,7 @@ export function parseBackup(text: string): ParseResult {
   } catch {
     return { ok: false, error: 'Это не файл копии: не удалось прочитать JSON.' };
   }
-  if (typeof json === 'object' && json !== null && (json as { app?: unknown }).app !== BACKUP_APP) {
+  if (typeof json !== 'object' || json === null || (json as { app?: unknown }).app !== BACKUP_APP) {
     return { ok: false, error: 'Это не файл копии Tracker.' };
   }
   const format = (json as { format?: unknown }).format;
@@ -236,65 +266,115 @@ export function parseBackup(text: string): ParseResult {
       error: 'Копия сделана более новой версией приложения. Сначала обновите приложение.',
     };
   }
-  const result = backupSchema.safeParse(json);
-  if (!result.success) {
-    const issue = result.error.issues[0];
-    const where = issue ? issue.path.join('.') : '';
-    return { ok: false, error: `Файл копии повреждён (${where || 'неверная структура'}).` };
-  }
-  return { ok: true, backup: result.data as unknown as Backup };
-}
+  const damaged = (where: string): ParseResult => ({
+    ok: false,
+    error: `Файл копии повреждён (${where}).`,
+  });
+  const head = headSchema.safeParse(json);
+  if (!head.success) return damaged(head.error.issues[0]?.path.join('.') || 'неверная структура');
 
-export function backupSummary(b: Backup) {
-  const days = new Set(b.data.log.map((e) => e.date));
+  const data: Record<string, unknown[]> = {};
+  const absent: BackupTable[] = [];
+  let total = 0;
+  let skipped = 0;
+  let firstProblem = '';
+  for (const table of TABLES) {
+    const raw = head.data.data[table];
+    if (raw === undefined && !SINCE_FORMAT_1.has(table)) {
+      absent.push(table);
+      data[table] = [];
+      continue;
+    }
+    if (!Array.isArray(raw)) return damaged(`data.${table}`);
+    const rows = new Map<string, unknown>();
+    raw.forEach((row: unknown, i) => {
+      total++;
+      const parsed = ROWS[table].safeParse(row);
+      if (!parsed.success) {
+        skipped++;
+        firstProblem ||= ['data', table, i, ...(parsed.error.issues[0]?.path ?? [])].join('.');
+        return;
+      }
+      const id = rowKey(table, parsed.data as Record<string, unknown>);
+      if (rows.has(id)) skipped++; // the later one wins, as when saving in the app
+      rows.set(id, parsed.data);
+    });
+    data[table] = [...rows.values()];
+  }
+  if (data.profile?.length === 0 && (head.data.data.profile as unknown[]).length > 0) {
+    return damaged(firstProblem);
+  }
+  if (skipped > total * MAX_SKIPPED_SHARE) return damaged(firstProblem || 'записи повторяются');
   return {
-    entries: b.data.log.length,
-    days: days.size,
-    weights: b.data.weights.length,
-    customFoods: b.data.foods.filter((f) => f.source !== 'local').length,
-    sets: b.data.sets.length,
-    water: b.data.water.length,
-    activity: b.data.activity.length,
-    finTx: b.data.finTx.length,
-    hasProfile: b.data.profile.length > 0,
+    ok: true,
+    skipped,
+    backup: {
+      ...head.data,
+      data,
+      ...(absent.length > 0 ? { absent } : {}),
+    } as unknown as Backup,
   };
 }
 
-/** Replaces ALL data with the backup in one transaction (all or nothing). */
+/** What a copy or the phone holds, for «в копии / на телефоне» before restoring. */
+export type DataCounts = {
+  entries: number;
+  weights: number;
+  foods: number;
+  recipes: number;
+  sets: number;
+  water: number;
+  activity: number;
+  finTx: number;
+  finAccounts: number;
+};
+
+const isOwnFood = (f: Food) => f.source !== 'local' && f.source !== 'recipe';
+
+export function backupCounts({ data }: Backup): DataCounts {
+  return {
+    entries: data.log.length,
+    weights: data.weights.length,
+    foods: data.foods.filter(isOwnFood).length,
+    recipes: data.recipes.filter((r) => !r.builtIn).length,
+    sets: data.sets.length,
+    water: data.water.length,
+    activity: data.activity.length,
+    finTx: data.finTx.length,
+    finAccounts: data.finAccounts.length,
+  };
+}
+
+export async function phoneCounts(db: TrackerDB): Promise<DataCounts> {
+  return {
+    entries: await db.log.count(),
+    weights: await db.weights.count(),
+    foods: await db.foods.filter(isOwnFood).count(),
+    recipes: await db.recipes.filter((r) => !r.builtIn).count(),
+    sets: await db.sets.count(),
+    water: await db.water.count(),
+    activity: await db.activity.count(),
+    finTx: await db.finTx.count(),
+    finAccounts: await db.finAccounts.count(),
+  };
+}
+
+/**
+ * Replaces the data with the backup in one transaction (all or nothing).
+ * Tables in `b.absent` stay as they are on the phone.
+ */
 export async function restoreBackup(db: TrackerDB, b: Backup): Promise<void> {
-  const tables = [
-    db.profile,
-    db.settings,
-    db.weights,
-    db.foods,
-    db.recipes,
-    db.log,
-    db.sets,
-    db.water,
-    db.activity,
-    db.finAccounts,
-    db.finTx,
-    db.finBalances,
-    db.finRates,
-    db.finImports,
-  ];
-  await db.transaction('rw', tables, async () => {
-    await Promise.all(tables.map((t) => t.clear()));
-    await db.profile.bulkAdd(b.data.profile);
-    await db.settings.bulkAdd(b.data.settings);
-    await db.weights.bulkAdd(b.data.weights);
-    await db.foods.bulkAdd(b.data.foods);
-    await db.recipes.bulkAdd(b.data.recipes);
-    await db.log.bulkAdd(b.data.log);
-    await db.sets.bulkAdd(b.data.sets);
-    await db.water.bulkAdd(b.data.water);
-    await db.activity.bulkAdd(b.data.activity);
-    await db.finAccounts.bulkAdd(b.data.finAccounts);
-    await db.finTx.bulkAdd(b.data.finTx);
-    await db.finBalances.bulkAdd(b.data.finBalances);
-    await db.finRates.bulkAdd(b.data.finRates);
-    await db.finImports.bulkAdd(b.data.finImports);
-  });
+  const tables = TABLES.filter((t) => !b.absent?.includes(t));
+  await db.transaction(
+    'rw',
+    tables.map((t) => db.table(t)),
+    async () => {
+      for (const t of tables) {
+        await db.table(t).clear();
+        await db.table(t).bulkAdd(b.data[t]);
+      }
+    },
+  );
 }
 
 export function backupFileName(now = new Date()): string {

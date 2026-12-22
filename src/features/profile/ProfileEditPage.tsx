@@ -3,10 +3,10 @@ import { BackButton } from '../../ui/BackButton';
 import { useNavigate } from 'react-router';
 import { db } from '../../lib/db/db';
 import { saveProfileWithWeight } from '../../lib/db/profileRepo';
-import { localDateString } from '../../lib/date';
 import type { Profile } from '../../lib/nutrition/types';
 import { Card, PrimaryButton } from '../../ui/controls';
 import { PageTitle } from '../../ui/Placeholder';
+import { useToday } from '../../ui/useToday';
 import { AboutFields, ActivityField, GoalField } from './ProfileFields';
 import {
   draftFromProfile,
@@ -28,7 +28,7 @@ function EditForm({ profile, weightKg }: { profile: Profile; weightKg: number | 
   const [draft, setDraft] = useState<ProfileDraft>(() => draftFromProfile(profile, weightKg));
   const [showErrors, setShowErrors] = useState(false);
   const [saveError, setSaveError] = useState<string>();
-  const today = localDateString();
+  const today = useToday();
   const errors = validateDraft(draft, today);
   const fieldProps = {
     draft,

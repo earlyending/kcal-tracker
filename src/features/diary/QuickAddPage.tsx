@@ -13,7 +13,8 @@ import {
   TextInput,
 } from '../../ui/controls';
 import { PageTitle } from '../../ui/Placeholder';
-import { diaryQuery, useDiaryParams } from './diaryParams';
+import { DayNote } from './DayNote';
+import { diaryPath, useDiaryParams } from './diaryParams';
 import { BackButton } from '../../ui/BackButton';
 
 type Field = 'kcal' | 'protein' | 'fat' | 'carbs';
@@ -59,7 +60,7 @@ export function QuickAddPage() {
       ...(fat !== undefined ? { fat } : {}),
       ...(carbs !== undefined ? { carbs } : {}),
     });
-    void navigate(`/${diaryQuery(params.date)}`);
+    void navigate(diaryPath(params.date));
   }
 
   const input = (f: Field, label: string, suffix: string) => (
@@ -102,6 +103,7 @@ export function QuickAddPage() {
           </div>
         </div>
       </Card>
+      <DayNote date={params.date} today={params.today} />
       <PrimaryButton onClick={() => void once(save)} disabled={busy}>
         Добавить
       </PrimaryButton>

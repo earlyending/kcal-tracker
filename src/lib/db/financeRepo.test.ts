@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { Dexie } from 'dexie';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createBackup, parseBackup, restoreBackup, backupSummary } from '../backup/backup';
+import { createBackup, parseBackup, restoreBackup, backupCounts } from '../backup/backup';
 import { parsePackage, type FinancePackage } from '../finance/pkg';
 import { TrackerDB } from './db';
 import { applyImport, lastImport, loadRateBook, planImport, undoLastImport } from './financeRepo';
@@ -162,7 +162,7 @@ describe('backup format 5', () => {
     const r = parseBackup(JSON.stringify(backup));
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(backupSummary(r.backup).finTx).toBe(4);
+    expect(backupCounts(r.backup).finTx).toBe(4);
     await db.finTx.clear();
     await restoreBackup(db, r.backup);
     expect(await db.finTx.count()).toBe(4);
@@ -170,7 +170,7 @@ describe('backup format 5', () => {
     expect(await db.finRates.count()).toBe(1);
   });
 
-  it('format-4 files (no money) restore and leave the money tables empty', async () => {
+  it('format-4 files (no money) restore and leave the money on the phone untouched', async () => {
     await applyImport(db, first, 1000);
     const old = {
       app: 'kcal-tracker',
@@ -181,8 +181,8 @@ describe('backup format 5', () => {
     const r = parseBackup(JSON.stringify(old));
     expect(r.ok).toBe(true);
     if (r.ok) await restoreBackup(db, r.backup);
-    expect(await db.finTx.count()).toBe(0);
-    expect(await db.finImports.count()).toBe(0);
+    expect(await db.finTx.count()).toBe(4);
+    expect(await db.finImports.count()).toBe(1);
   });
 
   it('broken money records are rejected with their place', () => {

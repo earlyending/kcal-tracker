@@ -93,7 +93,9 @@ export function NutritionSection({
   weightKg: number | undefined;
 }) {
   const [mode, setMode] = useState<Mode>('week');
-  const [anchor, setAnchor] = useState(today);
+  // undefined = the current week or month, also after a night with the app left open
+  const [chosenAnchor, setAnchor] = useState<string>();
+  const anchor = chosenAnchor ?? today;
   const dates = mode === 'week' ? weekDates(anchor) : monthDates(anchor);
   const first = dates[0] as string;
   const last = dates[dates.length - 1] as string;
@@ -120,7 +122,7 @@ export function NutritionSection({
       : target;
   const variableTarget = filledDates.some((d) => targetFor(d) !== target);
   const move = (dir: -1 | 1) =>
-    setAnchor((a) => (mode === 'week' ? addDays(a, 7 * dir) : shiftMonth(a, dir)));
+    setAnchor(mode === 'week' ? addDays(anchor, 7 * dir) : shiftMonth(anchor, dir));
   const nextDisabled = addDays(last, 1) > today;
   const dayTitle = (d: DayStat) => {
     const p = parseLocalDate(d.date);
@@ -138,7 +140,7 @@ export function NutritionSection({
           options={MODES}
           onChange={(m) => {
             setMode(m);
-            setAnchor(today);
+            setAnchor(undefined);
           }}
         />
       </div>

@@ -3,7 +3,7 @@ import { Watch } from 'lucide-react';
 import { activityBetween } from '../../lib/db/activityRepo';
 import { db } from '../../lib/db/db';
 import { updateProfile } from '../../lib/db/profileRepo';
-import { addDays, formatShortDate, localDateString } from '../../lib/date';
+import { addDays, formatShortDate } from '../../lib/date';
 import { formatNum } from '../../lib/format';
 import { clampTrust, dayActivity } from '../../lib/health/activity';
 import { ACTIVITY_DAYS, SHORTCUT_NAME } from '../../lib/health/activityText';
@@ -14,6 +14,7 @@ import { BackButton } from '../../ui/BackButton';
 import { Card, Segmented, Warning } from '../../ui/controls';
 import { IconTile } from '../../ui/IconTile';
 import { PageTitle } from '../../ui/Placeholder';
+import { useToday } from '../../ui/useToday';
 import { useProfileData } from '../profile/useProfileData';
 import { ActivitySyncControls } from './ActivitySyncControls';
 import { ShortcutGuide } from './ShortcutGuide';
@@ -43,7 +44,7 @@ export function WatchSettingsPage() {
 }
 
 function WatchSettings({ profile, weightKg }: { profile: Profile; weightKg: number | undefined }) {
-  const today = localDateString();
+  const today = useToday();
   const first = addDays(today, -(ACTIVITY_DAYS - 1));
   const days = useLiveQuery(() => activityBetween(db, first, today), [first, today]);
   const enabled = profile.watch?.enabled === true;

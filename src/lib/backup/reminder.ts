@@ -13,8 +13,8 @@ export type BackupReminder =
   | { show: true; days: number | undefined };
 
 /**
- * Show the reminder when there is something to lose (diary entries) and the last backup
- * (or, if there was none, the first entry) is more than 14 days old — unless snoozed recently.
+ * Show the reminder when there is something to lose (diary entries or loaded money) and the last
+ * backup (or, if there was none, the first of them) is more than 14 days old — unless snoozed recently.
  */
 export function backupReminder(input: {
   lastBackupAt: number | undefined;

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { db } from '../../lib/db/db';
 import { saveProfileWithWeight } from '../../lib/db/profileRepo';
-import { localDateString } from '../../lib/date';
+import { useToday } from '../../ui/useToday';
 import { isStandalone, requestPersistentStorage } from '../../lib/platform';
 import { PrimaryButton, SecondaryButton, Warning } from '../../ui/controls';
 import { AboutFields, ActivityField, GoalField } from './ProfileFields';
@@ -27,7 +27,7 @@ export function Onboarding() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string>();
 
-  const today = localDateString();
+  const today = useToday();
   const errors = validateDraft(draft, today);
   const current = STEPS[step] ?? STEPS[0];
   const stepHasErrors = current.keys.some((k) => errors[k]);

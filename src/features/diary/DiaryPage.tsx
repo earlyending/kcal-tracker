@@ -53,7 +53,7 @@ import { Card, ProgressBar } from '../../ui/controls';
 import { Menu, MenuItem, MenuLink, MenuSeparator } from '../../ui/menu';
 import { useToast } from '../../ui/Toast';
 import { useProfileData } from '../profile/useProfileData';
-import { diaryQuery, mealTitle, useDiaryParams } from './diaryParams';
+import { diaryPath, diaryQuery, mealTitle, useDiaryParams } from './diaryParams';
 import { MacroLine } from './nutrientsView';
 import { fmtGrams, fmtKcal } from './fmt';
 
@@ -499,8 +499,7 @@ export function DiaryPage() {
   const normsResult = day.status === 'ready' ? day.result : undefined;
   const norms = normsResult?.ok ? normsResult.norms : undefined;
 
-  const go = (d: string) =>
-    void navigate(`/${d === today ? '' : diaryQuery(d)}`, { replace: true });
+  const go = (d: string) => void navigate(diaryPath(d), { replace: true });
 
   function onTouchStart(e: TouchEvent) {
     // Meal cards belong to their rows (swipe-to-delete): the day changes only from the top area

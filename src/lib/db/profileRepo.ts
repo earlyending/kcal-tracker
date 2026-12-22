@@ -23,10 +23,21 @@ export async function getLatestWeight(db: TrackerDB): Promise<WeightEntry | unde
   return db.weights.orderBy('date').last();
 }
 
-/** One weight per day: a second entry for the same date replaces the first. */
-export async function setWeight(db: TrackerDB, date: string, kg: number): Promise<void> {
+/**
+ * One weight per day: a second entry for the same date replaces the first.
+ * Returns the replaced entry, so the UI can offer «Отменить».
+ */
+export async function setWeight(
+  db: TrackerDB,
+  date: string,
+  kg: number,
+): Promise<WeightEntry | undefined> {
   if (!Number.isFinite(kg) || kg <= 0) throw new Error(`Invalid weight: ${kg}`);
-  await db.weights.put({ date, kg });
+  return db.transaction('rw', db.weights, async () => {
+    const previous = await db.weights.get(date);
+    await db.weights.put({ date, kg });
+    return previous;
+  });
 }
 
 export async function saveProfile(db: TrackerDB, profile: Profile): Promise<void> {

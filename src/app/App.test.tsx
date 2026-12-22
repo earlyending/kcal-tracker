@@ -368,7 +368,7 @@ describe('data page', () => {
       input,
       new File([JSON.stringify(backup)], 'ok.json', { type: 'application/json' }),
     );
-    expect(await screen.findByText(/записей в дневнике — 1/)).toBeInTheDocument();
+    expect(await screen.findByTestId('restore-table')).toHaveTextContent('Записи дневника01');
     await user.click(screen.getByRole('button', { name: 'Заменить данные' }));
     expect(await screen.findByText('Из копии')).toBeInTheDocument();
     expect(await db.weights.toArray()).toEqual([{ date: '2026-12-01', kg: 79 }]);
@@ -936,7 +936,7 @@ describe('weight (phase 6)', () => {
     expect(status).toHaveTextContent(/Норма: \d+ → \d+ ккал/);
     expect(await db.weights.get(today)).toEqual({ date: today, kg: 79.4 });
     // trend = (80 + 79,4) / 2
-    expect(screen.getByTestId('trend-now')).toHaveTextContent('79,7 кг');
+    await waitFor(() => expect(screen.getByTestId('trend-now')).toHaveTextContent('79,7 кг'));
     expect(screen.getByTestId('weight-readout')).toHaveTextContent('79,4 кг · тренд 79,7');
     expect(screen.getByRole('img', { name: /График веса/ })).toBeInTheDocument();
     expect(screen.getByTestId('pace')).toHaveTextContent('—');

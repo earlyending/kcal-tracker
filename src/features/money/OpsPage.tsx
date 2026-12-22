@@ -1,7 +1,7 @@
 import { Search, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { formatDayTitle, localDateString } from '../../lib/date';
+import { formatDayTitle } from '../../lib/date';
 import { valueIn } from '../../lib/finance/convert';
 import { formatMoney } from '../../lib/finance/money';
 import { inPeriod, periodParam } from '../../lib/finance/period';
@@ -12,6 +12,7 @@ import { Button } from '../../ui/button';
 import { cn } from '../../ui/cn';
 import { Segmented } from '../../ui/controls';
 import { PageTitle } from '../../ui/Placeholder';
+import { useToday } from '../../ui/useToday';
 import { PeriodBar } from './PeriodBar';
 import { TxList, type TxContext } from './TxList';
 import { byNewest } from './txUtils';
@@ -44,7 +45,7 @@ export function OpsPage() {
   const [period, setPeriod] = usePeriod(newest);
   const [params, setParams] = useSearchParams();
   const [shown, setShown] = useState(PAGE);
-  const today = localDateString();
+  const today = useToday();
 
   const q = params.get('q') ?? '';
   const account = params.get('acc') ?? '';
