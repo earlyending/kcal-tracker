@@ -135,6 +135,9 @@ describe('money formatting', () => {
     expect(nb(formatAmount(-1500.5, 'RUB'))).toBe('-1 500,5 ₽');
     expect(nb(formatAmount(0.00012345, 'BTC'))).toBe('0,00012345 BTC');
     expect(nb(formatSignedAmount(250, 'USDT'))).toBe('+250 USDT');
+    expect(nb(formatAmount(1234.567891234, 'USDT'))).toBe('1 234,57 USDT');
+    expect(nb(formatAmount(0.000012, 'USDT'))).toBe('0,000012 USDT');
+    expect(nb(formatAmount(6.12345678, 'SOL'))).toBe('6,1235 SOL');
     expect(nb(formatSignedAmount(-3, 'THB'))).toBe('-3 ฿');
   });
 });

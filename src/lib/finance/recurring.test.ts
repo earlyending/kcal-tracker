@@ -119,6 +119,21 @@ describe('findRecurring (FINANCE_MATH §8)', () => {
   it('helpers', () => {
     expect(recipientKey('Яндекс*Плюс 1234')).toBe('яндекс плюс');
     expect(recipientKey('1234')).toBe('1234');
+    expect(recipientKey('Магазин №1 1234')).toBe('магазин 1');
+    // the number is the name: these are different people
+    const people = [
+      'Телефон …1234',
+      'Телефон …5678',
+      'Телефон ...9012',
+      'Договор 555001',
+      'Договор 555002',
+      'Перевод 79000000001',
+      'Перевод 79000000002',
+      '+7 900 000-00-01',
+      '+7 900 000-00-02',
+    ];
+    expect(new Set(people.map(recipientKey)).size).toBe(people.length);
+    expect(recipientKey('ТЕЛЕФОН … 1234')).toBe(recipientKey('Телефон …1234'));
     expect(addMonths('2026-01-31', 1)).toBe('2026-02-28');
     expect(addMonths('2026-11-30', 3)).toBe('2027-02-28');
     expect(addMonths('2026-12-05', 1)).toBe('2027-01-05');

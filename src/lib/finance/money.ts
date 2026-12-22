@@ -1,5 +1,5 @@
 // Russian formatting of money and names of operation types.
-import type { ViewCurrency } from './convert';
+import { USD_STABLE, type ViewCurrency } from './convert';
 import type { FinAccountKind, FinKind } from './types';
 
 const SYMBOL: Record<string, string> = { RUB: '₽', USD: '$', THB: '฿', EUR: '€' };
@@ -20,10 +20,17 @@ export function formatMoney(value: number, currency: ViewCurrency): string {
   return `${group(value, digits)} ${SYMBOL[currency]}`;
 }
 
-/** Amount in its own currency: «-1 500,5 ₽», «0,00123 BTC», «250 USDT». */
+/** Digits worth showing: cents for money and dollar coins, more for small parts of a coin. */
+function digitsOf(amount: number, currency: string): number {
+  if (FIAT.has(currency)) return 2;
+  const size = Math.abs(amount);
+  if (USD_STABLE.has(currency) && size >= 0.01) return 2;
+  return size >= 1 ? 4 : 8;
+}
+
+/** Amount in its own currency: «-1 500,5 ₽», «0,00123 BTC», «250 USDT», «3 002,91 USDT». */
 export function formatAmount(amount: number, currency: string): string {
-  const digits = FIAT.has(currency) ? 2 : 8;
-  return `${group(amount, digits)} ${SYMBOL[currency] ?? currency}`;
+  return `${group(amount, digitsOf(amount, currency))} ${SYMBOL[currency] ?? currency}`;
 }
 
 /** The same with an explicit plus for money that came in. */
@@ -40,7 +47,7 @@ const plural = (n: number, one: string, few: string, many: string) => {
 /** «меньше месяца», «5,3 месяца», «2 года 4 мес», «больше 50 лет». Rounded down: a promise. */
 export function formatLifetime(months: number): string {
   if (months >= 600) return 'больше 50 лет';
-  const whole = Math.floor(months);
+  const whole = Math.floor(months + 1e-6);
   if (whole < 1) return months > 0 ? 'меньше месяца' : 'нисколько';
   const tenths = Math.floor(months * 10 + 1e-6) / 10;
   if (whole < 12 && tenths !== whole) return `${group(tenths, 1)} месяца`;

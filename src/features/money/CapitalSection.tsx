@@ -242,7 +242,10 @@ export function CapitalSection({
   }
 
   const capital = capitalOf(holdings, countDebts);
-  const assets = byAsset(holdings, countDebts);
+  // leftovers worth less than one unit on the screen only make the list longer
+  const assets = byAsset(holdings, countDebts).filter(
+    (a) => a.value === undefined || Math.abs(a.value) >= (ctx.currency === 'USD' ? 0.01 : 1),
+  );
   const change = monthChange(history);
   const share =
     change && change.from.value > 0

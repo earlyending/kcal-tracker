@@ -137,6 +137,7 @@ describe('capital (FINANCE_MATH §9)', () => {
     expect(monthsOfLife(100, 40)).toBe(2.5);
     expect(monthsOfLife(-5, 40)).toBe(0);
     expect(monthsOfLife(100, 0)).toBeUndefined();
+    expect(formatLifetime(7.99999999)).toBe('8 месяцев');
     expect([0, 0.5, 1, 5.9, 12, 28, 60, 700].map(formatLifetime)).toEqual([
       'нисколько',
       'меньше месяца',

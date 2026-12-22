@@ -44,9 +44,17 @@ export type Recurring = {
   active: boolean;
 };
 
-/** «Яндекс*Плюс 1234» and «яндекс плюс» are one recipient. */
+/** Digits that tell people apart: «Телефон …1234», «Договор 555001», «+7 900 000-00-01» */
+const IDENTIFYING =
+  /(?:…|\.{2,}|·{2,}|•+|№)\s*\d{3,}|\d{10,}|\+\d|(?:^|[^\p{L}])(?:телефон|тел|договор|контракт|сч[её]т|карта|номер)[^\p{L}\d]*\d{3,}/u;
+
+/**
+ * «Яндекс*Плюс 1234» and «яндекс плюс» are one recipient: numbers of shops and terminals do not
+ * matter. «Телефон …1234» and «Телефон …5678» are two: there the number is the name.
+ */
 export function recipientKey(name: string): string {
   const s = name.toLowerCase().replaceAll('ё', 'е');
+  if (IDENTIFYING.test(s)) return s.replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   return (
     s
       .replace(/[^\p{L}\p{N}]+/gu, ' ')
