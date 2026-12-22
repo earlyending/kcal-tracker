@@ -1719,6 +1719,42 @@ describe('money (phase 9)', () => {
     );
   });
 
+  it('a purchase by hand, a corrected category, the repeat in the next package', async () => {
+    const user = userEvent.setup();
+    renderAt('/money');
+    await user.click(await screen.findByRole('link', { name: 'Записать трату вручную' }));
+    await user.click(await screen.findByRole('button', { name: 'Сохранить' }));
+    expect(await screen.findByText('Укажите сумму больше нуля')).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Сумма'), '1250');
+    await user.type(screen.getByLabelText(/Где или кому/), 'Пятёрочка');
+    await user.selectOptions(screen.getByLabelText('Категория'), 'Подарки');
+    fireEvent.change(screen.getByLabelText('Дата'), { target: { value: '2026-11-06' } });
+    await user.click(screen.getByRole('button', { name: 'Сохранить' }));
+    await waitFor(async () => expect(await db.finTx.count()).toBe(1));
+    expect(await db.finTx.toArray()).toMatchObject([
+      { amount: -1250, category: 'Подарки', counterparty: 'Пятёрочка', date: '2026-11-06' },
+    ]);
+    cleanup();
+
+    setClipboard(() => Promise.resolve(JSON.stringify(pkg)));
+    renderAt('/money?p=2026-11');
+    await user.click(await screen.findByRole('button', { name: 'Вставить' }));
+    expect(await screen.findByRole('switch', { name: /Убрать записанное вручную/ })).toBeChecked();
+    await user.click(screen.getByRole('button', { name: 'Сохранить' }));
+    await waitFor(async () => expect(await db.finTx.count()).toBe(4));
+
+    // «Продукты» → «Подарки» for this shop
+    const row = (await screen.findAllByRole('button', { name: /Пятёрочка/ }))[0] as HTMLElement;
+    await user.click(row);
+    await user.click(await screen.findByRole('button', { name: /Исправить категорию или тип/ }));
+    await user.selectOptions(screen.getByLabelText('Категория'), 'Подарки');
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Сохранить' }));
+    await waitFor(() =>
+      expect(screen.getAllByRole('button', { name: /Подарки.*1\s250/ }).length).toBeGreaterThan(0),
+    );
+    expect(screen.queryByRole('button', { name: /^Продукты/ })).toBeNull();
+  });
+
   it('a broken package is explained; clipboard refused → manual field; undo the last import', async () => {
     const user = userEvent.setup();
     setClipboard(() => Promise.reject(new Error('denied')));

@@ -2,6 +2,7 @@ import { ChartLine, Hourglass, Landmark, RefreshCw } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { formatShortDate } from '../../lib/date';
 import { db } from '../../lib/db/db';
+import { MANUAL_ACCOUNT } from '../../lib/db/manualRepo';
 import {
   byAsset,
   capitalHistory,
@@ -252,7 +253,7 @@ export function CapitalSection({
     .map((h) => h.date)
     .sort()[0];
   const withBalance = new Set(data.allBalances.map((b) => b.account));
-  const missing = data.accounts.filter((a) => !withBalance.has(a.id));
+  const missing = data.accounts.filter((a) => !withBalance.has(a.id) && a.id !== MANUAL_ACCOUNT);
   const cryptoPrices = assets
     .filter(
       (a) =>

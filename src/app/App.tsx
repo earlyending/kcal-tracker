@@ -3,6 +3,7 @@ import { AboutPage } from '../features/about/AboutPage';
 import { WatchSettingsPage } from '../features/health/WatchSettingsPage';
 import { MicrosPage } from '../features/micros/MicrosPage';
 import { MoneyPage } from '../features/money/MoneyPage';
+import { ManualTxPage } from '../features/money/ManualTxPage';
 import { OpsPage } from '../features/money/OpsPage';
 import { Navigate, Route, Routes } from 'react-router';
 import { Layout } from './Layout';
@@ -97,6 +98,8 @@ export function App() {
           <Route path="stats" element={<StatsPage />} />
           <Route path="money" element={<MoneyPage />} />
           <Route path="money/ops" element={<OpsPage />} />
+          <Route path="money/add" element={<ManualTxPage />} />
+          <Route path="money/edit/:id" element={<ManualTxPage />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="profile/edit" element={<ProfileEditPage />} />
           <Route path="profile/norms" element={<NormsSettingsPage />} />

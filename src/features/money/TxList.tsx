@@ -2,11 +2,13 @@ import { ChevronRight } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { formatLongDate, localDateString } from '../../lib/date';
+import { MANUAL_ACCOUNT } from '../../lib/db/manualRepo';
 import { USD_STABLE, valueIn, type RateBook, type ViewCurrency } from '../../lib/finance/convert';
 import { KIND_LABEL, formatAmount, formatMoney, formatSignedAmount } from '../../lib/finance/money';
 import type { FinTx } from '../../lib/finance/types';
 import { cn } from '../../ui/cn';
 import { Sheet } from '../../ui/sheet';
+import { FixForm } from './FixForm';
 import { txTitle } from './txUtils';
 
 export type TxContext = {
@@ -14,6 +16,8 @@ export type TxContext = {
   currency: ViewCurrency;
   /** account id → its name */
   names: Map<string, string>;
+  /** For the correction form */
+  categories: { spending: string[]; income: string[] };
 };
 
 const NEUTRAL = new Set(['transfer', 'exchange', 'ignore']);
@@ -90,6 +94,7 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function TxDetails({ t, ctx, onNavigate }: { t: FinTx; ctx: TxContext; onNavigate: () => void }) {
+  const [fixing, setFixing] = useState(false);
   const rub = t.currency === 'RUB' ? undefined : valueIn(t, 'RUB', ctx.book);
   const usd = USD_STABLE.has(t.currency) ? undefined : valueIn(t, 'USD', ctx.book);
   const linkClass =
@@ -124,13 +129,35 @@ function TxDetails({ t, ctx, onNavigate }: { t: FinTx; ctx: TxContext; onNavigat
         <Detail label="Счёт">{ctx.names.get(t.account) ?? t.account}</Detail>
         <Detail label="Тип">{KIND_LABEL[t.kind]}</Detail>
         {t.category && <Detail label="Категория">{t.category}</Detail>}
+        {t.original && (
+          <Detail label="В пакете">
+            {[KIND_LABEL[t.original.kind], t.original.category].filter(Boolean).join(' · ')}
+          </Detail>
+        )}
         {t.counterparty && <Detail label="Получатель">{t.counterparty}</Detail>}
         {t.note && <Detail label="Заметка">{t.note}</Detail>}
         {t.currency !== 'RUB' && t.currency !== 'USD' && (
           <Detail label="Валюта">{formatAmount(Math.abs(t.amount), t.currency)}</Detail>
         )}
       </dl>
-      <div className="border-border mt-2 border-t pt-2">
+      {fixing ? (
+        <FixForm t={t} categories={ctx.categories} onDone={onNavigate} />
+      ) : (
+        <div className="border-border mt-2 border-t pt-2">
+          {t.account === MANUAL_ACCOUNT ? (
+            <Link to={`/money/edit/${t.id}`} onClick={onNavigate} className={linkClass}>
+              Изменить или удалить запись
+              <ChevronRight className="size-4" aria-hidden="true" />
+            </Link>
+          ) : (
+            <button type="button" onClick={() => setFixing(true)} className={linkClass}>
+              Исправить категорию или тип
+              <ChevronRight className="size-4" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      )}
+      <div className="border-border border-t pt-2">
         {t.counterparty && (
           <Link
             to={`/money/ops?q=${encodeURIComponent(t.counterparty)}&p=all`}

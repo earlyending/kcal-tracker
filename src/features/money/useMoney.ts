@@ -4,9 +4,11 @@ import { useSearchParams } from 'react-router';
 import { localDateString } from '../../lib/date';
 import { LAST_BACKUP_KEY } from '../../lib/backup/backup';
 import { db } from '../../lib/db/db';
+import { MANUAL_ACCOUNT } from '../../lib/db/manualRepo';
 import { makeRateBook, type RateBook, type ViewCurrency } from '../../lib/finance/convert';
 import { parsePeriodParam, periodOf, periodParam, type Period } from '../../lib/finance/period';
 import { currentBalances } from '../../lib/finance/balances';
+import { FIXES_KEY, applyFixes, readFixes } from '../../lib/finance/fixes';
 import { PRICES_KEY, type PricesState } from '../../lib/finance/prices';
 import type { FinAccount, FinBalance, FinImport, FinTx } from '../../lib/finance/types';
 
@@ -33,7 +35,7 @@ export type MoneyData = {
 /** All money data, live (a few thousand operations fit in memory easily). undefined while loading. */
 export function useMoneyData(): MoneyData | undefined {
   const raw = useLiveQuery(async () => {
-    const [accounts, txs, rates, balances, imports, backup, prices] = await Promise.all([
+    const [accounts, txs, rates, balances, imports, backup, prices, fixes] = await Promise.all([
       db.finAccounts.toArray(),
       db.finTx.toArray(),
       db.finRates.toArray(),
@@ -41,11 +43,12 @@ export function useMoneyData(): MoneyData | undefined {
       db.finImports.orderBy('importedAt').toArray(),
       db.settings.get(LAST_BACKUP_KEY),
       db.settings.get(PRICES_KEY),
+      db.settings.get(FIXES_KEY),
     ]);
     const importedAt = new Map(imports.map((i) => [i.id, i.importedAt]));
     return {
       accounts,
-      txs,
+      txs: applyFixes(txs, readFixes(fixes?.value)),
       rates,
       allBalances: balances,
       importedAt,
@@ -118,6 +121,14 @@ export function oldestDate(txs: FinTx[]): string | undefined {
     (min, t) => (!min || t.date < min ? t.date : min),
     undefined,
   );
+}
+
+/** Days that the packages cover: a purchase written by hand today does not make them any newer. */
+export function coverage(txs: FinTx[]): { oldest?: string; newest?: string } {
+  const own = txs.filter((t) => t.account !== MANUAL_ACCOUNT);
+  const list = own.length > 0 ? own : txs;
+  const [oldest, newest] = [oldestDate(list), newestDate(list)];
+  return oldest && newest ? { oldest, newest } : {};
 }
 
 export function newestDate(txs: FinTx[]): string | undefined {

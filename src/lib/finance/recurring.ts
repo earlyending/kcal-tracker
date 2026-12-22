@@ -1,5 +1,6 @@
 // Subscriptions and other regular payments, found by their rhythm (docs/FINANCE_MATH.md §8).
 import { addDays, daysBetween, parseLocalDate } from '../date';
+import { MANUAL_ACCOUNT } from '../db/manualRepo';
 import type { FinTx } from './types';
 
 /** Days between payments and how many payments a year that makes. */
@@ -174,7 +175,8 @@ export function findRecurring(txs: readonly FinTx[], today: string): Recurring[]
   let newest = '';
   for (const t of txs) {
     if (t.date > (accountEnd.get(t.account) ?? '')) accountEnd.set(t.account, t.date);
-    if (t.date > newest) newest = t.date;
+    // a purchase written by hand today does not make the statements any newer
+    if (t.date > newest && t.account !== MANUAL_ACCOUNT) newest = t.date;
     if ((t.kind !== 'expense' && t.kind !== 'fee') || !t.counterparty || !(t.amount < 0)) continue;
     const key = `${recipientKey(t.counterparty)}|${t.currency}`;
     const group = groups.get(key);

@@ -64,6 +64,8 @@ export type FinTx = {
   /** The operation's id inside the package, kept for reference only */
   ref?: string;
   importId: string;
+  /** Never stored: what the package said, when the owner's correction is applied (fixes.ts) */
+  original?: FinTx;
 };
 
 /** How much of an asset an account held on a date (bank balance, coins in a wallet, a debt owed to you). */
@@ -107,5 +109,7 @@ export type FinImport = {
   kept: number;
   /** Same operation with another type or category (since 0.10.3) */
   changed?: number;
+  /** Manual operations that the package brought too and that were removed (since 0.11.0) */
+  twins?: string[];
   undo?: FinSnapshot;
 };

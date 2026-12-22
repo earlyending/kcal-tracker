@@ -22,6 +22,7 @@ export function MonthsCard({
   ctx,
   oldest,
   newest,
+  covered = newest,
 }: {
   txs: FinTx[];
   period: Period;
@@ -29,13 +30,15 @@ export function MonthsCard({
   ctx: TxContext;
   oldest: string;
   newest: string;
+  /** The last day in the statements; `newest` may be a purchase written by hand later */
+  covered?: string;
 }) {
   const months = chartMonths(period, oldest, newest);
   if (months.length < 2) return null;
   const rows = monthlyTotals(txs, months, ctx.currency, ctx.book);
   const max = Math.max(...rows.flatMap((r) => [r.spent, r.earned]));
   if (!(max > 0)) return null;
-  const average = monthlyAverage(rows, oldest, newest);
+  const average = monthlyAverage(rows, oldest, covered);
   const ticks = niceTicks(0, max, 3);
   const top = ticks.at(-1) ?? max;
   const unit = axisUnit(top);

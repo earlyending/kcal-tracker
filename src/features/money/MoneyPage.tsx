@@ -1,4 +1,4 @@
-import { ChevronRight, History, Wallet } from 'lucide-react';
+import { ChevronRight, History, Plus, Wallet } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { formatShortDate } from '../../lib/date';
@@ -16,6 +16,7 @@ import {
 } from '../../lib/finance/period';
 import { changePercent, periodTotals } from '../../lib/finance/summary';
 import type { FinTx } from '../../lib/finance/types';
+import { ButtonLink } from '../../ui/button';
 import { Card, Segmented } from '../../ui/controls';
 import { IconTile } from '../../ui/IconTile';
 import { PageTitle } from '../../ui/Placeholder';
@@ -26,11 +27,11 @@ import { MonthsCard } from './MonthsCard';
 import { PeriodBar } from './PeriodBar';
 import { RecurringCard } from './RecurringCard';
 import { TxList, type TxContext } from './TxList';
-import { byNewest } from './txUtils';
+import { byNewest, usedCategories } from './txUtils';
 import {
   CURRENCY_OPTIONS,
+  coverage,
   newestDate,
-  oldestDate,
   useMoneyData,
   usePeriod,
   useViewCurrency,
@@ -52,6 +53,11 @@ function EmptyState() {
         <li>Сохраните файл в «Файлы» или скопируйте текст ответа.</li>
         <li>Нажмите «Файл…» или «Вставить» и проверьте, что изменится.</li>
       </ol>
+      <p className="mt-3 text-sm">
+        <Link to="/money/add" className="text-accent font-medium">
+          Записать трату вручную
+        </Link>
+      </p>
       <p className="text-muted mt-3 text-sm">
         Всё хранится только на этом телефоне. Посчитать траты можно и без интернета.
       </p>
@@ -78,6 +84,9 @@ function SummaryCard({
   const prev =
     prevRange &&
     coversStart(prevRange.from, oldest) &&
+    // the statements have not reached this period yet: nothing to compare
+    newest !== undefined &&
+    newest >= (from ?? '') &&
     periodTotals(data.txs, ctx.currency, data.book, prevRange.from, prevRange.to);
   const change = prev ? changePercent(totals.spent, prev.spent) : undefined;
   const rate = savingsRate(totals.spent, totals.earned);
@@ -198,7 +207,7 @@ export function MoneyPage() {
   const data = useMoneyData();
   const [currency, setCurrency] = useViewCurrency();
   const newest = data ? newestDate(data.txs) : undefined;
-  const oldest = data ? oldestDate(data.txs) : undefined;
+  const { oldest, newest: covered } = data ? coverage(data.txs) : {};
   const [period, setPeriod] = usePeriod(newest);
   if (!data) return null;
   const hasData = data.txs.length > 0 || data.accounts.length > 0;
@@ -206,6 +215,7 @@ export function MoneyPage() {
     book: data.book,
     currency,
     names: new Map(data.accounts.map((a) => [a.id, a.name])),
+    categories: usedCategories(data.txs),
   };
 
   return (
@@ -242,14 +252,18 @@ export function MoneyPage() {
             />
           </div>
           {tab === 'capital' && (
-            <CapitalSection data={data} ctx={ctx} oldest={oldest} newest={newest} />
+            <CapitalSection data={data} ctx={ctx} oldest={oldest} newest={covered} />
           )}
         </>
       )}
       {hasData && tab === 'spending' && (
         <>
+          <ButtonLink to="/money/add" variant="secondary" size="lg" block className="mb-3">
+            <Plus aria-hidden="true" />
+            Записать трату или доход
+          </ButtonLink>
           <PeriodBar period={period} onChange={setPeriod} newest={newest} />
-          <SummaryCard data={data} period={period} ctx={ctx} oldest={oldest} newest={newest} />
+          <SummaryCard data={data} period={period} ctx={ctx} oldest={oldest} newest={covered} />
           {oldest && newest && (
             <MonthsCard
               txs={data.txs}
@@ -258,6 +272,7 @@ export function MoneyPage() {
               ctx={ctx}
               oldest={oldest}
               newest={newest}
+              covered={covered}
             />
           )}
           <CategoriesCard side="spending" txs={data.txs} period={period} ctx={ctx} />

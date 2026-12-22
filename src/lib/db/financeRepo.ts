@@ -6,6 +6,7 @@ import type { FinAccount, FinImport, FinRate, FinSnapshot, FinTx } from '../fina
 import { formatShortDate, localDateString } from '../date';
 import type { TrackerDB } from './db';
 import { newId } from './diaryRepo';
+import { MANUAL_ACCOUNT, manualTwins } from './manualRepo';
 
 export type ImportPlanAccount = {
   account: string;
@@ -33,6 +34,8 @@ export type ImportPlan = {
   warnings: string[];
   /** Probably a mistake in the package: saving asks once more */
   risks: string[];
+  /** Operations written by hand that the package brings too */
+  twins: FinTx[];
 };
 
 type Comparable = Pick<FinTx, 'date' | 'amount' | 'currency' | 'kind' | 'category'>;
@@ -117,7 +120,7 @@ export async function planImport(
   pkg: FinancePackage,
   today = localDateString(),
 ): Promise<ImportPlan> {
-  const known = await db.finAccounts.toArray();
+  const known = (await db.finAccounts.toArray()).filter((a) => a.id !== MANUAL_ACCOUNT);
   const knownIds = new Set(known.map((a) => a.id));
   const rows: ImportPlanAccount[] = [];
   const risks: string[] = [];
@@ -177,7 +180,15 @@ export async function planImport(
     rates: pkg.rates.length,
     warnings: pkg.warnings,
     risks,
+    twins: manualTwins(await manualOperations(db), pkg.transactions),
   };
+}
+
+function manualOperations(db: TrackerDB): Promise<FinTx[]> {
+  return db.finTx
+    .where('[account+date]')
+    .between([MANUAL_ACCOUNT, ''], [MANUAL_ACCOUNT, '\uffff'])
+    .toArray();
 }
 
 /** Rates of the package and from the internet live side by side: one must not replace the other. */
@@ -193,13 +204,15 @@ function finTables(db: TrackerDB) {
 
 /**
  * Saves the package in one transaction (all or nothing). Within each account's periods the old
- * operations are replaced by the package's ones, outside of them only equal operations are; balances and rates are added or replaced by key.
+ * operations are replaced by the package's ones, outside of them only equal operations are; balances
+ * and rates are added or replaced by key. Manual operations stay, except repeats (`removeTwins`).
  * Before that, everything is copied into the import record, so it can be undone.
  */
 export async function applyImport(
   db: TrackerDB,
   pkg: FinancePackage,
   now = Date.now(),
+  { removeTwins = false }: { removeTwins?: boolean } = {},
 ): Promise<FinImport> {
   return db.transaction('rw', finTables(db), async () => {
     const plan = await planImport(db, pkg);
@@ -219,6 +232,8 @@ export async function applyImport(
       const { replaced } = await compareAccount(db, pkg, acc.id);
       await db.finTx.bulkDelete(replaced.map((t) => t.id));
     }
+    const twins = removeTwins ? plan.twins.map((t) => t.id) : [];
+    await db.finTx.bulkDelete(twins);
     await db.finTx.bulkAdd(pkg.transactions.map((t): FinTx => ({ ...t, id: newId(), importId })));
     await db.finAccounts.bulkPut(pkg.accounts.map((a): FinAccount => ({ ...a, updatedAt: now })));
     await db.finBalances.bulkPut(
@@ -238,6 +253,7 @@ export async function applyImport(
       removed: plan.removed,
       kept: plan.kept,
       changed: plan.changed,
+      ...(twins.length > 0 ? { twins } : {}),
       undo,
       ...(pkg.createdAt ? { packageCreatedAt: pkg.createdAt } : {}),
     };
@@ -252,14 +268,22 @@ export async function undoLastImport(db: TrackerDB): Promise<boolean> {
     const last = await db.finImports.orderBy('importedAt').last();
     if (!last?.undo) return false;
     const { accounts, tx, balances, rates } = last.undo;
+    // what was written by hand since then stays; what this import removed as a repeat comes back
+    const returned = new Set(last.twins ?? []);
+    const manual = await manualOperations(db);
+    const manualAccount = await db.finAccounts.get(MANUAL_ACCOUNT);
+    const kept = tx.filter((t) => t.account !== MANUAL_ACCOUNT || returned.has(t.id));
+    const others = accounts.filter((a) => a.id !== MANUAL_ACCOUNT);
+    const needsAccount = manual.length + returned.size > 0;
+    const own = manualAccount ?? accounts.find((a) => a.id === MANUAL_ACCOUNT);
     await Promise.all([
       db.finAccounts.clear(),
       db.finTx.clear(),
       db.finBalances.clear(),
       db.finRates.filter(isPackageRate).delete(), // rates from the internet stay
     ]);
-    await db.finAccounts.bulkAdd(accounts);
-    await db.finTx.bulkAdd(tx);
+    await db.finAccounts.bulkAdd(needsAccount && own ? [...others, own] : others);
+    await db.finTx.bulkAdd([...kept, ...manual]);
     await db.finBalances.bulkAdd(balances);
     await db.finRates.bulkAdd(rates);
     await db.finImports.delete(last.id);

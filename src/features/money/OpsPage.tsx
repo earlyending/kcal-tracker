@@ -15,7 +15,7 @@ import { PageTitle } from '../../ui/Placeholder';
 import { useToday } from '../../ui/useToday';
 import { PeriodBar } from './PeriodBar';
 import { TxList, type TxContext } from './TxList';
-import { byNewest } from './txUtils';
+import { byNewest, usedCategories } from './txUtils';
 import { newestDate, useMoneyData, usePeriod, useViewCurrency } from './useMoney';
 
 const PAGE = 150;
@@ -120,6 +120,7 @@ export function OpsPage() {
     book: data.book,
     currency,
     names: new Map(data.accounts.map((a) => [a.id, a.name])),
+    categories: usedCategories(data.txs),
   };
   const visible = filtered.slice(0, shown);
 

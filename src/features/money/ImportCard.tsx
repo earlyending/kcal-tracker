@@ -10,17 +10,20 @@ import {
   type ImportPlan,
   type ImportPlanAccount,
 } from '../../lib/db/financeRepo';
+import { MANUAL_ACCOUNT } from '../../lib/db/manualRepo';
+import { formatSignedAmount } from '../../lib/finance/money';
 import { claudeInstruction } from '../../lib/finance/claudePrompt';
 import { parsePackage, type FinancePackage } from '../../lib/finance/pkg';
 import type { FinAccount, FinImport } from '../../lib/finance/types';
 import { Button } from '../../ui/button';
 import { buttonVariants } from '../../ui/buttonVariants';
 import { cn } from '../../ui/cn';
-import { Card, Warning } from '../../ui/controls';
+import { Card, Switch, Warning } from '../../ui/controls';
 import { ConfirmDialog } from '../../ui/dialog';
 import { useToast } from '../../ui/Toast';
 import { useOnce } from '../../ui/useOnce';
 import { useToday } from '../../ui/useToday';
+import { txTitle } from './txUtils';
 
 function formatDateTime(ms: number): string {
   return new Date(ms).toLocaleString('ru-RU', {
@@ -110,17 +113,21 @@ export function ImportCard({
   const [incoming, setIncoming] = useState<{ pkg: FinancePackage; plan: ImportPlan }>();
   const [confirmUndo, setConfirmUndo] = useState(false);
   const [confirmRisk, setConfirmRisk] = useState(false);
-  const instruction = claudeInstruction(accounts);
+  const [removeTwins, setRemoveTwins] = useState(true);
+  const instruction = claudeInstruction(accounts.filter((a) => a.id !== MANUAL_ACCOUNT));
 
   async function read(source: string) {
     setError(undefined);
     setIncoming(undefined);
     // read from the database, not from the props: the card may be older than the saved accounts
-    const parsed = parsePackage(source, { known: await db.finAccounts.toArray() });
+    const parsed = parsePackage(source, {
+      known: (await db.finAccounts.toArray()).filter((a) => a.id !== MANUAL_ACCOUNT),
+    });
     if (!parsed.ok) {
       setError(parsed.error);
       return;
     }
+    setRemoveTwins(true);
     setIncoming({ pkg: parsed.pkg, plan: await planImport(db, parsed.pkg) });
     setManual(false);
     setText('');
@@ -141,7 +148,7 @@ export function ImportCard({
   async function save() {
     if (!incoming) return;
     try {
-      const record = await applyImport(db, incoming.pkg);
+      const record = await applyImport(db, incoming.pkg, Date.now(), { removeTwins });
       setIncoming(undefined);
       toast({ text: `Сохранено: новых операций — ${record.added}` });
     } catch (e) {
@@ -221,6 +228,21 @@ export function ImportCard({
       {incoming && (
         <>
           <PlanView plan={incoming.plan} />
+          {incoming.plan.twins.length > 0 && (
+            <div className="border-border mt-3 flex min-h-11 items-center gap-3 border-t pt-3">
+              <label htmlFor="remove-twins" className="flex-1 text-sm">
+                Убрать записанное вручную, что уже есть в пакете: {incoming.plan.twins.length}
+                <span className="text-muted block text-xs">
+                  {incoming.plan.twins
+                    .slice(0, 3)
+                    .map((t) => `${txTitle(t)} ${formatSignedAmount(t.amount, t.currency)}`)
+                    .join(', ')}
+                  {incoming.plan.twins.length > 3 ? '…' : ''}. Иначе эти траты посчитаются дважды.
+                </span>
+              </label>
+              <Switch id="remove-twins" checked={removeTwins} onChange={setRemoveTwins} />
+            </div>
+          )}
           <div className="mt-3 grid grid-cols-2 gap-2">
             <Button
               size="lg"
