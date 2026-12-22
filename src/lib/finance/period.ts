@@ -1,5 +1,7 @@
 // Period of the «Деньги» screens: a month, a year or all time (FINANCE_MATH §4).
 
+import { addDays } from '../date';
+
 export type Period =
   { kind: 'month'; year: number; month: number } | { kind: 'year'; year: number } | { kind: 'all' };
 
@@ -59,6 +61,11 @@ export function shiftPeriod(p: Period, delta: number): Period {
   if (p.kind === 'year') return { kind: 'year', year: p.year + delta };
   const index = p.year * 12 + (p.month - 1) + delta;
   return { kind: 'month', year: Math.floor(index / 12), month: (index % 12) + 1 };
+}
+
+/** true when the saved operations reach back to the start of the range (a few days are forgiven) */
+export function coversStart(from: string, oldest: string | undefined): boolean {
+  return oldest !== undefined && oldest <= addDays(from, 3);
 }
 
 /**

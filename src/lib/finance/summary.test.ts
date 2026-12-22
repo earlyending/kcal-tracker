@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { makeRateBook, valueIn } from './convert';
 import { formatAmount, formatMoney, formatSignedAmount } from './money';
 import {
+  coversStart,
   inPeriod,
   parsePeriodParam,
   periodInWords,
@@ -226,6 +227,13 @@ describe('periods', () => {
     });
     expect(range('year', '2028-02-29')).toMatchObject({ to: '2027-02-28' });
     expect(previousRange({ kind: 'all' }, '2026-12-12')).toBeUndefined();
+  });
+
+  it('nothing to compare with when the data starts inside the previous period', () => {
+    expect(coversStart('2026-11-01', '2026-11-04')).toBe(true);
+    expect(coversStart('2026-11-01', '2026-11-05')).toBe(false);
+    expect(coversStart('2026-11-01', '2024-01-01')).toBe(true);
+    expect(coversStart('2026-11-01', undefined)).toBe(false);
   });
 
   it('inPeriod', () => {

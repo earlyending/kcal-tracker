@@ -86,6 +86,13 @@ export function usePeriod(newest: string | undefined): [Period, (p: Period) => v
   return [period, set];
 }
 
+export function oldestDate(txs: FinTx[]): string | undefined {
+  return txs.reduce<string | undefined>(
+    (min, t) => (!min || t.date < min ? t.date : min),
+    undefined,
+  );
+}
+
 export function newestDate(txs: FinTx[]): string | undefined {
   return txs.reduce<string | undefined>(
     (max, t) => (!max || t.date > max ? t.date : max),

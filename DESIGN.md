@@ -96,6 +96,7 @@ colors:
   accent: "#8AA0E0"
   ring: "#8AA0E0"
   chart: "#6B86D6"
+  income: "#27A983"
   protein: "#5B9CF5"
   fat: "#D08528"
   carbs: "#27A983"
@@ -231,6 +232,9 @@ components:
   chart-kcal:
     backgroundColor: "{colors.chart}"
     rounded: "{rounded.full}"
+  chart-income:
+    backgroundColor: "{colors.income}"
+    rounded: "{rounded.full}"
   divider:
     backgroundColor: "{colors.border}"
   input-border:
@@ -318,6 +322,7 @@ Reuse `Button`, `Card`, `Segmented`, `TextInput`, `ProgressBar` and the dialog, 
 - `accent`: Use for links, the active tab icon and inline actions. Do not fill large areas with it.
 - `ring`: Use for keyboard focus and focused inputs.
 - `chart`: Use for the kcal series in charts and the kcal ring.
+- `income`: Use only for earnings next to spending (`chart`) in the money chart.
 - `protein`, `fat`, `carbs`: Use only for macro data (dots, bars, chart series). Text near them stays `on-surface`.
 - `on-error`: Use for text on an `error` badge.
 - `category-amber`, `category-orange`, `category-indigo`, `category-emerald`, `category-sky`, `category-violet`, `category-rose`: Use only as the icon colour of an icon tile. The tile fill is the same hue at 15% opacity.
@@ -410,6 +415,7 @@ Use `macro-protein`, `macro-fat` and `macro-carbs` for 8 px dots, progress fills
 ### Chart
 
 Use `chart-kcal` for the kcal ring, kcal bars and the weight line. Grid lines use `divider`.
+In the money chart, spending uses `chart-kcal` and earnings use `chart-income`. Show a legend. The month not chosen has 50% opacity.
 
 ### Divider
 

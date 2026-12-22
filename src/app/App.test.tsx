@@ -112,8 +112,8 @@ describe('first launch (onboarding)', () => {
     expect(screen.getByText(/−550 ккал в день/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Рассчитать норму' }));
 
-    // Saved → main app with the norm
-    expect(await screen.findByTestId('target')).toHaveTextContent('2210');
+    // Saved → main app with the norm («—» for a moment while it is being calculated)
+    await waitFor(() => expect(screen.getByTestId('target')).toHaveTextContent('2210'));
     for (const [label, max] of [
       ['Белки', '144'],
       ['Жиры', '64'],
@@ -1598,6 +1598,56 @@ describe('money (phase 9)', () => {
       within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Сохранить' }),
     );
     await waitFor(async () => expect(await db.finTx.count()).toBe(1));
+  });
+
+  it('chart by month, savings, big purchases and subscriptions on the main screen', async () => {
+    const user = userEvent.setup();
+    const today = localDateString();
+    const month = (back: number) => {
+      const d = new Date(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1 - back, 1);
+      return localDateString(d).slice(0, 7);
+    };
+    const op = (date: string, amount: number, extra: object) => ({
+      account: 'tb',
+      date,
+      amount,
+      kind: amount > 0 ? 'income' : 'expense',
+      ...extra,
+    });
+    setClipboard(() =>
+      Promise.resolve(
+        JSON.stringify({
+          ...pkg,
+          transactions: [4, 3, 2, 1].flatMap((back) => [
+            op(`${month(back)}-01`, 100000, { category: 'Зарплата и работа' }),
+            op(`${month(back)}-05`, -400, { category: 'Подписки', counterparty: 'Кино' }),
+            op(`${month(back)}-28`, -39600, { category: 'Техника', counterparty: `Лавка ${back}` }),
+          ]),
+        }),
+      ),
+    );
+    renderAt('/money');
+    await user.click(await screen.findByRole('button', { name: 'Вставить' }));
+    await user.click(await screen.findByRole('button', { name: 'Сохранить' }));
+    expect(await screen.findByTestId('money-savings')).toHaveTextContent('Сбережения: 60 % дохода');
+    expect(screen.getByTestId('months-average')).toHaveTextContent(/траты 40\s000 ₽/);
+
+    const chart = screen.getByRole('group', { name: 'Траты и доходы по месяцам' });
+    const bars = within(chart).getAllByRole('button');
+    expect(bars).toHaveLength(4);
+    expect(bars[3]).toHaveAttribute('aria-pressed', 'true');
+    await user.click(bars[0] as HTMLElement);
+    await waitFor(() => expect(bars[0]).toHaveAttribute('aria-pressed', 'true'));
+    expect(await screen.findByRole('button', { name: /Лавка 4/ })).toBeInTheDocument();
+
+    expect(screen.getByTestId('recurring-total')).toHaveTextContent(
+      /400 ₽ в месяц · 4\s800 ₽ в год/,
+    );
+    await user.click(screen.getByRole('button', { name: /раз в месяц · следующий/ }));
+    await user.click(screen.getByRole('button', { name: 'Это не регулярный платёж' }));
+    await waitFor(() => expect(screen.queryByTestId('recurring-total')).toBeNull());
+    await user.click(screen.getByRole('button', { name: 'Вернуть убранные: 1' }));
+    expect(await screen.findByTestId('recurring-total')).toBeInTheDocument();
   });
 
   it('a broken package is explained; clipboard refused → manual field; undo the last import', async () => {

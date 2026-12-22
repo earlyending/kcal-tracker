@@ -1,8 +1,11 @@
 import { ChevronRight, History, Wallet } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { formatShortDate } from '../../lib/date';
 import { ACCOUNT_KIND_LABEL, formatAmount, formatMoney } from '../../lib/finance/money';
+import { savingsRate, topSpending } from '../../lib/finance/months';
 import {
+  coversStart,
   inPeriod,
   periodInWords,
   periodParam,
@@ -19,19 +22,22 @@ import { PageTitle } from '../../ui/Placeholder';
 import { useToday } from '../../ui/useToday';
 import { CategoriesCard } from './CategoriesCard';
 import { ImportCard } from './ImportCard';
+import { MonthsCard } from './MonthsCard';
 import { PeriodBar } from './PeriodBar';
+import { RecurringCard } from './RecurringCard';
 import { TxList, type TxContext } from './TxList';
 import { byNewest } from './txUtils';
 import {
   CURRENCY_OPTIONS,
   newestDate,
+  oldestDate,
   useMoneyData,
   usePeriod,
   useViewCurrency,
   type MoneyData,
 } from './useMoney';
 
-const RECENT = 5;
+const OPS_SHOWN = 5;
 
 function EmptyState() {
   return (
@@ -57,19 +63,24 @@ function SummaryCard({
   data,
   period,
   ctx,
+  oldest,
   newest,
 }: {
   data: MoneyData;
   period: Period;
   ctx: TxContext;
+  oldest?: string;
   newest?: string;
 }) {
   const { from, to } = periodRange(period);
   const totals = periodTotals(data.txs, ctx.currency, data.book, from, to);
   const prevRange = previousRange(period, newest);
   const prev =
-    prevRange && periodTotals(data.txs, ctx.currency, data.book, prevRange.from, prevRange.to);
+    prevRange &&
+    coversStart(prevRange.from, oldest) &&
+    periodTotals(data.txs, ctx.currency, data.book, prevRange.from, prevRange.to);
   const change = prev ? changePercent(totals.spent, prev.spent) : undefined;
+  const rate = savingsRate(totals.spent, totals.earned);
   const partial = newest && to && newest < to && inPeriod(period, newest);
   return (
     <Card>
@@ -104,6 +115,13 @@ function SummaryCard({
           </p>
         </div>
       </div>
+      {rate !== undefined && (
+        <p className="text-muted mt-2 text-sm" data-testid="money-savings">
+          {rate >= 0
+            ? `Сбережения: ${Math.round(rate)} % дохода`
+            : `Потрачено больше, чем заработано: ${Math.round(100 - rate)} % дохода`}
+        </p>
+      )}
       {totals.unconverted > 0 && (
         <p className="text-warning mt-3 text-xs">
           Без курса и не вошли в сумму: {totals.unconverted} операций. Попросите Claude добавить
@@ -117,16 +135,46 @@ function SummaryCard({
   );
 }
 
-function RecentCard({ txs, period, ctx }: { txs: FinTx[]; period: Period; ctx: TxContext }) {
+type OpsView = 'top' | 'recent';
+const OPS_VIEWS: { value: OpsView; title: string }[] = [
+  { value: 'top', title: 'Крупные траты' },
+  { value: 'recent', title: 'Последние' },
+];
+
+function OperationsCard({ txs, period, ctx }: { txs: FinTx[]; period: Period; ctx: TxContext }) {
+  const [view, setView] = useState<OpsView>('top');
   const inside = txs.filter((t) => inPeriod(period, t.date)).sort(byNewest);
   if (inside.length === 0) return null;
+  const { from, to } = periodRange(period);
+  const top = topSpending(txs, ctx.currency, ctx.book, from, to);
+  const shown = view === 'top' ? top : inside;
   return (
     <Card className="px-0 pb-0">
       <div className="mb-2 flex items-center gap-3 px-4">
         <IconTile icon={History} tone="emerald" size="sm" />
-        <h2 className="font-semibold">Последние операции</h2>
+        <h2 className="font-semibold">Операции</h2>
       </div>
-      <TxList txs={inside.slice(0, RECENT)} ctx={ctx} showDate className="border-border border-t" />
+      <div className="mb-3 px-4">
+        <Segmented
+          label="Какие операции"
+          size="sm"
+          value={view}
+          options={OPS_VIEWS}
+          onChange={setView}
+        />
+      </div>
+      {shown.length > 0 ? (
+        <TxList
+          txs={shown.slice(0, OPS_SHOWN)}
+          ctx={ctx}
+          showDate
+          className="border-border border-t"
+        />
+      ) : (
+        <p className="text-muted border-border border-t px-4 py-3 text-sm">
+          Покупок за этот период нет.
+        </p>
+      )}
       <Link
         to={`/money/ops?p=${periodParam(period)}`}
         className="text-accent border-border flex min-h-12 items-center gap-1 border-t px-4 text-sm font-medium"
@@ -204,6 +252,7 @@ export function MoneyPage() {
   const data = useMoneyData();
   const [currency, setCurrency] = useViewCurrency();
   const newest = data ? newestDate(data.txs) : undefined;
+  const oldest = data ? oldestDate(data.txs) : undefined;
   const [period, setPeriod] = usePeriod(newest);
   if (!data) return null;
   const hasData = data.txs.length > 0 || data.accounts.length > 0;
@@ -229,9 +278,20 @@ export function MoneyPage() {
             />
           </div>
           <PeriodBar period={period} onChange={setPeriod} newest={newest} />
-          <SummaryCard data={data} period={period} ctx={ctx} newest={newest} />
+          <SummaryCard data={data} period={period} ctx={ctx} oldest={oldest} newest={newest} />
+          {oldest && newest && (
+            <MonthsCard
+              txs={data.txs}
+              period={period}
+              onChange={setPeriod}
+              ctx={ctx}
+              oldest={oldest}
+              newest={newest}
+            />
+          )}
           <CategoriesCard side="spending" txs={data.txs} period={period} ctx={ctx} />
-          <RecentCard txs={data.txs} period={period} ctx={ctx} />
+          <RecurringCard txs={data.txs} ctx={ctx} />
+          <OperationsCard txs={data.txs} period={period} ctx={ctx} />
           <CategoriesCard side="income" txs={data.txs} period={period} ctx={ctx} />
           {data.accounts.length > 0 && (
             <AccountsCard accounts={data.accounts} txs={data.txs} balances={data.balances} />

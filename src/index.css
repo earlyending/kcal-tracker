@@ -47,6 +47,8 @@
   --color-accent: #8aa0e0; /* blue tint: links, active tab, focus (7.7:1 on bg) */
   --color-chart: #6b86d6; /* kcal series (validated for the dark card) */
 
+  --color-income: #27a983; /* earnings next to spending (chart) in the money chart; pair validated */
+
   /* Macros: own hues, validated together on the card (dataviz validator, dark mode) */
   --color-protein: #5b9cf5;
   --color-fat: #d08528;
