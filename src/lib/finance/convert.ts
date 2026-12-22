@@ -9,39 +9,58 @@ export const USD_STABLE = new Set(['USD', 'USDT', 'USDC', 'DAI', 'FDUSD', 'PYUSD
 export type RateBook = {
   /** Price of one unit in dollars on `date` (the latest known rate on or before it, else the earliest after). */
   usdPer(currency: string, date: string): number | undefined;
+  /** The same with the date of the rate. Dollar coins have no rate of their own: 1 $, no date. */
+  at(currency: string, date: string): { usd: number; date: string } | undefined;
   /** Latest known rate and its date */
   latest(currency: string): { usd: number; date: string } | undefined;
 };
 
-type Point = { date: string; usd: number };
+type Point = { date: string; usd: number; wins: boolean };
 
-export function makeRateBook(rates: Pick<FinRate, 'currency' | 'date' | 'usd'>[]): RateBook {
+/**
+ * `prefer`: which rate wins when one day has both. Operations use the package's (the same numbers
+ * as in the owner's summary), today's capital uses the fresh one from the internet.
+ */
+export function makeRateBook(
+  rates: (Pick<FinRate, 'currency' | 'date' | 'usd'> & Partial<Pick<FinRate, 'source'>>)[],
+  prefer: FinRate['source'] = 'package',
+): RateBook {
   const byCurrency = new Map<string, Point[]>();
   for (const r of rates) {
     if (!(r.usd > 0)) continue;
     const list = byCurrency.get(r.currency) ?? [];
-    list.push({ date: r.date, usd: r.usd });
+    list.push({ date: r.date, usd: r.usd, wins: (r.source ?? 'package') === prefer });
     byCurrency.set(r.currency, list);
   }
-  for (const list of byCurrency.values()) list.sort((a, b) => (a.date < b.date ? -1 : 1));
+  // the last one of a day is the one that is found
+  for (const list of byCurrency.values()) {
+    list.sort((a, b) => a.date.localeCompare(b.date) || Number(a.wins) - Number(b.wins));
+  }
+
+  function at(currency: string, date: string): Point | undefined {
+    const list = byCurrency.get(currency);
+    if (!list || list.length === 0) return undefined;
+    // binary search: last point with point.date <= date
+    let lo = 0;
+    let hi = list.length - 1;
+    let found = -1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if ((list[mid] as Point).date <= date) {
+        found = mid;
+        lo = mid + 1;
+      } else hi = mid - 1;
+    }
+    return list[Math.max(0, found)];
+  }
 
   return {
     usdPer(currency, date) {
-      if (USD_STABLE.has(currency)) return 1;
-      const list = byCurrency.get(currency);
-      if (!list || list.length === 0) return undefined;
-      // binary search: last point with point.date <= date
-      let lo = 0;
-      let hi = list.length - 1;
-      let found = -1;
-      while (lo <= hi) {
-        const mid = (lo + hi) >> 1;
-        if ((list[mid] as Point).date <= date) {
-          found = mid;
-          lo = mid + 1;
-        } else hi = mid - 1;
-      }
-      return (list[found >= 0 ? found : 0] as Point).usd;
+      return USD_STABLE.has(currency) ? 1 : at(currency, date)?.usd;
+    },
+    at(currency, date) {
+      const point = USD_STABLE.has(currency) ? undefined : at(currency, date);
+      return point && { usd: point.usd, date: point.date };
     },
     latest(currency) {
       if (USD_STABLE.has(currency)) return undefined;

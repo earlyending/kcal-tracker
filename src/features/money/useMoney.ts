@@ -7,12 +7,23 @@ import { db } from '../../lib/db/db';
 import { makeRateBook, type RateBook, type ViewCurrency } from '../../lib/finance/convert';
 import { parsePeriodParam, periodOf, periodParam, type Period } from '../../lib/finance/period';
 import { currentBalances } from '../../lib/finance/balances';
+import { PRICES_KEY, type PricesState } from '../../lib/finance/prices';
 import type { FinAccount, FinBalance, FinImport, FinTx } from '../../lib/finance/types';
 
 export type MoneyData = {
   accounts: FinAccount[];
   txs: FinTx[];
+  /** Rates for operations: the package's one wins on the same day */
   book: RateBook;
+  /** Rates for today's capital: the fresh one from the internet wins */
+  nowBook: RateBook;
+  /** Every saved balance, also the old ones (history of the capital) */
+  allBalances: FinBalance[];
+  /** Import id → when it was loaded */
+  importedAt: Map<string, number>;
+  /** Days with prices from the internet */
+  onlineDates: Set<string>;
+  prices?: PricesState;
   /** Last known balances by account id (FINANCE_MATH §5) */
   balances: Map<string, FinBalance[]>;
   lastImport?: FinImport;
@@ -22,19 +33,24 @@ export type MoneyData = {
 /** All money data, live (a few thousand operations fit in memory easily). undefined while loading. */
 export function useMoneyData(): MoneyData | undefined {
   const raw = useLiveQuery(async () => {
-    const [accounts, txs, rates, balances, imports, backup] = await Promise.all([
+    const [accounts, txs, rates, balances, imports, backup, prices] = await Promise.all([
       db.finAccounts.toArray(),
       db.finTx.toArray(),
       db.finRates.toArray(),
       db.finBalances.toArray(),
       db.finImports.orderBy('importedAt').toArray(),
       db.settings.get(LAST_BACKUP_KEY),
+      db.settings.get(PRICES_KEY),
     ]);
+    const importedAt = new Map(imports.map((i) => [i.id, i.importedAt]));
     return {
       accounts,
       txs,
       rates,
-      balances: currentBalances(balances, new Map(imports.map((i) => [i.id, i.importedAt]))),
+      allBalances: balances,
+      importedAt,
+      balances: currentBalances(balances, importedAt),
+      prices: prices?.value as PricesState | undefined,
       lastImport: imports.at(-1),
       lastBackupAt: typeof backup?.value === 'number' ? backup.value : undefined,
     };
@@ -45,11 +61,22 @@ export function useMoneyData(): MoneyData | undefined {
       accounts: raw.accounts.sort((a, b) => a.name.localeCompare(b.name, 'ru')),
       txs: raw.txs,
       book: makeRateBook(raw.rates),
+      nowBook: makeRateBook(raw.rates, 'online'),
       balances: raw.balances,
+      allBalances: raw.allBalances,
+      importedAt: raw.importedAt,
+      onlineDates: new Set(raw.rates.filter((r) => r.source === 'online').map((r) => r.date)),
+      ...(raw.prices ? { prices: raw.prices } : {}),
       ...(raw.lastImport ? { lastImport: raw.lastImport } : {}),
       ...(raw.lastBackupAt !== undefined ? { lastBackupAt: raw.lastBackupAt } : {}),
     };
   }, [raw]);
+}
+
+/** A remembered choice of the money screens. `read` turns the stored value (or nothing) into it. */
+export function useMoneySetting<T>(key: string, read: (value: unknown) => T): [T, (v: T) => void] {
+  const value = useLiveQuery(async () => (await db.settings.get(key))?.value, [key]);
+  return [read(value), (v) => void db.settings.put({ key, value: v })];
 }
 
 const CURRENCY_KEY = 'moneyViewCurrency';

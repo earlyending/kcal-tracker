@@ -8,17 +8,11 @@ import type { FinTx } from '../../lib/finance/types';
 import { cn } from '../../ui/cn';
 import { Card } from '../../ui/controls';
 import { IconTile } from '../../ui/IconTile';
+import { axisUnit } from './axisUnit';
 import type { TxContext } from './TxList';
 
 const PLOT_H = 140;
 const SHORT = 'янв фев мар апр май июн июл авг сен окт ноя дек'.split(' ');
-
-/** Axis numbers stay short: «150» with «тыс. ₽» in the legend. */
-function axisUnit(top: number): { divide: number; word: string } {
-  if (top >= 2_000_000) return { divide: 1_000_000, word: 'млн ' };
-  if (top >= 2000) return { divide: 1000, word: 'тыс. ' };
-  return { divide: 1, word: '' };
-}
 
 /** Spending and earnings of up to 12 months side by side. A tap opens the month above. */
 export function MonthsCard({

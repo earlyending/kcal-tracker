@@ -4,6 +4,7 @@
 import { z } from 'zod';
 import { addDays, formatShortDate, localDateString, parseLocalDate } from '../date';
 import { readNumberText } from '../numberText';
+import { STRONG_FIAT, WEAK_FIAT } from './currencies';
 import { ACCOUNT_KIND_LABEL, KIND_LABEL } from './money';
 import {
   FIN_ACCOUNT_KINDS,
@@ -309,19 +310,6 @@ function alignSign(value: number | undefined, amount: number): number | undefine
   if (value === undefined || amount === 0 || value === 0) return value;
   return Math.sign(value) === Math.sign(amount) ? value : -value;
 }
-
-/**
- * Prices of currencies weaker than the dollar must be below 1 $. «1 $ = 82 ₽» written as
- * {currency: RUB, usd: 82} is turned around (FINANCE_MATH §3).
- */
-const WEAK_FIAT = new Set(
-  (
-    'RUB THB KZT UAH BYN JPY CNY INR VND IDR KRW TRY AMD UZS KGS GEL AED MYR PHP TWD HKD LKR RSD ' +
-    'EGP LAK KHR MMK CZK HUF PLN SEK NOK DKK ILS ZAR MXN BRL'
-  ).split(' '),
-);
-/** Currencies close to the dollar: «EUR 95» is certainly roubles, not dollars. */
-const STRONG_FIAT = new Set(['EUR', 'GBP', 'CHF', 'AUD', 'CAD', 'SGD', 'NZD']);
 
 /** Roubles per dollar that look possible; outside of it `usd` or `rub` of an operation is a mistake. */
 const RUB_PER_USD = { min: 25, max: 300 };

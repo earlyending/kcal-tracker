@@ -96,6 +96,43 @@ export function Segmented<T extends string>({
   );
 }
 
+/** On/off choice that applies at once. The label is a <label htmlFor={id}> next to it. */
+export function Switch({
+  id,
+  checked,
+  onChange,
+}: {
+  id: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <button
+      id={id}
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className="relative flex h-11 w-[52px] shrink-0 items-center"
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          'flex h-8 w-full items-center rounded-full border p-[3px] transition-colors duration-150',
+          checked ? 'bg-accent border-accent' : 'bg-surface-2 border-input',
+        )}
+      >
+        <span
+          className={cn(
+            'bg-text size-6 rounded-full transition-transform duration-150',
+            checked && 'translate-x-5',
+          )}
+        />
+      </span>
+    </button>
+  );
+}
+
 export function FieldLabel({ htmlFor, children }: { htmlFor?: string; children: ReactNode }) {
   return (
     <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium">

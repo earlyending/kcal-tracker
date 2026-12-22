@@ -1573,8 +1573,11 @@ describe('money (phase 9)', () => {
     expect(screen.queryByTestId('plan-risks')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Сохранить' }));
     await waitFor(async () => expect(await db.finTx.count()).toBe(4));
+    await user.click(await screen.findByRole('radio', { name: 'Капитал' }));
     const accounts = (await screen.findByText('Счета и кошельки')).closest('section, div');
     await waitFor(() => expect(accounts).toHaveTextContent(/15\s300 ₽ на 12 дек/));
+    expect(screen.getByTestId('capital-total')).toHaveTextContent(/15\s300 ₽/);
+    await user.click(screen.getByRole('radio', { name: 'Траты' }));
     expect(await screen.findByText(/копию данных ещё не сохраняли/)).toBeInTheDocument();
     // the instruction for Claude now carries the ids that must not change
     await user.click(screen.getByText('Инструкция для Claude'));
@@ -1648,6 +1651,72 @@ describe('money (phase 9)', () => {
     await waitFor(() => expect(screen.queryByTestId('recurring-total')).toBeNull());
     await user.click(screen.getByRole('button', { name: 'Вернуть убранные: 1' }));
     expect(await screen.findByTestId('recurring-total')).toBeInTheDocument();
+  });
+
+  it('capital with fresh prices, the debt switch, how long it lasts', async () => {
+    const user = userEvent.setup();
+    const urls: string[] = [];
+    const now = Math.floor(Date.now() / 1000);
+    vi.stubGlobal('fetch', (url: string) => {
+      urls.push(url);
+      if (url.includes('coingecko'))
+        return Promise.resolve(
+          new Response(JSON.stringify({ bitcoin: { usd: 50000, last_updated_at: now } })),
+        );
+      if (url.includes('cbr'))
+        return Promise.resolve(
+          new Response(JSON.stringify({ Valute: { USD: { Nominal: 1, Value: 80 } } })),
+        );
+      return Promise.resolve(new Response(foodsJson, { status: 200 }));
+    });
+    setClipboard(() =>
+      Promise.resolve(
+        JSON.stringify({
+          app: 'tracker-finance',
+          accounts: [
+            { id: 'card', name: 'Карта', kind: 'card', currency: 'RUB' },
+            { id: 'w', name: 'Кошелёк', kind: 'wallet', currency: 'BTC' },
+            { id: 'd', name: 'Долг друга', kind: 'debt', currency: 'RUB' },
+          ],
+          transactions: ['2026-10-01', '2026-10-31', '2026-11-30'].map((date) => ({
+            account: 'card',
+            date,
+            amount: -50000,
+            kind: 'expense',
+          })),
+          balances: [
+            { account: 'card', amount: 200000, date: '2026-11-30' },
+            { account: 'w', amount: 0.1, date: '2026-11-30' },
+            { account: 'd', amount: 90000, date: '2026-11-30' },
+          ],
+          rates: [
+            { currency: 'BTC', date: '2026-11-30', usd: 40000 },
+            { currency: 'RUB', date: '2026-11-30', usd: 0.0125 },
+          ],
+        }),
+      ),
+    );
+    renderAt('/money');
+    await user.click(await screen.findByRole('button', { name: 'Вставить' }));
+    await user.click(await screen.findByRole('button', { name: 'Сохранить' }));
+    await user.click(await screen.findByRole('radio', { name: 'Капитал' }));
+    // 200 000 ₽ + 0,1 BTC × 50 000 $ × 80 ₽ = 600 000 ₽
+    await waitFor(() =>
+      expect(screen.getByTestId('capital-total')).toHaveTextContent(/600\s000 ₽/),
+    );
+    expect(urls.join()).not.toContain('Кошел');
+    // 75 000 ₽ a month in October and November → 8 months; without crypto → 2,6
+    const rows = within(screen.getByTestId('runway')).getAllByRole('listitem');
+    expect(rows.map((r) => r.textContent)).toEqual([
+      expect.stringContaining('8 месяцев'),
+      expect.stringContaining('2,6 месяца'),
+      expect.stringContaining('6,4 месяца'),
+      expect.stringContaining('5,3 месяца'),
+    ]);
+    await user.click(screen.getByRole('switch', { name: /Считать долг вам/ }));
+    await waitFor(() =>
+      expect(screen.getByTestId('capital-total')).toHaveTextContent(/690\s000 ₽/),
+    );
   });
 
   it('a broken package is explained; clipboard refused → manual field; undo the last import', async () => {

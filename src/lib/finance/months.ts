@@ -54,19 +54,45 @@ export function monthlyTotals(
   return [...rows.values()];
 }
 
-/** Average of the months that the data covers from edge to edge; undefined for fewer than two. */
+export type MonthlyAverage = { spent: number; earned: number; months: number };
+
+/** Months that the data covers from edge to edge. */
+function fullMonths(rows: readonly MonthTotals[], oldest: string, newest: string): MonthTotals[] {
+  const lastDay = new Date(Number(newest.slice(0, 4)), Number(newest.slice(5, 7)), 0).getDate();
+  const cutStart = Number(oldest.slice(8)) > 1 + EDGE_DAYS ? oldest.slice(0, 7) : undefined;
+  const cutEnd = Number(newest.slice(8)) < lastDay - EDGE_DAYS ? newest.slice(0, 7) : undefined;
+  return rows.filter((r) => r.month !== cutStart && r.month !== cutEnd);
+}
+
+function averageOf(full: readonly MonthTotals[]): MonthlyAverage {
+  const mean = (key: 'spent' | 'earned') => full.reduce((s, r) => s + r[key], 0) / full.length;
+  return { spent: mean('spent'), earned: mean('earned'), months: full.length };
+}
+
+/** Average of the full months of the chart; undefined for fewer than two. */
 export function monthlyAverage(
   rows: readonly MonthTotals[],
   oldest: string,
   newest: string,
-): { spent: number; earned: number; months: number } | undefined {
-  const lastDay = new Date(Number(newest.slice(0, 4)), Number(newest.slice(5, 7)), 0).getDate();
-  const cutStart = Number(oldest.slice(8)) > 1 + EDGE_DAYS ? oldest.slice(0, 7) : undefined;
-  const cutEnd = Number(newest.slice(8)) < lastDay - EDGE_DAYS ? newest.slice(0, 7) : undefined;
-  const full = rows.filter((r) => r.month !== cutStart && r.month !== cutEnd);
-  if (full.length < 2) return undefined;
-  const mean = (key: 'spent' | 'earned') => full.reduce((s, r) => s + r[key], 0) / full.length;
-  return { spent: mean('spent'), earned: mean('earned'), months: full.length };
+): MonthlyAverage | undefined {
+  const full = fullMonths(rows, oldest, newest);
+  return full.length < 2 ? undefined : averageOf(full);
+}
+
+/** Average of the last `count` full months (fewer when there are fewer): «how I live now». */
+export function recentAverage(
+  txs: readonly FinTx[],
+  oldest: string,
+  newest: string,
+  count: number,
+  target: ViewCurrency,
+  book: RateBook,
+): MonthlyAverage | undefined {
+  const last = indexOf(newest);
+  const months: string[] = [];
+  for (let i = Math.max(indexOf(oldest), last - count); i <= last; i++) months.push(monthOf(i));
+  const full = fullMonths(monthlyTotals(txs, months, target, book), oldest, newest).slice(-count);
+  return full.length === 0 ? undefined : averageOf(full);
 }
 
 /** Share of the income that was not spent, in %; negative: more was spent than earned. */
