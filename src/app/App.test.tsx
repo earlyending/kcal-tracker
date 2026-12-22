@@ -1076,6 +1076,49 @@ describe('nutrition stats (phase 6)', () => {
     expect(await screen.findByRole('heading', { name: 'Сегодня' })).toBeInTheDocument();
   });
 
+  it('usual food in one tap; where the calories come from; the week in numbers', async () => {
+    const user = userEvent.setup();
+    await saveProfileWithWeight(db, example, 80, today);
+    await db.foods.bulkPut(
+      ['Овсянка', 'Сыр', 'Хлеб'].map((name) => ({
+        id: `own-${name}`,
+        source: 'custom' as const,
+        name,
+        per100g: { kcal: 300, protein: 10, fat: 5, carbs: 50 },
+        servings: [],
+        updatedAt: 1,
+      })),
+    );
+    const eaten = (name: string, date: string, grams: number) => ({
+      ...quick(`${name}-${date}`, date, 300),
+      snapshot: { name, per100g: { kcal: 300, protein: 10, fat: 5, carbs: 50 } },
+      foodId: `own-${name}`,
+      grams,
+    });
+    await db.log.bulkAdd([
+      eaten('Овсянка', addDays(today, -1), 80),
+      eaten('Овсянка', addDays(today, -2), 100),
+      eaten('Сыр', today, 50),
+      eaten('Хлеб', today, 20),
+    ]);
+    renderAt(`/add?date=${today}&meal=lunch`);
+    await user.click(await screen.findByRole('button', { name: 'Добавить сразу: Овсянка, 80 г' }));
+    await waitFor(async () => expect(await db.log.where('date').equals(today).count()).toBe(3));
+    // already there: not offered again
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: /Добавить сразу: Овсянка/ })).toBeNull(),
+    );
+    cleanup();
+
+    renderAt('/stats');
+    expect(await screen.findByTestId('top-foods')).toHaveTextContent(/^Овсянка/);
+    await user.click(screen.getByRole('radio', { name: 'Итоги' }));
+    expect(await screen.findByTestId('week-title')).toHaveTextContent('Эта неделя');
+    expect(screen.getByText('80 кг')).toBeInTheDocument();
+    expect(screen.getByText('3 дн.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Следующая неделя' })).toBeDisabled();
+  });
+
   it('no entries: clear message, no averages', async () => {
     await saveProfileWithWeight(db, example, 80, today);
     renderAt('/stats');
@@ -1776,6 +1819,18 @@ describe('money (phase 9)', () => {
     expect(await screen.findByRole('button', { name: /из 2\s000 ₽/ })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Отменить' }));
     expect(await screen.findByRole('button', { name: /из 1\s000 ₽/ })).toBeInTheDocument();
+
+    // a limit typed in dollars does not turn the others into dollars
+    await user.click(screen.getByRole('radio', { name: '$ доллары' }));
+    await user.click(await screen.findByRole('button', { name: 'Добавить лимит' }));
+    await user.type(screen.getByLabelText('Лимит на месяц'), '100');
+    await user.click(screen.getByRole('button', { name: 'Сохранить' }));
+    await waitFor(async () =>
+      expect((await db.settings.get('moneyBudgets'))?.value).toMatchObject({
+        currency: 'RUB',
+        limits: { Продукты: 1000, '*': 8000 },
+      }),
+    );
   });
 
   it('a broken package is explained; clipboard refused → manual field; undo the last import', async () => {

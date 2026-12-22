@@ -88,9 +88,23 @@ describe('budget (FINANCE_MATH §11)', () => {
     );
     expect(r).toEqual({
       rows: [{ category: TOTAL, limit: 600, spent: 520, left: 80, status: 'ok' }],
+      factor: 0.01,
       daysLeft: 0,
       asOf: '2026-10-31',
     });
+    const empty = makeRateBook([]);
+    const noRate = budgetMonth(
+      history,
+      '2026-10',
+      { currency: 'RUB', limits: { [TOTAL]: 60000 } },
+      'USD',
+      empty,
+      empty,
+      coverage,
+      '2026-12-10',
+      '2026-12-23',
+    );
+    expect([noRate.rows, noRate.factor]).toEqual([[], undefined]);
   });
 
   it('no earlier full months: the same pace to the end; no data yet: nothing is expected', () => {

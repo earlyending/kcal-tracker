@@ -6,18 +6,20 @@ import { useToday } from '../../ui/useToday';
 import { useProfileData } from '../profile/useProfileData';
 import { ActualTdeeCard } from './ActualTdeeCard';
 import { NutritionSection } from './NutritionSection';
+import { WeekSection } from './WeekSection';
 import { WeightSection } from './WeightSection';
 
-type Tab = 'food' | 'weight';
+type Tab = 'food' | 'weight' | 'week';
 const TABS: { value: Tab; title: string }[] = [
   { value: 'food', title: 'Питание' },
   { value: 'weight', title: 'Вес' },
+  { value: 'week', title: 'Итоги' },
 ];
 
 export function StatsPage() {
   const data = useProfileData();
   const [params, setParams] = useSearchParams();
-  const tab: Tab = params.get('tab') === 'weight' ? 'weight' : 'food';
+  const tab: Tab = TABS.find((t) => t.value === params.get('tab'))?.value ?? 'food';
   const today = useToday();
   if (data.status === 'loading') return null;
   if (!data.profile) {
@@ -42,6 +44,13 @@ export function StatsPage() {
       </div>
       {tab === 'weight' ? (
         <WeightSection profile={data.profile} today={today} />
+      ) : norms.ok && tab === 'week' ? (
+        <WeekSection
+          target={norms.norms.values.kcal}
+          today={today}
+          profile={data.profile}
+          weightKg={data.weightKg}
+        />
       ) : norms.ok ? (
         <>
           <NutritionSection

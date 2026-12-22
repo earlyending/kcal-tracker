@@ -119,7 +119,12 @@ export function BudgetSection({
   // a year or all time has no monthly limits: the newest month of it
   const month = period.kind === 'month' ? period : periodOf('month', newest ?? today);
   const covered = coverage(data.txs);
-  const { rows, daysLeft, asOf } = budgetMonth(
+  const {
+    rows,
+    daysLeft,
+    asOf,
+    factor = 1,
+  } = budgetMonth(
     data.txs,
     periodParam(month),
     budgets,
@@ -137,14 +142,16 @@ export function BudgetSection({
 
   function change(limits: Record<string, number>, text: string) {
     const before = budgets;
-    setBudgets({ currency: ctx.currency, limits });
+    // the first limits fix the currency; later ones stay in it, so a new rate moves nothing
+    setBudgets({ currency: hasLimits ? budgets.currency : ctx.currency, limits });
     setEditing(undefined);
     setAdding(false);
     setNewCategory('');
     toast({ text, actionLabel: 'Отменить', onAction: () => setBudgets(before) });
   }
-  /** All limits in the currency on the screen: saving fixes them in it */
-  const current = Object.fromEntries(rows.map((r) => [r.category, r.limit]));
+  const current = budgets.limits;
+  /** From the currency on the screen to the one the limits are kept in */
+  const stored = (limit: number) => (hasLimits ? limit / factor : limit);
 
   function suggest() {
     const found = suggestLimits(data.txs, ctx.currency, data.book, covered);
@@ -152,7 +159,8 @@ export function BudgetSection({
       toast({ text: 'Нужен хотя бы один полный месяц операций' });
       return;
     }
-    change({ ...found, ...current }, 'Лимиты расставлены по обычным тратам');
+    const added = Object.fromEntries(Object.entries(found).map(([c, v]) => [c, stored(v)]));
+    change({ ...added, ...current }, 'Лимиты расставлены по обычным тратам');
   }
 
   const addForm = (
@@ -172,7 +180,7 @@ export function BudgetSection({
         label="Лимит на месяц"
         currency={sign}
         onSave={(limit) =>
-          change({ ...current, [newCategory.trim() || TOTAL]: limit }, 'Лимит добавлен')
+          change({ ...current, [newCategory.trim() || TOTAL]: stored(limit) }, 'Лимит добавлен')
         }
         onCancel={() => setAdding(false)}
       />
@@ -273,7 +281,7 @@ export function BudgetSection({
                       initial={r.limit}
                       currency={sign}
                       onSave={(limit) =>
-                        change({ ...current, [r.category]: limit }, 'Лимит изменён')
+                        change({ ...current, [r.category]: stored(limit) }, 'Лимит изменён')
                       }
                       onDelete={() =>
                         change(
@@ -297,7 +305,7 @@ export function BudgetSection({
             );
           })}
         </ul>
-        {adding ? (
+        {rows.length === 0 ? null : adding ? (
           <div className="border-border border-t px-4 pt-3">{addForm}</div>
         ) : (
           <div className="border-border flex flex-wrap gap-x-2 border-t px-2 py-1">

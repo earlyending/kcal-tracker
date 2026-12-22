@@ -64,6 +64,8 @@ export type BudgetRow = {
 
 export type BudgetMonth = {
   rows: BudgetRow[];
+  /** Stored limit × factor = shown limit; undefined: no rate between the two currencies */
+  factor?: number;
   /** Days of the month without data yet */
   daysLeft: number;
   /** The last day with data in the month */
@@ -133,6 +135,7 @@ export function budgetMonth(
   );
   return {
     rows,
+    factor,
     daysLeft,
     ...(day > 0 ? { asOf: `${month}-${String(day).padStart(2, '0')}` } : {}),
   };

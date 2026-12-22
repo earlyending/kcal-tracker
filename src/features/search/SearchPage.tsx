@@ -31,6 +31,7 @@ import { diaryQuery, mealTitle, useDiaryParams } from '../diary/diaryParams';
 import { fmtKcal } from '../diary/fmt';
 import { useFoods } from '../foods/useFoods';
 import { SetRow } from '../sets/SetsPage';
+import { UsualFoods } from './UsualFoods';
 import { useAddSet, useSets } from '../sets/useAddSet';
 
 const SOURCE_LABEL: Record<Food['source'], string> = {
@@ -299,6 +300,7 @@ export function SearchPage() {
         </>
       ) : (
         <>
+          {foods && <UsualFoods foods={foods} date={date} meal={meal} />}
           {sets && sets.length > 0 && (
             <div className="mb-4">
               <h2 className="text-muted mb-1.5 px-1 text-sm font-medium">Наборы</h2>

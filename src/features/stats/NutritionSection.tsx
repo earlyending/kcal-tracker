@@ -20,10 +20,10 @@ import {
 } from '../../lib/nutrition/stats';
 import { Card, Segmented } from '../../ui/controls';
 import { diaryQuery } from '../diary/diaryParams';
+import { TopFoodsCard } from './TopFoodsCard';
 import { KcalChart } from './KcalChart';
 import { activityBetween } from '../../lib/db/activityRepo';
-import { dayActivity } from '../../lib/health/activity';
-import { computeNorms } from '../../lib/nutrition/norms';
+import { dayTargets } from '../../lib/nutrition/week';
 import type { Profile } from '../../lib/nutrition/types';
 
 type Mode = 'week' | 'month';
@@ -105,12 +105,7 @@ export function NutritionSection({
   );
   const activity = useLiveQuery(() => activityBetween(db, first, last), [first, last]);
   // §13: a day with Apple Watch activity has its own norm
-  const targets = new Map<string, number>();
-  for (const a of activity ?? []) {
-    const act = dayActivity(profile, a);
-    const r = act ? computeNorms(profile, weightKg, today, act) : undefined;
-    if (r?.ok) targets.set(a.date, r.norms.values.kcal);
-  }
+  const targets = dayTargets(profile, weightKg, today, activity ?? []);
   const targetFor = (date: string) => targets.get(date) ?? target;
   const stats =
     entries && activity ? periodStats(dates, totalsByDate(entries), targetFor, today) : undefined;
@@ -224,6 +219,8 @@ export function NutritionSection({
               }}
             />
           </Card>
+
+          <TopFoodsCard entries={entries ?? []} />
 
           {mode === 'month' && <MonthCalendar days={stats.days} today={today} />}
 
