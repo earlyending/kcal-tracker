@@ -1,9 +1,9 @@
 import { Search, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useLocation, useSearchParams } from 'react-router';
 import { formatDayTitle } from '../../lib/date';
 import { valueIn } from '../../lib/finance/convert';
-import { formatMoney } from '../../lib/finance/money';
+import { ACCOUNT_KIND_LABEL } from '../../lib/finance/money';
 import { inPeriod, periodParam } from '../../lib/finance/period';
 import { SPENDING_KINDS, categoryOf } from '../../lib/finance/summary';
 import type { FinTx } from '../../lib/finance/types';
@@ -11,12 +11,15 @@ import { BackButton } from '../../ui/BackButton';
 import { Button } from '../../ui/button';
 import { cn } from '../../ui/cn';
 import { Segmented } from '../../ui/controls';
-import { PageTitle } from '../../ui/Placeholder';
+import { EmptyPanel, Panel } from '../../ui/Panel';
 import { useToday } from '../../ui/useToday';
-import { PeriodBar } from './PeriodBar';
+import { accountLook } from './look';
+import { RecordRow, Stack } from './parts';
+import { PeriodTitle } from './PeriodTitle';
 import { TxList, type TxContext } from './TxList';
 import { byNewest, usedCategories } from './txUtils';
 import { newestDate, useMoneyData, usePeriod, useViewCurrency } from './useMoney';
+import { holdsText, moneyText, shortDate } from './words';
 
 const PAGE = 150;
 /** The address is written when typing pauses: Safari limits how often it may change */
@@ -38,14 +41,18 @@ function matchesKind(t: FinTx, k: KindFilter): boolean {
 }
 
 const selectClass =
-  'bg-bg border-input min-h-10 w-full min-w-0 appearance-none truncate rounded-full border px-3.5 text-sm outline-none focus:border-ring';
+  'bg-bg border-edge min-h-11 w-full min-w-0 appearance-none truncate rounded-full border px-4 outline-none focus:border-ring';
 
+/** All operations of a period: search, type, account, category. With an account it is the page of this account. */
 export function OpsPage() {
   const data = useMoneyData();
   const [currency] = useViewCurrency();
   const newest = data ? newestDate(data.txs) : undefined;
   const [period] = usePeriod(newest);
   const [params, setParams] = useSearchParams();
+  // opened from a list: «Назад» returns to its tab and place
+  const { key } = useLocation();
+  const [direct] = useState(key === 'default');
   const [shown, setShown] = useState(PAGE);
   const today = useToday();
 
@@ -143,38 +150,62 @@ export function OpsPage() {
     category && !categories.includes(category) ? [category, ...categories] : categories;
   const filtersOn = Boolean(text || account || category || kind !== 'all');
 
+  const chosen = data.accounts.find((a) => a.id === account);
+  const held = chosen ? (data.balances.get(chosen.id) ?? []) : [];
+  const heldAt = held.reduce((max, b) => (b.date > max ? b.date : max), '');
+
   return (
     <section>
-      <BackButton to={`/money?p=${periodParam(period)}`} label="Деньги" />
-      <PageTitle>Операции</PageTitle>
-
-      <div className="relative mb-3">
-        <Search
-          className="text-muted pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2"
-          aria-hidden="true"
+      {direct ? (
+        <BackButton to={`/money?p=${periodParam(period)}`} label="Деньги" />
+      ) : (
+        <BackButton />
+      )}
+      <Stack>
+        <PeriodTitle
+          title="Операции"
+          period={period}
+          onChange={(p) => setParam('p', periodParam(p))}
+          newest={newest}
         />
-        <input
-          type="search"
-          aria-label="Поиск"
-          autoComplete="off"
-          placeholder="Поиск: получатель, категория"
-          value={text}
-          onFocus={() => setTyping(true)}
-          onBlur={() => {
-            setTyping(false);
-            writeSearch();
-          }}
-          onChange={(e) => {
-            setShown(PAGE);
-            setText(e.target.value);
-          }}
-          className="bg-bg border-input focus:border-ring min-h-11 w-full appearance-none rounded-full border pr-4 pl-10 outline-none"
-        />
-      </div>
+        {chosen && (
+          <Panel label="Счёт">
+            <RecordRow
+              {...accountLook(chosen)}
+              title={chosen.name}
+              note={`${ACCOUNT_KIND_LABEL[chosen.kind]}, ${chosen.currency}. ${
+                held.length > 0
+                  ? `Остаток ${holdsText(held)} на ${shortDate(heldAt, today)}`
+                  : 'Без остатка'
+              }`}
+            />
+          </Panel>
+        )}
 
-      <PeriodBar period={period} onChange={(p) => setParam('p', periodParam(p))} newest={newest} />
+        <div className="relative">
+          <Search
+            className="text-muted pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            aria-label="Поиск"
+            autoComplete="off"
+            placeholder="Получатель, категория"
+            value={text}
+            onFocus={() => setTyping(true)}
+            onBlur={() => {
+              setTyping(false);
+              writeSearch();
+            }}
+            onChange={(e) => {
+              setShown(PAGE);
+              setText(e.target.value);
+            }}
+            className="bg-surface border-edge focus:border-ring placeholder:text-axis min-h-12 w-full appearance-none rounded-full border pr-4 pl-11 outline-none"
+          />
+        </div>
 
-      <div className="mb-2">
         <Segmented
           label="Тип"
           size="sm"
@@ -182,79 +213,77 @@ export function OpsPage() {
           options={KIND_OPTIONS}
           onChange={(k) => setParam('kind', k === 'all' ? '' : k)}
         />
-      </div>
-      <div className="mb-3 grid grid-cols-2 gap-2">
-        <select
-          aria-label="Счёт"
-          value={account}
-          onChange={(e) => setParam('acc', e.target.value)}
-          className={cn(selectClass, account && 'border-accent text-accent')}
-        >
-          <option value="">Все счета</option>
-          {data.accounts.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.name}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Категория"
-          value={category}
-          onChange={(e) => setParam('cat', e.target.value)}
-          className={cn(selectClass, category && 'border-accent text-accent')}
-        >
-          <option value="">Все категории</option>
-          {categoryOptions.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <div className="mb-3 flex min-h-9 items-center gap-2 px-1 text-sm">
-        <p className="text-muted flex-1" data-testid="ops-found">
-          Найдено: {filtered.length}
-          {spentTotal > 0 && <> · траты {formatMoney(spentTotal, currency)}</>}
-        </p>
-        {filtersOn && (
-          <button
-            type="button"
-            onClick={() => {
-              setShown(PAGE);
-              setText('');
-              setParams({ p: periodParam(period) }, { replace: true });
-            }}
-            className="text-accent inline-flex min-h-9 items-center gap-1 font-medium"
+        <div className="grid grid-cols-2 gap-2">
+          <select
+            aria-label="Счёт"
+            value={account}
+            onChange={(e) => setParam('acc', e.target.value)}
+            className={cn(selectClass, account && 'bg-raised')}
           >
-            <X className="size-4" aria-hidden="true" />
-            Сбросить
-          </button>
-        )}
-      </div>
-
-      {groups.map((g) => (
-        <div key={g.date} className="mb-3">
-          <div className="mb-1.5 flex items-baseline px-1 text-sm">
-            <h2 className="text-muted flex-1 font-medium first-letter:uppercase">
-              {formatDayTitle(g.date, today)}
-            </h2>
-            {g.spent > 0 && (
-              <span className="text-muted tabular-nums">−{formatMoney(g.spent, currency)}</span>
-            )}
-          </div>
-          <TxList txs={g.items} ctx={ctx} className="surface-card overflow-hidden rounded-xl" />
+            <option value="">Все счета</option>
+            {data.accounts.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Категория"
+            value={category}
+            onChange={(e) => setParam('cat', e.target.value)}
+            className={cn(selectClass, category && 'bg-raised')}
+          >
+            <option value="">Все категории</option>
+            {categoryOptions.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
         </div>
-      ))}
 
-      {filtered.length > shown && (
-        <Button variant="outline" size="lg" block onClick={() => setShown((s) => s + PAGE)}>
-          Показать ещё ({filtered.length - shown})
-        </Button>
-      )}
-      {filtered.length === 0 && (
-        <p className="text-muted mt-4 text-center text-sm">Операций не найдено.</p>
-      )}
+        <div className="-mb-1 flex min-h-11 items-center gap-2 text-sm">
+          <p className="text-muted flex-1" data-testid="ops-found">
+            Найдено: {filtered.length}
+            {spentTotal > 0 && <>, траты {moneyText(spentTotal, currency)}</>}
+          </p>
+          {filtersOn && (
+            <button
+              type="button"
+              onClick={() => {
+                setShown(PAGE);
+                setText('');
+                setParams({ p: periodParam(period) }, { replace: true });
+              }}
+              className="text-accent inline-flex min-h-11 items-center gap-1 font-medium"
+            >
+              <X className="size-4" aria-hidden="true" />
+              Сбросить
+            </button>
+          )}
+        </div>
+
+        {groups.map((g) => (
+          <div key={g.date} className="mb-1">
+            <div className="text-muted mb-1.5 flex items-baseline gap-3 text-sm">
+              <h2 className="flex-1 font-medium first-letter:uppercase">
+                {formatDayTitle(g.date, today)}
+              </h2>
+              {g.spent > 0 && <span className="pr-3.5">{moneyText(g.spent, currency)}</span>}
+            </div>
+            <Panel>
+              <TxList txs={g.items} ctx={ctx} showAccount={!chosen} />
+            </Panel>
+          </div>
+        ))}
+
+        {filtered.length > shown && (
+          <Button variant="outline" block onClick={() => setShown((s) => s + PAGE)}>
+            Показать ещё ({filtered.length - shown})
+          </Button>
+        )}
+        {filtered.length === 0 && <EmptyPanel>Операций не найдено.</EmptyPanel>}
+      </Stack>
     </section>
   );
 }

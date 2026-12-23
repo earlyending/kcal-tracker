@@ -8,6 +8,7 @@ import { MANUAL_ACCOUNT } from '../../lib/db/manualRepo';
 import { makeRateBook, type RateBook, type ViewCurrency } from '../../lib/finance/convert';
 import { parsePeriodParam, periodOf, periodParam, type Period } from '../../lib/finance/period';
 import { currentBalances } from '../../lib/finance/balances';
+import { BUDGETS_KEY, readBudgets, type Budgets } from '../../lib/finance/budget';
 import { FIXES_KEY, applyFixes, readFixes } from '../../lib/finance/fixes';
 import { PRICES_KEY, type PricesState } from '../../lib/finance/prices';
 import { START_KEY, readStart, sinceStart, type MoneyStart } from '../../lib/finance/start';
@@ -35,25 +36,45 @@ export type MoneyData = {
   prices?: PricesState;
   /** Last known balances by account id (FINANCE_MATH §5) */
   balances: Map<string, FinBalance[]>;
+  budgets: Budgets;
+  /** Keys of regular payments that the owner hid */
+  hiddenRecurring: string[];
   lastImport?: FinImport;
   lastBackupAt?: number;
 };
 
+/** «На сколько хватит»: the own sum of a month, or the average of past months */
+export const RUNWAY_KEYS = { months: 'moneyRunwayMonths', plan: 'moneyRunwayPlan' } as const;
+export const HIDDEN_RECURRING_KEY = 'moneyHiddenRecurring';
+
 /** All money data, live (a few thousand operations fit in memory easily). undefined while loading. */
 export function useMoneyData(): MoneyData | undefined {
   const raw = useLiveQuery(async () => {
-    const [allAccounts, allTxs, rates, saved, imports, backup, prices, fixes, startValue] =
-      await Promise.all([
-        db.finAccounts.toArray(),
-        db.finTx.toArray(),
-        db.finRates.toArray(),
-        db.finBalances.toArray(),
-        db.finImports.orderBy('importedAt').toArray(),
-        db.settings.get(LAST_BACKUP_KEY),
-        db.settings.get(PRICES_KEY),
-        db.settings.get(FIXES_KEY),
-        db.settings.get(START_KEY),
-      ]);
+    const [
+      allAccounts,
+      allTxs,
+      rates,
+      saved,
+      imports,
+      backup,
+      prices,
+      fixes,
+      startValue,
+      budgets,
+      hidden,
+    ] = await Promise.all([
+      db.finAccounts.toArray(),
+      db.finTx.toArray(),
+      db.finRates.toArray(),
+      db.finBalances.toArray(),
+      db.finImports.orderBy('importedAt').toArray(),
+      db.settings.get(LAST_BACKUP_KEY),
+      db.settings.get(PRICES_KEY),
+      db.settings.get(FIXES_KEY),
+      db.settings.get(START_KEY),
+      db.settings.get(BUDGETS_KEY),
+      db.settings.get(HIDDEN_RECURRING_KEY),
+    ]);
     const start = readStart(startValue?.value);
     const { accounts, txs, balances, hiddenTxs, outdated } = sinceStart(
       allAccounts,
@@ -74,6 +95,8 @@ export function useMoneyData(): MoneyData | undefined {
       importedAt,
       balances: currentBalances(balances, importedAt),
       prices: prices?.value as PricesState | undefined,
+      budgets: readBudgets(budgets?.value),
+      hiddenRecurring: Array.isArray(hidden?.value) ? (hidden.value as string[]) : [],
       lastImport: imports.at(-1),
       lastBackupAt: typeof backup?.value === 'number' ? backup.value : undefined,
     };
@@ -92,6 +115,8 @@ export function useMoneyData(): MoneyData | undefined {
       balances: raw.balances,
       allBalances: raw.allBalances,
       importedAt: raw.importedAt,
+      budgets: raw.budgets,
+      hiddenRecurring: raw.hiddenRecurring,
       onlineDates: new Set(raw.rates.filter((r) => r.source === 'online').map((r) => r.date)),
       ...(raw.prices ? { prices: raw.prices } : {}),
       ...(raw.lastImport ? { lastImport: raw.lastImport } : {}),
@@ -114,11 +139,6 @@ export function useViewCurrency(): [ViewCurrency, (c: ViewCurrency) => void] {
   const currency: ViewCurrency = value === 'USD' ? 'USD' : 'RUB';
   return [currency, (c) => void db.settings.put({ key: CURRENCY_KEY, value: c })];
 }
-
-export const CURRENCY_OPTIONS: { value: ViewCurrency; title: string }[] = [
-  { value: 'RUB', title: '₽ рубли' },
-  { value: 'USD', title: '$ доллары' },
-];
 
 /**
  * The period of the money screens, kept in the address (?p=2026-12 | 2026 | all) so «Назад»

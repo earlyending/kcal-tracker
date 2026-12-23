@@ -2,9 +2,12 @@ import { useEffect, useState } from 'react';
 import { AboutPage } from '../features/about/AboutPage';
 import { WatchSettingsPage } from '../features/health/WatchSettingsPage';
 import { MicrosPage } from '../features/micros/MicrosPage';
+import { InstructionPage } from '../features/money/InstructionPage';
 import { MoneyPage } from '../features/money/MoneyPage';
 import { ManualTxPage } from '../features/money/ManualTxPage';
 import { OpsPage } from '../features/money/OpsPage';
+import { ReviewPage } from '../features/money/ReviewPage';
+import { StartPage } from '../features/money/StartPage';
 import { Navigate, Route, Routes } from 'react-router';
 import { Layout } from './Layout';
 import { DiaryPage } from '../features/diary/DiaryPage';
@@ -107,6 +110,9 @@ export function App() {
           <Route path="stats" element={<StatsPage />} />
           <Route path="money" element={<MoneyPage />} />
           <Route path="money/ops" element={<OpsPage />} />
+          <Route path="money/review" element={<ReviewPage />} />
+          <Route path="money/instruction" element={<InstructionPage />} />
+          <Route path="money/start" element={<StartPage />} />
           <Route path="money/add" element={<ManualTxPage />} />
           <Route path="money/edit/:id" element={<ManualTxPage />} />
           <Route path="profile" element={<ProfilePage />} />
