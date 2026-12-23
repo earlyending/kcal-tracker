@@ -2,26 +2,30 @@
 import { addDays } from '../date';
 import type { ActivityRecord, WaterEntry, WeightEntry } from '../db/types';
 import { dayActivity } from '../health/activity';
-import { computeNorms } from './norms';
+import { computeNorms, type Norms } from './norms';
 import type { Profile } from './types';
 import { sumWaterMl } from './water';
 import { weightTrend } from './weight';
 
-/** §13: a day with Apple Watch activity has its own norm. Only such days are in the map. */
-export function dayTargets(
+/** §13: a day with Apple Watch activity has its own norm (kcal, protein, fat, carbs). Only such days are in the map. */
+export function dayNorms(
   profile: Profile,
   weightKg: number | undefined,
   today: string,
   activity: readonly ActivityRecord[],
-): Map<string, number> {
-  const targets = new Map<string, number>();
+): Map<string, Norms['values']> {
+  const norms = new Map<string, Norms['values']>();
   for (const a of activity) {
     const act = dayActivity(profile, a);
     const r = act ? computeNorms(profile, weightKg, today, act) : undefined;
-    if (r?.ok) targets.set(a.date, r.norms.values.kcal);
+    if (r?.ok) norms.set(a.date, r.norms.values);
   }
-  return targets;
+  return norms;
 }
+
+/** The same, only the kcal. */
+export const dayTargets = (...args: Parameters<typeof dayNorms>): Map<string, number> =>
+  new Map([...dayNorms(...args)].map(([date, values]) => [date, values.kcal]));
 
 export type WeekWater = { avgMl: number; days: number; goalDays: number };
 

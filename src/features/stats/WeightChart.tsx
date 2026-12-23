@@ -9,7 +9,7 @@ const H = 200;
 const PAD = { top: 12, right: 12, bottom: 24, left: 36 };
 
 /**
- * Weigh-ins (grey context dots) + 7-day trend (accent line) + optional target (dashed reference).
+ * Weigh-ins (grey dots) + 7-day trend (white line, 2 px) + optional target (dashed reference).
  * Tap or drag to read a day; the list under the chart is the table view.
  */
 export function WeightChart({ points, targetKg }: { points: TrendPoint[]; targetKg?: number }) {
@@ -47,10 +47,9 @@ export function WeightChart({ points, targetKg }: { points: TrendPoint[]; target
   return (
     <div ref={ref}>
       <p className="mb-1 text-sm" aria-live="polite" data-testid="weight-readout">
-        <span className="font-semibold tabular-nums">{formatNum(cur.kg, 1)} кг</span>
+        <span className="font-semibold">{formatNum(cur.kg, 1)} кг</span>
         <span className="text-muted">
-          {' '}
-          · тренд {formatNum(cur.trend, 1)} · {formatShortDate(cur.date)}
+          , тренд {formatNum(cur.trend, 1)}, {formatShortDate(cur.date)}
         </span>
       </p>
       <svg
@@ -80,22 +79,21 @@ export function WeightChart({ points, targetKg }: { points: TrendPoint[]; target
               x={PAD.left - 6}
               y={y(t) + 4}
               textAnchor="end"
-              fontSize={11}
-              fill="var(--color-muted)"
-              className="tabular-nums"
+              fontSize={12}
+              fill="var(--color-axis)"
             >
               {formatNum(t, 1)}
             </text>
           </g>
         ))}
-        <text x={PAD.left} y={H - 6} fontSize={11} fill="var(--color-muted)">
+        <text x={PAD.left} y={H - 6} fontSize={12} fill="var(--color-muted)">
           {formatShortDate(first.date)}
         </text>
         {span > 0 && (
           <text
             x={width - PAD.right}
             y={H - 6}
-            fontSize={11}
+            fontSize={12}
             textAnchor="end"
             fill="var(--color-muted)"
           >
@@ -117,29 +115,31 @@ export function WeightChart({ points, targetKg }: { points: TrendPoint[]; target
               x={width - PAD.right}
               y={y(targetKg) - 5}
               textAnchor="end"
-              fontSize={11}
+              fontSize={12}
               fill="var(--color-muted)"
             >
               цель {formatNum(targetKg, 1)} кг
             </text>
           </g>
         )}
-        <line
-          x1={curX}
-          x2={curX}
-          y1={PAD.top}
-          y2={H - PAD.bottom}
-          stroke="var(--color-muted)"
-          strokeWidth={1}
-          opacity={0.5}
-        />
+        {active !== undefined && (
+          <line
+            x1={curX}
+            x2={curX}
+            y1={PAD.top}
+            y2={H - PAD.bottom}
+            stroke="var(--color-muted)"
+            strokeWidth={1}
+            opacity={0.5}
+          />
+        )}
         {points.map((p, i) => (
           <circle
             key={p.date}
             cx={xs[i]}
             cy={y(p.kg)}
-            r={4}
-            fill="var(--color-muted)"
+            r={3.5}
+            fill="var(--color-axis)"
             stroke="var(--color-surface)"
             strokeWidth={2}
           />
@@ -147,7 +147,7 @@ export function WeightChart({ points, targetKg }: { points: TrendPoint[]; target
         <path
           d={trendPath}
           fill="none"
-          stroke="var(--color-chart)"
+          stroke="var(--color-text)"
           strokeWidth={2}
           strokeLinejoin="round"
           strokeLinecap="round"
@@ -156,7 +156,7 @@ export function WeightChart({ points, targetKg }: { points: TrendPoint[]; target
           cx={curX}
           cy={y(cur.trend)}
           r={5}
-          fill="var(--color-chart)"
+          fill="var(--color-text)"
           stroke="var(--color-surface)"
           strokeWidth={2}
         />
@@ -170,7 +170,7 @@ export function WeightChart({ points, targetKg }: { points: TrendPoint[]; target
         </span>
         <span className="flex items-center gap-1">
           <svg width="16" height="10" aria-hidden="true">
-            <line x1="1" x2="15" y1="5" y2="5" stroke="var(--color-chart)" strokeWidth="2" />
+            <line x1="1" x2="15" y1="5" y2="5" stroke="var(--color-text)" strokeWidth="2" />
           </svg>
           тренд (среднее за 7 дней)
         </span>
