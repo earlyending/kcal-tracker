@@ -16,7 +16,7 @@ import { FieldError } from '../../ui/controls';
 import { Fold, TrayText } from '../../ui/Fold';
 import { Panel } from '../../ui/Panel';
 import { Pill } from '../../ui/Pills';
-import { Segments } from '../../ui/Segments';
+import { PartsBar } from '../../ui/Bar';
 import { useToday } from '../../ui/useToday';
 import { GROUPS } from './look';
 import { SumField, TextLink } from './parts';
@@ -304,8 +304,9 @@ export function RunwayPanel({
                   <b className="narrow:text-body text-base font-semibold whitespace-nowrap">
                     {glue(formatLifetime(months))}
                   </b>
-                  <Segments
-                    className="col-span-2 mt-[7px]"
+                  <PartsBar
+                    size="parts"
+                    className="col-span-2 mt-2"
                     parts={[
                       { tint: GROUPS.fiat.tint, value: Math.min(end, fiat) },
                       { tint: GROUPS.stable.tint, value: Math.min(end, stable) },

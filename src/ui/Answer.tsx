@@ -26,7 +26,7 @@ export function Change({
 }
 
 /**
- * The answer of a screen, one phrase in large type: «Осталось 962 из 2 150». Below it its row of segments
+ * The answer of a screen, one phrase in large type: «Осталось 962 из 2 150». Below it its line
  * with the cells that explain the colours. Long numbers get smaller type, so that the limit stays beside them.
  */
 export function Answer({
@@ -57,7 +57,7 @@ export function Answer({
   afterOver?: boolean;
   /** One round button at the right edge */
   aside?: ReactNode;
-  /** <Segments size="main"> */
+  /** <PartsBar size="main"> */
   row?: ReactNode;
   /** <Cells> */
   cells?: ReactNode;

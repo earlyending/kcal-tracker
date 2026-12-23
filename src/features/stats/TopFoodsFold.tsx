@@ -4,7 +4,7 @@ import { topFoods } from '../../lib/foods/usual';
 import { formatGrouped } from '../../lib/format';
 import { Fold, TrayText } from '../../ui/Fold';
 import { Panel } from '../../ui/Panel';
-import { Segments } from '../../ui/Segments';
+import { Bar } from '../../ui/Bar';
 
 /** «Откуда калории»: foods that gave the most calories in the shown period. The first one fills its row. */
 export function TopFoodsFold({
@@ -29,16 +29,13 @@ export function TopFoodsFold({
                   {r.name}
                   {r.times > 1 && <span className="text-muted text-note"> × {r.times}</span>}
                 </span>
-                <Segments
-                  size="list"
-                  bare
-                  parts={[{ tint: 'spent', value: r.share }]}
-                  goal={rows[0]?.share}
-                  length={36}
-                  className="mt-1.5"
+                <Bar
+                  tint="spent"
+                  percent={(r.share / (rows[0]?.share ?? 1)) * 100}
+                  className="mt-2 mb-1"
                 />
               </span>
-              <span className="shrink-0 text-right leading-tight">
+              <span className="min-w-[4.75rem] shrink-0 text-right leading-tight">
                 <b className="block text-base font-semibold">{Math.round(r.share * 100)} %</b>
                 <span className="text-note text-muted">{formatGrouped(r.kcal)} ккал</span>
               </span>

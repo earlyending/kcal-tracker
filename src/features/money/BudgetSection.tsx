@@ -10,7 +10,6 @@ import {
 } from '../../lib/finance/budget';
 import { periodOf, periodParam, shiftPeriod, type Period } from '../../lib/finance/period';
 import { readNumberText } from '../../lib/numberText';
-import { rowLength } from '../../lib/segments';
 import { db } from '../../lib/db/db';
 import { Answer } from '../../ui/Answer';
 import { Button } from '../../ui/button';
@@ -20,7 +19,7 @@ import { Fold, FoldArrow, TrayText } from '../../ui/Fold';
 import { EmptyPanel, Panel, PanelStrip } from '../../ui/Panel';
 import { Pill } from '../../ui/Pills';
 import { scrollPageToTop } from '../../ui/scroll';
-import { Segments } from '../../ui/Segments';
+import { PartsBar } from '../../ui/Bar';
 import { tintColor } from '../../ui/tint';
 import { useFold } from '../../ui/useFold';
 import { useToast } from '../../ui/Toast';
@@ -209,10 +208,10 @@ function LimitRow({
             {money(Math.abs(row.left))}
           </b>
         </span>
-        <Segments
+        <PartsBar
           parts={[{ tint, value: row.spent }]}
           goal={row.limit}
-          className="col-span-2 mt-[7px]"
+          className="col-span-2 mt-2.5"
         />
         {lack > 0 && (
           <span className="text-muted text-note col-span-2 mt-1.5 text-pretty">
@@ -409,12 +408,10 @@ export function BudgetSection({
           over={over}
           row={
             <>
-              <Segments
+              <PartsBar
                 size="main"
                 parts={[{ tint: 'spent', value: total.spent }]}
                 goal={total.limit}
-                length={rowLength(total.limit)}
-                grow
               />
               {lackOf(total) > 0 && (
                 <p className="text-muted text-note mt-2 text-pretty">

@@ -7,7 +7,7 @@ import { proteinStatus, proteinText, type MealPortion } from '../../lib/nutritio
 import { cn } from '../../ui/cn';
 import { WideButton } from '../../ui/button';
 import { Pill } from '../../ui/Pills';
-import { Segments } from '../../ui/Segments';
+import { PartsBar } from '../../ui/Bar';
 import { AmountRow, MacroTrio, MAX_G } from '../diary/amountParts';
 import { mealTitle } from '../diary/diaryParams';
 import type { UsualFood } from '../../lib/foods/usual';
@@ -74,14 +74,14 @@ export function DishTray({
                 : `останется ${formatGrouped(left)}\u00a0ккал`}
             </b>
           </p>
-          <Segments
+          <PartsBar
+            size="parts"
             parts={[
               { tint: 'spent', value: eaten },
               { tint: meal, value: now.kcal ?? 0 },
             ]}
             goal={target}
-            grow
-            className="mt-1.5"
+            className="mt-2 mb-1"
           />
         </div>
       )}

@@ -10,7 +10,7 @@ import { cn } from '../../ui/cn';
 import { Fold, TrayText } from '../../ui/Fold';
 import { EmptyPanel, Panel, PanelStrip } from '../../ui/Panel';
 import { InnerTitle } from '../../ui/ScreenTitle';
-import { Segments } from '../../ui/Segments';
+import { PartsBar } from '../../ui/Bar';
 import { diaryQuery, useDiaryParams } from '../diary/diaryParams';
 import { useDayNorms } from '../health/useDayNorms';
 
@@ -40,8 +40,7 @@ function Row({ row, limit }: { row: MicroRow; limit?: boolean }) {
         )}
       </p>
       {known && (
-        <Segments
-          size="list"
+        <PartsBar
           parts={[
             {
               tint: limit ? 'muted' : 'vitamin',

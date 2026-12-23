@@ -1,12 +1,11 @@
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import { BottomNav } from '../app/BottomNav';
 import { Answer } from './Answer';
-import { Bar } from './Bar';
+import { Bar, PartsBar } from './Bar';
 import { Cell, Cells, ChoiceCells } from './Cells';
 import { cn } from './cn';
-import { Segments } from './Segments';
 
 describe('cn', () => {
   it('a text size and a text colour live together', () => {
@@ -15,45 +14,68 @@ describe('cn', () => {
   });
 });
 
-describe('Segments', () => {
-  const row = (ui: React.ReactElement) => {
-    const { container } = render(ui);
-    return [...container.querySelectorAll('i')].map((i) => i.className);
+describe('PartsBar', () => {
+  const draw = (ui: React.ReactElement) => {
+    const { container, unmount } = render(ui);
+    const all = (id: string) => [
+      ...container.querySelectorAll<HTMLElement>(`[data-testid="${id}"]`),
+    ];
+    const line = {
+      before: all('bar-part').map((e) => e.style.flexBasis),
+      past: all('bar-past').map((e) => e.style.flexBasis),
+      goal: all('bar-goal').length,
+      rest: all('bar-rest').map((e) => e.style.flexBasis),
+      colours: [...container.querySelectorAll<HTMLElement>('[style*="background"]')].map(
+        (e) => e.style.backgroundColor,
+      ),
+    };
+    unmount();
+    return line;
   };
+  const RED = 'var(--color-danger)';
 
-  it('marks the goal and draws the line under the excess only', () => {
-    const parts = [{ tint: 'fat', value: 89 } as const];
-    const over = row(<Segments parts={parts} goal={70} />);
-    expect(over).toHaveLength(45);
-    expect(over.filter((c) => c.includes('past'))).toHaveLength(1);
-    expect(over.findIndex((c) => c.includes('past'))).toBe(35);
-    expect(over.filter((c) => c.includes('more'))).toHaveLength(10);
-    // more protein is fine: a gap, no line
-    const fine = row(<Segments parts={parts} goal={70} excess="fine" />);
-    expect(fine.filter((c) => c.includes('past'))).toHaveLength(1);
-    expect(fine.filter((c) => c.includes('more'))).toHaveLength(0);
+  it('within the goal: parts and a dark rest, no mark; one value is the plain line', () => {
+    const parts = [{ tint: 'fat', value: 35 } as const, { tint: 'carbs', value: 14 } as const];
+    const line = draw(<PartsBar parts={parts} goal={70} />);
+    expect(line).toMatchObject({ before: ['50%', '20%'], past: [], goal: 0 });
+    expect(line.rest).toHaveLength(1);
+    render(<PartsBar parts={parts.slice(0, 1)} goal={70} />);
+    expect(screen.getByTestId('bar').style.width).toBe('50%');
+    cleanup();
+    // no goal, one scale: what is missing to the longest line is not «left»
+    expect(draw(<PartsBar parts={parts.slice(0, 1)} full={70} />)).toMatchObject({
+      before: ['50%'],
+      rest: [],
+    });
   });
 
-  it('is hidden from screen readers unless it has a name', () => {
-    const { rerender } = render(<Segments parts={[]} goal={1} />);
-    expect(screen.queryByRole('img')).not.toBeInTheDocument();
-    rerender(<Segments parts={[]} goal={1} label="Белки 0 из 140 г" />);
-    expect(screen.getByRole('img', { name: 'Белки 0 из 140 г' })).toBeInTheDocument();
+  it('one value past the goal: a mark and another colour; more protein keeps its own', () => {
+    const parts = [{ tint: 'fat', value: 100 } as const];
+    const over = draw(<PartsBar parts={parts} goal={75} />);
+    expect(over).toMatchObject({ before: ['75%'], past: ['25%'], goal: 1, rest: [] });
+    expect(over.colours).toEqual(['var(--color-fat)', RED]);
+    const fine = draw(<PartsBar parts={parts} goal={75} excess="fine" />);
+    expect(fine.goal).toBe(1);
+    expect(fine.colours).toEqual(['var(--color-fat)', 'var(--color-fat)']);
   });
 
-  it('only segments added on the screen light up', () => {
-    const water = (value: number) => (
-      <Segments parts={[{ tint: 'water', value }]} goal={2000} length={32} lightNew />
+  it('several parts keep their colours, a red line runs under what is past the goal', () => {
+    const line = draw(
+      <PartsBar
+        parts={[
+          { tint: 'lunch', value: 60 },
+          { tint: 'dinner', value: 40 },
+        ]}
+        goal={80}
+      />,
     );
-    const { container, rerender } = render(water(500));
-    const fresh = () => container.querySelectorAll('.new').length;
-    expect(fresh()).toBe(0);
-    rerender(water(750));
-    expect(fresh()).toBe(4);
-    rerender(water(250)); // undone further than it was
-    expect(fresh()).toBe(0);
-    rerender(water(500));
-    expect(fresh()).toBe(4);
+    expect(line).toMatchObject({ before: ['60%', '20%'], past: ['20%'], goal: 1 });
+    expect(line.colours).toEqual([
+      'var(--color-lunch)',
+      'var(--color-dinner)',
+      'var(--color-dinner)',
+      RED,
+    ]);
   });
 });
 

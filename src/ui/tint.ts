@@ -1,4 +1,4 @@
-/** The colours of things. One colour is one thing on every screen: segments, icon and cell share it. */
+/** The colours of things. One colour is one thing on every screen: line, icon and cell share it. */
 export const TINTS = [
   'breakfast',
   'lunch',

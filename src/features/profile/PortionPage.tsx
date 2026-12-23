@@ -19,7 +19,7 @@ import { Fold, TrayText } from '../../ui/Fold';
 import { EmptyPanel, Panel } from '../../ui/Panel';
 import { Pill } from '../../ui/Pills';
 import { InnerTitle } from '../../ui/ScreenTitle';
-import { Key, Segments } from '../../ui/Segments';
+import { Key, PartsBar } from '../../ui/Bar';
 import { useToday } from '../../ui/useToday';
 import { useProfileData } from './useProfileData';
 
@@ -90,11 +90,11 @@ function Portion({ profile, weightKg }: { profile: Profile; weightKg: number | u
                   {grams(main[key] ?? 0)}
                 </b>
               </p>
-              <Segments
+              <PartsBar
                 parts={[{ tint: key, value: main[key] ?? 0 }]}
                 goal={values[key]}
                 excess="fine"
-                className="mt-[5px]"
+                className="mt-2.5"
               />
               {key === 'protein' && range && (
                 <p className="text-muted mt-2 text-sm text-pretty">

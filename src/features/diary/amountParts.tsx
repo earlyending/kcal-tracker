@@ -4,7 +4,7 @@ import { formatGrouped, formatNum, parseDecimal } from '../../lib/format';
 import { cn } from '../../ui/cn';
 import { Button } from '../../ui/button';
 import { inputClass } from '../../ui/buttonVariants';
-import { Key } from '../../ui/Segments';
+import { Key } from '../../ui/Bar';
 
 export const MAX_G = 5000;
 

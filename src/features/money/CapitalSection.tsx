@@ -12,7 +12,7 @@ import {
   type AssetGroup,
 } from '../../lib/finance/capital';
 import { updatePrices, type PricesState } from '../../lib/finance/prices';
-import { FULL_ROW, wholeShares } from '../../lib/segments';
+import { wholeShares } from '../../lib/line';
 import { Answer, Change } from '../../ui/Answer';
 import { Button } from '../../ui/button';
 import { Cell, Cells } from '../../ui/Cells';
@@ -20,7 +20,7 @@ import { cn } from '../../ui/cn';
 import { Switch } from '../../ui/controls';
 import { Fold, TrayText } from '../../ui/Fold';
 import { EmptyPanel, Panel } from '../../ui/Panel';
-import { Segments, SegmentsShort } from '../../ui/Segments';
+import { Bar, PartsBar } from '../../ui/Bar';
 import { tintColor } from '../../ui/tint';
 import { useToast } from '../../ui/Toast';
 import { useToday } from '../../ui/useToday';
@@ -32,9 +32,6 @@ import { RunwayPanel } from './RunwayPanel';
 import type { TxContext } from './TxList';
 import { RUNWAY_KEYS, type MoneyData } from './useMoney';
 import { amountText, glue, moneyText, shortDate } from './words';
-
-/** A short row must fit beside the sum on a 320 px screen. */
-const LONGEST_SHORT = 24;
 
 /** Prices younger than this are not asked for again by themselves */
 const FRESH_MS = 15 * 60_000;
@@ -139,11 +136,10 @@ export function CapitalSection({
     (a) => a.value === undefined || Math.abs(a.value) >= (ctx.currency === 'USD' ? 0.01 : 1),
   );
   const assetShares = wholeShares(assets.map((a) => a.value ?? 0));
-  // one segment is the same sum as in the large row, unless the longest one needs more place than there is
-  const inRow = assets.map(
-    (a, i) => (((a.value ?? 0) > 0 ? (assetShares[i] ?? 0) : 0) / 100) * FULL_ROW,
-  );
-  const squeeze = Math.min(1, LONGEST_SHORT / Math.max(1, ...inRow));
+  // the largest one fills its line, the others are measured against it, as the categories of «Траты» are
+  const largest = Math.max(0, ...assets.map((a) => a.value ?? 0));
+  // equal lines need sums of equal width
+  const sumWidth = `${Math.max(...assets.map((a) => money(a.value ?? 0).length), 0) * 0.55}rem`;
 
   const change = monthChange(history);
   const percent =
@@ -213,7 +209,7 @@ export function CapitalSection({
         }
         row={
           present.length > 0 && (
-            <Segments
+            <PartsBar
               size="main"
               parts={present.map((g) => ({ tint: GROUPS[g].tint, value: groups[g] }))}
             />
@@ -302,14 +298,14 @@ export function CapitalSection({
                       )}
                     </span>
                     {(a.value ?? 0) > 0 && (
-                      <SegmentsShort
+                      <Bar
                         tint={tint}
-                        count={Math.max(1, Math.round((inRow[i] ?? 0) * squeeze))}
-                        className="mt-1.5 mb-0.5"
+                        percent={((a.value ?? 0) / largest) * 100}
+                        className="mt-2 mb-1"
                       />
                     )}
                   </span>
-                  <span className="text-right">
+                  <span className="text-right" style={{ minWidth: sumWidth }}>
                     <b className="narrow:text-body block text-base leading-tight font-semibold whitespace-nowrap">
                       {a.value === undefined ? 'нет цены' : money(a.value)}
                     </b>

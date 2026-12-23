@@ -17,11 +17,10 @@ import {
 } from '../../lib/finance/period';
 import { categoryBreakdown, periodTotals, type PeriodTotals } from '../../lib/finance/summary';
 import type { FinTx } from '../../lib/finance/types';
-import { FULL_ROW } from '../../lib/segments';
 import { Button } from '../../ui/button';
 import { cn } from '../../ui/cn';
 import { Fold, TrayText } from '../../ui/Fold';
-import { Key, Segments } from '../../ui/Segments';
+import { Key, PartsBar } from '../../ui/Bar';
 import { useToday } from '../../ui/useToday';
 import { incomeLook } from './look';
 import { Facts, RecordRow, TrayList } from './parts';
@@ -190,7 +189,7 @@ function MonthRow({
   name: ReactNode;
   spent: number;
   earned: number;
-  /** The biggest sum of all months: the full row */
+  /** The biggest sum of all months: the whole width */
   top: number;
   ctx: TxContext;
   current?: boolean;
@@ -209,10 +208,9 @@ function MonthRow({
         </b>
         {earned > 0 && ` из ${moneyText(earned, ctx.currency)}`}
       </span>
-      <Segments
-        size="list"
-        bare
-        className="col-span-2 mt-[7px]"
+      <PartsBar
+        size="parts"
+        className="col-span-2 mt-2"
         parts={
           over || earned <= 0
             ? [{ tint: 'spent', value: spent }]
@@ -221,13 +219,8 @@ function MonthRow({
                 { tint: 'ok', value: earned - Math.max(0, spent) },
               ]
         }
-        {...(over
-          ? {
-              goal: earned,
-              length: Math.max(1, Math.round((spent / top) * FULL_ROW)),
-              padTo: FULL_ROW,
-            }
-          : { goal: top })}
+        goal={over ? earned : undefined}
+        full={top}
       />
     </>
   );

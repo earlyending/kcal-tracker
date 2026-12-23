@@ -51,7 +51,7 @@
 
 /*
  * Design tokens of «Пульт». Source of truth: DESIGN.md. One colour is one thing on every screen.
- * `static`: the rows of segments pick their colours by name at run time (src/ui/tint.ts).
+ * `static`: lines and icons pick their colours by name at run time (src/ui/tint.ts).
  */
 @theme static {
   --font-sans: 'Golos Text Variable', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
@@ -65,7 +65,7 @@
   --color-border: #29292f; /* panel borders, dividers */
   --color-edge: #3a3a42; /* borders of controls, a pressed button */
   --color-edge-tray: #4a4a54; /* the same border on the lighter ground of a tray */
-  --color-segment: #393941; /* what is left in a row of segments, tracks */
+  --color-segment: #393941; /* the track of a line: what is left */
 
   /* Text */
   --color-text: #f3f3f5;
@@ -222,71 +222,6 @@ textarea {
 }
 @utility answer-long {
   font-size: clamp(32px, calc(18vw - 23px), 50px);
-}
-
-/* The row of segments (src/ui/Segments.tsx): 2 px apart, the goal is marked by 4 px more. */
-@layer components {
-  .segs {
-    display: flex;
-    gap: 2px;
-    height: 14px;
-
-    & > i {
-      flex: 1 1 0;
-      min-width: 0;
-      border-radius: 2px;
-      background: var(--color-segment);
-    }
-    & > .on {
-      background: var(--c);
-    }
-    & > .past {
-      margin-left: 4px;
-    }
-    /* the line under what lies past the goal, drawn piece by piece under its segments */
-    & > .more {
-      position: relative;
-      &::after {
-        content: '';
-        position: absolute;
-        right: -2px;
-        bottom: -5px;
-        left: 0;
-        height: 2px;
-        background: var(--mark);
-      }
-      &:last-child::after {
-        right: 0;
-      }
-    }
-  }
-  .segs-main {
-    height: 18px;
-  }
-  .segs-list {
-    height: 10px;
-  }
-  .segs-short > i {
-    flex: 0 1 5.3px;
-  }
-  .segs-bare > i:not(.on) {
-    visibility: hidden;
-  }
-}
-
-@keyframes seg-lit {
-  from {
-    background-color: var(--color-segment);
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  /* once per opening of the app, see lightUpOnce() */
-  :root[data-opening] .segs > .on {
-    animation: seg-lit 200ms calc(var(--i, 0) * 9ms) ease-out backwards;
-  }
-  .segs > .new {
-    animation: seg-lit 400ms ease-out backwards;
-  }
 }
 
 /* iPhone «Уменьшение движения»: no ring/toast/dialog animations */

@@ -23,14 +23,13 @@ import type { Recurring } from '../../lib/finance/recurring';
 import { parsePeriodParam, shiftPeriod, periodParam, type Period } from '../../lib/finance/period';
 import { formatNum } from '../../lib/format';
 import { plural } from '../../lib/plural';
-import { FULL_ROW } from '../../lib/segments';
 import { Answer } from '../../ui/Answer';
 import { BackButton } from '../../ui/BackButton';
 import { Button, WideButton } from '../../ui/button';
 import { Fold } from '../../ui/Fold';
 import { EmptyPanel, Panel, PanelStrip } from '../../ui/Panel';
 import { ScreenTitle } from '../../ui/ScreenTitle';
-import { Segments } from '../../ui/Segments';
+import { PartsBar } from '../../ui/Bar';
 import { tintColor } from '../../ui/tint';
 import { useToday } from '../../ui/useToday';
 import { ClaudePanel } from './ClaudePanel';
@@ -310,17 +309,14 @@ function MuchRow({
         <b className="narrow:text-body text-base font-semibold whitespace-nowrap">
           +{money(row.sum - top)}
         </b>
-        <Segments
-          bare
-          className="col-span-2 mt-[7px]"
+        <PartsBar
+          className="col-span-2 mt-2.5"
           excess="more"
           parts={[{ tint, value: row.sum }]}
           goal={top}
-          length={Math.max(1, Math.round((top / longest) * FULL_ROW))}
-          grow
-          padTo={FULL_ROW}
+          full={longest}
         />
-        <span className="text-muted col-span-2 mt-[11px] text-sm leading-[1.35] text-pretty">
+        <span className="text-muted col-span-2 mt-2.5 text-sm leading-[1.35] text-pretty">
           {money(row.sum)}, раньше не больше {money(top)}
           {why && <span className="block">{why}</span>}
         </span>

@@ -1,5 +1,5 @@
-// The large row of «Траты» and the bars of its categories.
-import { rowLength, wholeShares } from '../../lib/segments';
+// The large line of «Траты» and the bars of its categories.
+import { wholeShares } from '../../lib/line';
 import type { CategoryRow } from '../../lib/finance/summary';
 
 /** The largest categories keep their colours, the small ones stand together as «Другое». */
@@ -14,16 +14,10 @@ export type SpendRow = {
   rest: number;
   /** Bar of every category in the list, percent of the largest one */
   bars: number[];
-  /** Length of the row up to the limit */
-  length?: number;
 };
 
 /** `spent`: with the refunds, so it may be less than the sum of the categories. */
-export function spendRow(
-  rows: readonly Pick<CategoryRow, 'total'>[],
-  spent: number,
-  limit?: number,
-): SpendRow {
+export function spendRow(rows: readonly Pick<CategoryRow, 'total'>[], spent: number): SpendRow {
   const sums = rows.map((r) => Math.max(0, r.total));
   const all = sums.reduce((a, v) => a + v, 0);
   const top = sums.slice(0, TOP);
@@ -33,13 +27,11 @@ export function spendRow(
   const values = [...top.map((v) => v * fit), Math.max(0, spent - topSum)];
   const shares = wholeShares(sums);
 
-  const length = limit === undefined ? undefined : rowLength(limit);
   const largest = Math.max(0, ...sums);
   return {
     values,
     shares,
     rest: all > 0 ? 100 - shares.slice(0, TOP).reduce((a, v) => a + v, 0) : 0,
     bars: sums.map((v) => (largest > 0 ? (v / largest) * 100 : 0)),
-    ...(length === undefined ? {} : { length }),
   };
 }

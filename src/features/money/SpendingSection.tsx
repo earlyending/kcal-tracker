@@ -11,7 +11,7 @@ import { Cell, Cells } from '../../ui/Cells';
 import { LowLine } from '../../ui/Line';
 import { EmptyPanel, Panel } from '../../ui/Panel';
 import { scrollPageToPanel, scrollPageToTop } from '../../ui/scroll';
-import { Segments, type SegmentPart } from '../../ui/Segments';
+import { PartsBar, type BarPart } from '../../ui/Bar';
 import { useToday } from '../../ui/useToday';
 import { CategoriesPanel } from './CategoriesPanel';
 import { categoryLook, shortCategory } from './look';
@@ -89,9 +89,9 @@ export function SpendingSection({
     [data.txs, ctx.currency, ctx.book],
   );
   const shown = rows.some((r) => r.total > 0) ? rows : known.map((r) => ({ ...r, total: 0 }));
-  const look = spendRow(shown, totals.spent, limit?.limit);
+  const look = spendRow(shown, totals.spent);
   const top = shown.slice(0, TOP).filter((r) => r.total > 0 || empty);
-  const parts: SegmentPart[] = [
+  const parts: BarPart[] = [
     ...top.map((r, i) => ({ tint: categoryLook(r.category).tint, value: look.values[i] ?? 0 })),
     { tint: 'cat-rest', value: look.values.at(-1) ?? 0 },
   ];
@@ -134,13 +134,7 @@ export function SpendingSection({
         }
         after={limit && `из ${money(limit.limit)}`}
         afterOver={over}
-        row={
-          <Segments
-            size="main"
-            parts={parts}
-            {...(limit ? { goal: limit.limit, length: look.length, grow: true } : {})}
-          />
-        }
+        row={<PartsBar size="main" parts={parts} goal={limit?.limit} />}
         cells={
           top.length > 0 && (
             <Cells>
@@ -239,7 +233,7 @@ export function SpendingSection({
         <CategoriesPanel
           key={periodParam(period)}
           rows={rows}
-          look={spendRow(rows, totals.spent, limit?.limit)}
+          look={spendRow(rows, totals.spent)}
           txs={data.txs}
           period={period}
           ctx={ctx}

@@ -23,7 +23,6 @@ import {
 } from '../../lib/nutrition/stats';
 import type { Profile } from '../../lib/nutrition/types';
 import { dayNorms } from '../../lib/nutrition/week';
-import { rowLength } from '../../lib/segments';
 import { Answer } from '../../ui/Answer';
 import { Cell, Cells } from '../../ui/Cells';
 import { cn } from '../../ui/cn';
@@ -31,7 +30,7 @@ import { TrayText } from '../../ui/Fold';
 import { EmptyPanel, Panel, PanelStrip } from '../../ui/Panel';
 import { Pill, Pills } from '../../ui/Pills';
 import { ScreenTitle } from '../../ui/ScreenTitle';
-import { Key, Segments } from '../../ui/Segments';
+import { Key, PartsBar } from '../../ui/Bar';
 import { diaryQuery } from '../diary/diaryParams';
 import { MEAL_ICONS, MEAL_ORDER } from '../diary/meals';
 import { KcalChart } from './KcalChart';
@@ -153,12 +152,10 @@ export function NutritionSection({
             afterOver={stats.avg.kcal > target * OVER_SHARE}
             testId="avg-kcal"
             row={
-              <Segments
+              <PartsBar
                 size="main"
-                grow
                 parts={MEAL_ORDER.map((m) => ({ tint: m, value: average(m) }))}
                 goal={target}
-                length={rowLength(target)}
               />
             }
             cells={
@@ -217,7 +214,7 @@ export function NutritionSection({
                       из {formatGrouped(averageNorm(key))} г
                     </span>
                   </p>
-                  <Segments
+                  <PartsBar
                     parts={[{ tint: key, value: stats.avg?.[key] ?? 0 }]}
                     goal={averageNorm(key)}
                     excess="fine"
@@ -264,8 +261,6 @@ function Balance({ stats, watch, today }: { stats: PeriodStats; watch: boolean; 
   );
 }
 
-const perSegment = (kcal: number) => Math.max(1, Math.round(kcal / 100));
-
 function WeekDays({
   days,
   meals,
@@ -277,10 +272,8 @@ function WeekDays({
   targetFor: (date: string) => number;
   today: string;
 }) {
-  // one segment is about 100 kcal, so the days can be compared
-  const longest = Math.max(
-    ...days.map((d) => perSegment(Math.max(targetFor(d.date), d.kcal ?? 0))),
-  );
+  // one scale for all days, so they can be compared
+  const longest = Math.max(...days.map((d) => Math.max(targetFor(d.date), d.kcal ?? 0)));
   return (
     <ul className="py-[3px]">
       {days.map((d) => {
@@ -297,12 +290,11 @@ function WeekDays({
                 {weekday(d.date)}{' '}
                 <span className="text-note text-muted font-normal">{dayNumber(d.date)}</span>
               </span>
-              <Segments
-                grow
+              <PartsBar
+                size="parts"
                 parts={mealParts(meals.get(d.date))}
                 goal={targetFor(d.date)}
-                length={perSegment(targetFor(d.date))}
-                padTo={longest}
+                full={longest}
                 excess={word === 'перебор' ? 'over' : 'fine'}
               />
               <span className="text-right leading-[1.15]">

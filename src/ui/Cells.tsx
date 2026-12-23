@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { cn } from './cn';
 import type { Icon } from './icon';
-import { Key } from './Segments';
+import { Key } from './Bar';
 import { tintColor, type Tint } from './tint';
 
 /** Equal cells, the legend of the main row above them: four at most. Stands in `cells` of <Answer>. */
