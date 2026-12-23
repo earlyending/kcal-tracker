@@ -1,9 +1,12 @@
-// node design/tools/check.mjs [state]: overflow, contrast, touch targets, small text at 320 and 390
-import { chromium, serve, open, SCREENS } from './lib.mjs';
-const [state = ''] = process.argv.slice(2); const { s, base } = await serve(); const b = await chromium.launch(); let total = 0;
-await Promise.all([320, 390].flatMap((w) => SCREENS.map((screen) => [w, screen])).map(async ([w, screen]) => { const { page, errors, ctx } = await open(b, base, screen, w, 844, 1, state);
+// node design/tools/check.mjs [state]: overflow, contrast, touch targets, small text, the fixed height of the top block at 320, 390 and 430
+// without arguments: every screen in every hour
+import { chromium, serve, open, SCREENS, STEADY } from './lib.mjs';
+const [st] = process.argv.slice(2); const states = st ? [st === 'day' ? '' : st] : ['', 'morning', 'evening', 'over']; const { s, base } = await serve(); const b = await chromium.launch(); let total = 0;
+const jobs = [320, 390, 430].flatMap((w) => SCREENS.flatMap((screen) => (STEADY.includes(screen) ? [''] : states).map((state) => [w, screen, state])));
+const work = async () => { for (let j; (j = jobs.pop()); ) { const [w, screen, state] = j; const { page, errors, ctx } = await open(b, base, screen, w, 844, 1, state);
   const out = await page.evaluate(() => { const out = []; const W = innerWidth; const root = document.getElementById('root');
     if (document.documentElement.scrollWidth > W) out.push(`HORIZONTAL SCROLL ${document.documentElement.scrollWidth} > ${W}`);
+    const hero = document.querySelector('.hero'); if (hero && hero.scrollHeight > hero.clientHeight) out.push(`TOP BLOCK is ${hero.scrollHeight} px, the place is ${hero.clientHeight} px`);
     const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
     const rgba = (c) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = '#000'; cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); const d = cv.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
     const over = (f, g) => [0, 1, 2].map((i) => f[i] * f[3] + g[i] * (1 - f[3])).concat(1);
@@ -22,5 +25,6 @@ await Promise.all([320, 390].flatMap((w) => SCREENS.map((screen) => [w, screen])
       if (e.matches('button,a,input,select,[role=button],[role=switch],[role=tab],summary')) { let hh = r.height, ww = r.width; for (const p of ['::before', '::after']) { const q = getComputedStyle(e, p); if (q.content !== 'none' && q.position === 'absolute') { hh = Math.max(hh, parseFloat(q.height) || 0); ww = Math.max(ww, parseFloat(q.width) || 0); } } const lab = e.closest('label')?.getBoundingClientRect(); if (lab) { hh = Math.max(hh, lab.height); ww = Math.max(ww, lab.width); }
         if (hh < 43.5 || ww < 43.5) push(`target ${Math.round(ww)}x${Math.round(hh)}: "${name(e)}"`); if (!name(e) || name(e) === e.tagName) push(`control without a name: ${e.outerHTML.slice(0, 70)}`); if (e.matches('input') && parseFloat(cs.fontSize) < 16) push(`input text ${cs.fontSize}`); } }
     return out; });
-  for (const m of [...errors.map((e) => 'ERROR ' + e), ...out]) { console.log(`${w} ${screen}: ${m}`); total++; } await ctx.close(); }));
+  for (const m of [...errors.map((e) => 'ERROR ' + e), ...out]) { console.log(`${w} ${screen}${state ? '-' + state : ''}: ${m}`); total++; } await ctx.close(); } };
+await Promise.all(Array.from({ length: 8 }, work));
 console.log(total ? `\n${total} findings` : 'clean'); await b.close(); s.close();

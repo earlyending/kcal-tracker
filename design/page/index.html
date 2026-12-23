@@ -3,66 +3,77 @@
 <head>
 <meta charset="utf-8">
 <title>Tracker «Пульт»</title>
-<meta name="claude:search" content="Макет нового вида личного трекера еды и денег для iPhone: экраны «Дневник», «Траты» и «Капитал» с выдуманными данными. Экраны живые, кнопки нажимаются, вверху переключается время дня: утро, день, вечер, перебор.">
+<meta name="claude:search" content="Макет нового вида личного трекера для iPhone: экраны «Дневник», «Траты», «Капитал», «Профиль» и «Витамины и минералы» утром, днём, вечером и при переборе. Данные выдуманы, они живые, кнопки нажимаются.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 /* The page around the mock-up: a phone shows one hour, a wide window shows all four side by side. */
-:root{color-scheme:dark;--bar:56px}
+:root{color-scheme:dark;--bar:48px}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:#1b1b1f;color:#f4f4f5;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;overflow-x:clip}
-header{padding:28px 28px 20px;display:flex;flex-wrap:wrap;align-items:end;gap:16px 40px}
-h1{margin:0 0 6px;font-size:32px;line-height:1.1;letter-spacing:-.02em}
-header p{margin:0;color:#b4b4bb;max-width:62ch}
-.pick{display:flex;background:#0c0c0e;border-radius:99px;padding:0 4px}
-.pick button{flex:1 1 auto;height:48px;padding:0;border:0;background:none;color:#b4b4bb;font:500 15px/1 inherit;font-family:inherit;cursor:pointer}
-.pick span{display:grid;place-items:center;height:38px;padding:0 14px;border-radius:99px;white-space:nowrap}
+h1{margin:0;font-size:28px;line-height:1.1;letter-spacing:-.02em}
+header{padding:24px 28px 20px;display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px}
+.pick{display:flex;align-items:center;background:#0c0c0e;border-radius:99px;padding:0 4px}
+.pick button{flex:1 1 auto;min-width:46px;height:46px;padding:0;border:0;background:none;color:#b4b4bb;font:500 15px/1 inherit;font-family:inherit;cursor:pointer}
+.pick button span{display:flex;align-items:center;justify-content:center;gap:7px;height:36px;padding:0 14px;border-radius:99px;white-space:nowrap}
 .pick [aria-pressed=true] span{background:#f4f4f5;color:#111;font-weight:600}
 .pick :focus-visible{outline:3px solid #6aa5ff;outline-offset:-3px;border-radius:99px}
+.pick b{flex:none;padding:0 6px 0 14px;font-size:14px;font-weight:400;color:#b4b4bb}
+#hours{display:none}
 #stage{display:flex;gap:24px;padding:0 28px 40px;overflow-x:auto}
 figure{margin:0;flex:none;width:390px}
+figure.same{display:none}
 figcaption{padding:0 0 10px 4px;font-weight:600}
 iframe{display:block;width:100%;height:844px;border:0;border-radius:44px;background:#0a0a0b}
-#hours{display:none}
 @media(max-width:999px){
   body{background:#0a0a0b}
-  header{display:none}
-  #hours{display:flex;position:fixed;inset:0 0 auto;z-index:1;height:calc(var(--bar) + env(safe-area-inset-top));padding:env(safe-area-inset-top) 6px 0;border-radius:0;align-items:center;background:#1b1b1f}
-  #hours span{padding:0 6px}
+  header{position:fixed;inset:0 0 auto;z-index:1;display:block;height:calc(var(--bar) + env(safe-area-inset-top));padding:env(safe-area-inset-top) 6px 0;background:#1b1b1f}
+  h1,#screens{display:none}
+  .pick,#hours{display:flex;background:none;border-radius:0;padding:0}
+  .pick button{height:44px}
+  .pick button span{padding:0 6px}
+  .pick b{padding:0 8px 0 10px}
   #stage{display:block;padding:calc(var(--bar) + env(safe-area-inset-top)) 0 0;overflow:visible}
-  figure{width:100%;display:none}
+  figure,figure.same{width:100%;display:none}
   figure.on{display:block}
   figcaption{display:none}
   iframe{border-radius:0;height:calc(100dvh - var(--bar) - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
 }
+.pick i{font-style:normal}
+@media(max-width:999px){.pick i{display:none}}
 </style>
 </head>
 <body>
 <header>
-  <div><h1>Tracker «Пульт»</h1><p>Один и тот же экран утром, днём, вечером и при переборе. Кнопки внутри нажимаются. Все данные выдуманы.</p></div>
+  <h1>Tracker «Пульт»</h1>
+  <div class="pick" id="hours" role="group" aria-label="Время дня"></div>
   <div class="pick" id="screens" role="group" aria-label="Экран"></div>
 </header>
-<nav class="pick" id="hours" aria-label="Время дня"></nav>
 <main id="stage"></main>
 <script>
 {
-  const HOURS = [['morning', 'Утро'], ['', 'День'], ['evening', 'Вечер'], ['over', 'Перебор']], SCREENS = [['diary', 'Дневник'], ['spending', 'Траты'], ['capital', 'Капитал']];
+  const HOURS = [['morning', 'Утро'], ['', 'День'], ['evening', 'Вечер'], ['over', 'Перебор']];
+  // the last value: does the screen change during the day
+  const SCREENS = [['diary', 'Дневник', 1], ['spending', 'Траты', 1], ['capital', 'Капитал', 0], ['profile', 'Профиль', 0], ['micros', '', 1]];
   const $ = (id) => document.getElementById(id), wide = matchMedia('(min-width:1000px)');
   let hour = '', screen = 'diary';
   const src = (h) => `mock.html#${screen}${h ? '-' + h : ''}`;
+  const key = (v, text, label = '') => `<button type="button" data-v="${v}"${label ? ` aria-label="${label}"` : ''}><span>${text}</span></button>`;
   $('stage').innerHTML = HOURS.map(([h, n]) => `<figure data-h="${h}"><figcaption>${n}</figcaption><iframe title="Макет, ${n.toLowerCase()}"></iframe></figure>`).join('');
-  $('hours').innerHTML = HOURS.map(([h, n]) => `<button type="button" data-h="${h}"><span>${n}</span></button>`).join('');
-  $('screens').innerHTML = SCREENS.map(([s, n]) => `<button type="button" data-s="${s}"><span>${n}</span></button>`).join('');
+  $('hours').innerHTML = HOURS.map(([h, n]) => key(h, n)).join('');
+  $('screens').innerHTML = SCREENS.filter(([, n]) => n).map(([s, n]) => key(s, n)).join('');
   const show = () => {
+    const moves = SCREENS.find(([s]) => s === screen)[2];
     for (const f of $('stage').children) {
-      const on = f.dataset.h === hour, i = f.firstElementChild.nextElementSibling, u = src(f.dataset.h);
-      f.classList.toggle('on', on);
-      if ((wide.matches || on) && i.dataset.at !== u) { i.dataset.at = u; i.src = u; }
+      const on = f.dataset.h === hour, i = f.querySelector('iframe'), u = src(f.dataset.h), same = !moves && f.dataset.h !== '';
+      f.classList.toggle('on', on); f.classList.toggle('same', same);
+      f.querySelector('figcaption').textContent = moves ? HOURS.find(([h]) => h === f.dataset.h)[1] : 'Одинаково весь день';
+      if ((wide.matches ? !same : on) && i.dataset.at !== u) { i.dataset.at = u; i.src = u; }
     }
-    for (const b of $('hours').children) b.setAttribute('aria-pressed', b.dataset.h === hour);
-    for (const b of $('screens').children) b.setAttribute('aria-pressed', b.dataset.s === screen);
+    for (const [id, now] of [['hours', hour], ['screens', screen]]) for (const b of $(id).querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.v === now);
   };
-  $('hours').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { hour = b.dataset.h; show(); } });
-  $('screens').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { screen = b.dataset.s; for (const i of document.querySelectorAll('iframe')) i.dataset.at = ''; show(); } });
+  const on = (id, set) => $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { set(b.dataset.v); show(); } });
+  on('hours', (v) => { hour = v; });
+  on('screens', (v) => { screen = v; for (const i of document.querySelectorAll('iframe')) i.dataset.at = ''; });
   // the mock-up says which screen was opened inside it, so that another hour opens on the same screen
   addEventListener('message', (e) => {
     const s = e.data?.screen; if (!SCREENS.some(([k]) => k === s)) return;

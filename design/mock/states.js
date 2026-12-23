@@ -13,6 +13,9 @@
     for (const m of d.meals) m.kcal = m.items.reduce((s, i) => s + i.kcal, 0);
     d.eaten = d.meals.reduce((s, m) => s + m.kcal, 0); d.left = d.target - d.eaten; // below zero: «перебор»
     ['p', 'f', 'c'].forEach((k, i) => { d.macros[i].eaten = r1(d.meals.flatMap((m) => m.items).reduce((s, x) => s + x[k], 0)); });
+    const more = d.eaten / 1188; // vitamins grow with the food of the day
+    for (const x of [...D.micros.goals, ...D.micros.limits]) if (x.amount !== null) x.amount = r1(x.amount * more);
+    if (!d.eaten) D.micros.coverage = null;
     b.left = b.limit - D.spending.spent; b.perDay = Math.max(0, Math.round(b.left / b.daysLeft));
   };
 }

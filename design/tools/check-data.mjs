@@ -15,6 +15,11 @@ eq('change',Math.round((s.spent-s.change.was)/s.change.was*100),s.change.percent
 const f=s.months.slice(0,4); eq('avg s',sum(f.map(m=>m.spent))/4,s.average.spent); eq('avg e',sum(f.map(m=>m.earned))/4,s.average.earned);
 eq('recurring',sum(s.recurring.items.map(i=>i.sum)),s.recurring.perMonth); eq('per year',s.recurring.perMonth*12,s.recurring.perYear);
 eq('subs',sum(s.recurring.items.slice(1).map(i=>i.sum)),3130);
+const day=o=>+o.date.split(' ')[0], wk=s.weeks; eq('week now',sum(s.recent.filter(o=>day(o)>=21).map(o=>o.sum)),wk[0].spent);
+eq('week food',sum(s.recent.filter(o=>day(o)>=21&&/Продукты|Кафе/.test(o.category)).map(o=>o.sum)),wk[0].food); eq('week before',wk[2].spent,wk[1].before);
+if(sum(wk.map(w=>w.spent))+wk[2].before!==s.spent){bad++;console.log('BAD the weeks do not make the month')}
+const p0=D.profile, [K,PR,F,C]=p0.norms.map(x=>x.value); eq('bmr',10*p0.weight+6.25*p0.height-5*p0.age+5,p0.base[0].value); eq('tdee',p0.base[0].value+d.activity.kcal,p0.base[1].value);
+eq('norm kcal',K,d.target); eq('norm protein',Math.round(1.6*p0.weight),PR); eq('norm fat',Math.round(Math.max(K*.25/9,.8*p0.weight)),F); eq('norm carbs',(K-PR*4-F*9)/4,C); [PR,F,C].forEach((v,i)=>eq('norm = diary',v,d.macros[i].target));
 const c=D.capital; eq('assets',sum(c.assets.map(a=>a.sum)),c.total); eq('groups',sum(c.groups.map(a=>a.sum)),c.total); eq('accounts',sum(c.accounts.map(a=>a.sum)),c.total);
 for(const g of c.groups) eq('g '+g.name,sum(c.assets.filter(a=>a.group===g.key).map(a=>a.sum)),g.sum);
 for(const a of c.assets) eq('share '+a.name,Math.round(a.sum/c.total*100),a.share);

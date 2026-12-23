@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Tracker «Пульт»</title>
-<meta name="claude:search" content="Макет нового вида личного трекера еды и денег для iPhone: экраны «Дневник», «Траты» и «Капитал» с выдуманными данными. Экраны живые, кнопки нажимаются.">
+<meta name="claude:search" content="Макет нового вида личного трекера для iPhone: экраны «Дневник», «Траты», «Капитал», «Профиль» и «Витамины и минералы» с выдуманными данными. Экраны живые, кнопки нажимаются.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="pult.css">
 <style>
@@ -24,22 +24,23 @@ body{margin:0;font:16px/normal sans-serif;-webkit-font-smoothing:antialiased;-we
 <script src="pult.js"></script>
 <script>
 {
-  // Address: #diary, #spending, #capital, and #diary-morning, #diary-evening, #diary-over (also for #spending)
+  // Address: #screen, then the hour: #diary, #diary-morning, #spending-over, #profile, #micros
   const root = document.getElementById('root'), note = document.getElementById('toast'), d = window.DIRECTIONS.pult, day = JSON.stringify(window.DATA);
   let screen = 'diary', state = '', timer;
   if (d.fonts) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = d.fonts; document.head.append(l); }
   document.body.style.background = d.page; document.documentElement.style.colorScheme = d.scheme;
   const route = () => {
-    [, screen = 'diary', state = ''] = /^#(diary|spending|capital)(?:-(morning|evening|over))?$/.exec(location.hash) || [];
+    [, screen = 'diary', state = ''] = /^#(diary|spending|capital|profile|micros)(?:-(morning|evening|over))?$/.exec(location.hash) || [];
     for (const k of Object.keys(window.DATA)) delete window.DATA[k];
     Object.assign(window.DATA, JSON.parse(day)); if (state) window.applyState(state);
+    note.classList.remove('on');
     root.dataset.screen = screen; root.innerHTML = d.screens[screen](); d.mount?.(root, screen); scrollTo(0, 0);
     if (parent !== self) parent.postMessage({ screen }, '*'); // design/page: the frame opens other hours on the same screen
   };
   document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-go],[data-soon]'); if (!t) return;
     if (t.dataset.go) { const h = `#${t.dataset.go}${state ? '-' + state : ''}`; if (location.hash === h) route(); else location.hash = h; return; }
-    e.preventDefault(); note.textContent = 'На макете есть только «Дневник», «Траты» и «Капитал»'; note.classList.add('on'); clearTimeout(timer); timer = setTimeout(() => note.classList.remove('on'), 2200);
+    e.preventDefault(); note.textContent = 'Этого экрана на макете ещё нет'; note.classList.add('on'); clearTimeout(timer); timer = setTimeout(() => note.classList.remove('on'), 2200);
   });
   addEventListener('hashchange', route); route(); window.READY = 1;
 }

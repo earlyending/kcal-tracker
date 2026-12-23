@@ -65,6 +65,13 @@ window.DATA = {
       { date: '20 дек', name: 'Ресторан «Сад»', category: 'Кафе и рестораны', sum: 3850 },
     ],
     opsCount: 46,
+    // the money block of «Статистика → Итоги»: a week from Monday, food is «Продукты» plus «Кафе и рестораны»
+    weeks: [
+      { from: '21', to: '27 дек', spent: 4830, food: 2730, coveredTo: '22 дек' },
+      { from: '14', to: '20 дек', spent: 21640, food: 10250, before: 14480 },
+      { from: '7', to: '13 дек', spent: 14480, food: 8900, before: 45450 },
+    ],
+    file: { coveredTo: '22 дек', loaded: '23 дек', start: '1 августа' },
     income: [
       { name: 'Зарплата', date: '10 дек', sum: 120000, share: 73 },
       { name: 'Подработка', date: '18 дек', sum: 45000, share: 27 },
@@ -101,7 +108,7 @@ window.DATA = {
       ['2026-11-23', 1217700], ['2026-12-01', 1209000], ['2026-12-10', 1262000], ['2026-12-23', 1279100],
     ],
     runway: {
-      plan: 90000, usual: 98175, basis: ['Своя', '3 мес', '6 мес', '12 мес'],
+      plan: 90000, usual: 98175, basis: [0, 3, 6, 12], // months to average over, 0 is the owner's own sum
       rows: [
         { name: 'Весь капитал', life: '1 год 2 мес', months: 14.2, until: 'до февраля 2028' },
         { name: 'Если крипта упадёт на 30 %', life: '1 год 1 мес', months: 13.1, until: 'до января 2028' },
@@ -115,6 +122,47 @@ window.DATA = {
       { name: 'Холодный кошелёк', kind: 'криптокошелёк', sum: 234000, holds: '0,0325 BTC' },
       { name: 'Основная карта', kind: 'карта', sum: 148300, holds: '148 300 ₽' },
       { name: 'Наличные доллары', kind: 'наличные', sum: 120000, holds: '1 500 $' },
+    ],
+  },
+  // 10 × 87,5 + 6,25 × 180 − 5 × 35 + 5 = 1 830, plus 320 from the watch = 2 150
+  profile: {
+    sex: 'Мужчина', age: 35, height: 180, weight: 87.5, goal: 'держать вес', activity: 'лёгкая', watch: true, version: '0.12.2',
+    norms: [
+      { key: 'kcal', name: 'Калории', value: 2150, unit: 'ккал', line: 'цель держать вес: столько же, сколько расход' },
+      { key: 'protein', name: 'Белки', value: 140, unit: 'г', line: '1,6 г × 87,5 кг' },
+      { key: 'fat', name: 'Жиры', value: 70, unit: 'г', line: '0,8 г × 87,5 кг, это больше, чем 25 % калорий (60 г)' },
+      { key: 'carbs', name: 'Углеводы', value: 240, unit: 'г', line: 'всё, что осталось: (2 150 − 140 × 4 − 70 × 9) / 4' },
+      { key: 'fiber', name: 'Клетчатка', value: 30, unit: 'г', line: 'ориентир: 14 г на каждые 1 000 ккал' },
+    ],
+    base: [
+      { name: 'Базовый обмен (BMR)', value: 1830, line: 'Миффлин и Сан Жеор: 10 × 87,5 + 6,25 × 180 − 5 × 35 + 5' },
+      { name: 'Расход за день (TDEE)', value: 2150, line: '1 830 + 320 активность с Apple Watch' },
+    ],
+  },
+  // the real targets of src/lib/nutrition/constants.ts, the amounts are invented; null is «нет данных», `some` is «не меньше»
+  micros: {
+    coverage: 82,
+    goals: [
+      { name: 'Клетчатка', unit: 'г', target: 30, amount: 18 },
+      { name: 'Витамин A', unit: 'мкг', target: 800, amount: 410, some: true },
+      { name: 'Витамин C', unit: 'мг', target: 80, amount: 46 },
+      { name: 'Витамин D', unit: 'мкг', target: 5, amount: 0.9, some: true },
+      { name: 'Витамин E', unit: 'мг', target: 12, amount: 6.8 },
+      { name: 'Витамин K', unit: 'мкг', target: 75, amount: null },
+      { name: 'Витамин B6', unit: 'мг', target: 1.4, amount: 1.7 },
+      { name: 'Фолаты (B9)', unit: 'мкг', target: 200, amount: 132 },
+      { name: 'Витамин B12', unit: 'мкг', target: 2.5, amount: 2.6 },
+      { name: 'Калий', unit: 'мг', target: 2000, amount: 1960 },
+      { name: 'Кальций', unit: 'мг', target: 800, amount: 540 },
+      { name: 'Фосфор', unit: 'мг', target: 700, amount: 890 },
+      { name: 'Магний', unit: 'мг', target: 375, amount: 262 },
+      { name: 'Железо', unit: 'мг', target: 14, amount: 6.1 },
+      { name: 'Цинк', unit: 'мг', target: 10, amount: 6.4 },
+    ],
+    limits: [
+      { name: 'Сахар', unit: 'г', target: 90, amount: 47, some: true },
+      { name: 'Насыщенные жиры', unit: 'г', target: 20, amount: 9.2 },
+      { name: 'Соль', unit: 'г', target: 6, amount: 3.1 },
     ],
   },
 };

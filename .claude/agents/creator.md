@@ -31,10 +31,7 @@ The section «Решения владельца» in `design/ideas/metrics.md` a
 
 ## Images
 
-- Start from what the thing is and what the owner asks («сколько ещё можно?», «не спешат ли деньги?»), not from a shape. Rejected: ticks, scales, cubes, circles in a vessel, and, it seems, any strip filled up to the norm.
-- Make 12 or more rough sketches from different families (type alone, line, area, time, list, map, silhouette and so on), as SVG with the real mock data; look at them as pictures; keep 5 that a stranger would never put in one row.
-- For each: one sentence of the idea, the sketch in the morning, by day and over the goal, the same for spending, what it tells beyond «filled or not», and where it lies or breaks (a 50 kcal meal, 8 categories, 320 px).
-- Write to `design/ideas/hero.md`, sketches to `design/ideas/hero/`. `designer` finishes them.
+Closed: the owner rejected all five hero images on 2026-12-23. Do not invent pictures, only metrics and formulas.
 
 ## Limits
 
