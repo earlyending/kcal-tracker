@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import { NavLink } from 'react-router';
+import { NavLink, useLocation } from 'react-router';
 import { diaryQuery, useDiaryParams } from '../features/diary/diaryParams';
 import { cn } from '../ui/cn';
 import { BOTTOM_BAR_ID } from '../ui/scroll';
@@ -26,6 +26,8 @@ export function BottomNav() {
   const { date, today } = useDiaryParams();
   // the open day goes along: «Добавить» pressed on yesterday's diary must not write to today
   const day = date === today ? '' : diaryQuery(date);
+  // the vitamins are a page of «Профиль», but keep their old address
+  const inProfile = useLocation().pathname.startsWith('/micros');
   return (
     <nav
       id={BOTTOM_BAR_ID}
@@ -43,16 +45,21 @@ export function BottomNav() {
             key={to}
             to={to === '/add' ? `${to}${day}` : to}
             end={end}
-            className={({ isActive }) =>
-              cn(
+            className={({ isActive: here }) => {
+              const isActive = here || (inProfile && to === '/profile');
+              return cn(
                 'group active:text-text flex flex-auto flex-col items-center justify-end gap-1 pb-2 text-xs leading-[1.2] font-medium transition-colors duration-150',
                 isActive ? 'text-text font-semibold' : 'text-muted',
-              )
-            }
+              );
+            }}
           >
             {({ isActive }) => (
               <>
-                {Icon ? <Icon filled={isActive} /> : <AddIcon />}
+                {Icon ? (
+                  <Icon filled={isActive || (inProfile && to === '/profile')} />
+                ) : (
+                  <AddIcon />
+                )}
                 {/* the place of the bold label is always kept, so the bar does not move between tabs */}
                 <span
                   data-label={label}

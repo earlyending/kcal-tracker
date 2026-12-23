@@ -128,5 +128,6 @@ describe('BottomNav', () => {
     });
     expect(at('/money').bold).toEqual(['Деньги']);
     expect(at('/add').bold).toEqual(['Добавить']);
+    expect(at('/micros').bold).toEqual(['Профиль']); // the vitamins belong to the profile
   });
 });
