@@ -1,7 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { buttonVariants } from '../../ui/buttonVariants';
-import { BackButton } from '../../ui/BackButton';
-import { PageTitle } from '../../ui/Placeholder';
+import { Info, ScanBarcode, Search } from 'lucide-react';
 import { isStandalone, isStoragePersisted } from '../../lib/platform';
 import {
   fetchOffProduct,
@@ -11,6 +9,11 @@ import {
   type OffProductResult,
   type OffSearchResult,
 } from '../../lib/foods/off';
+import { Button } from '../../ui/button';
+import { FieldLabel, TextInput } from '../../ui/controls';
+import { Panel, PanelStrip } from '../../ui/Panel';
+import { Pill, Pills } from '../../ui/Pills';
+import { InnerTitle } from '../../ui/ScreenTitle';
 
 // Temporary screen (PLAN phase 1): checks network, CORS and Open Food Facts from the real iPhone.
 
@@ -26,12 +29,13 @@ function formatValue(value: number | undefined, digits: number): string {
 }
 
 function NutrientsLine({ n }: { n: OffNutrientsPer100g }) {
-  return (
-    <p className="text-muted text-sm">
-      На 100 г: {formatValue(n.kcal, 0)} ккал · Б {formatValue(n.protein, 1)} · Ж{' '}
-      {formatValue(n.fat, 1)} · У {formatValue(n.carbs, 1)}
-    </p>
-  );
+  const parts = [
+    `${formatValue(n.kcal, 0)}\u00a0ккал`,
+    `Б\u00a0${formatValue(n.protein, 1)}`,
+    `Ж\u00a0${formatValue(n.fat, 1)}`,
+    `У\u00a0${formatValue(n.carbs, 1)}`,
+  ];
+  return <p className="text-muted text-sm">На 100 г: {parts.join(', ')}</p>;
 }
 
 function productTitle(p: OffProduct): string {
@@ -39,28 +43,12 @@ function productTitle(p: OffProduct): string {
   return p.brand ? `${name} — ${p.brand}` : name;
 }
 
-function Card({ title, children }: { title: string; children: ReactNode }) {
+function Fact({ name, children }: { name: string; children: ReactNode }) {
   return (
-    <section className="surface-card mb-4 rounded-xl p-4">
-      <h2 className="mb-3 font-semibold">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
-function Button({
-  children,
-  onClick,
-  disabled,
-}: {
-  children: ReactNode;
-  onClick: () => void;
-  disabled?: boolean;
-}) {
-  return (
-    <button type="button" onClick={onClick} disabled={disabled} className={buttonVariants()}>
-      {children}
-    </button>
+    <div className="text-body narrow:text-sm flex min-h-11 items-center justify-between gap-3 px-3.5">
+      <dt className="text-muted">{name}</dt>
+      <dd className="text-right font-semibold">{children}</dd>
+    </div>
   );
 }
 
@@ -71,8 +59,8 @@ function ProductOutcome({ outcome }: { outcome: Timed<OffProductResult> }) {
     case 'found':
       return (
         <div>
-          <p className="text-ok">✓ Найдено{time}</p>
-          <p className="mt-1">{productTitle(result.product)}</p>
+          <p className="text-ok">Найдено{time}</p>
+          <p className="mt-1 wrap-anywhere">{productTitle(result.product)}</p>
           <NutrientsLine n={result.product.per100g} />
         </div>
       );
@@ -85,7 +73,7 @@ function ProductOutcome({ outcome }: { outcome: Timed<OffProductResult> }) {
     case 'error':
       return (
         <p className="text-danger">
-          ✗ {result.message}
+          {result.message}
           {time}
         </p>
       );
@@ -101,7 +89,7 @@ function SearchOutcome({ outcome }: { outcome: Timed<OffSearchResult> }) {
   if (result.kind === 'error') {
     return (
       <p className="text-danger">
-        ✗ {result.message}
+        {result.message}
         {time}
       </p>
     );
@@ -109,13 +97,13 @@ function SearchOutcome({ outcome }: { outcome: Timed<OffSearchResult> }) {
   return (
     <div>
       <p className="text-ok">
-        ✓ Найдено товаров: {result.total}
+        Найдено товаров: {result.total}
         {time}
       </p>
       <ul className="mt-2 space-y-2">
         {result.products.slice(0, 5).map((p) => (
           <li key={p.code} className="border-border border-t pt-2">
-            <p>{productTitle(p)}</p>
+            <p className="wrap-anywhere">{productTitle(p)}</p>
             <NutrientsLine n={p.per100g} />
           </li>
         ))}
@@ -167,77 +155,75 @@ export function DiagnosticsPage() {
   const swActive = 'serviceWorker' in navigator && navigator.serviceWorker.controller !== null;
 
   return (
-    <div>
-      <BackButton to="/profile" label="Профиль" />
-      <PageTitle>Диагностика</PageTitle>
+    <section>
+      <InnerTitle from="Данные" to="/profile/data" title="Диагностика" />
+      <div className="space-y-2.5">
+        <Panel>
+          <PanelStrip icon={Info} title="Справка" />
+          <dl className="divide-border divide-y">
+            <Fact name="Открыто как приложение">{yesNo(isStandalone())}</Fact>
+            <Fact name="Интернет">{yesNo(navigator.onLine)}</Fact>
+            <Fact name="Офлайн-кеш работает">{yesNo(swActive)}</Fact>
+            <Fact name="Постоянное хранилище">
+              {persisted === 'loading' ? '…' : yesNo(persisted)}
+            </Fact>
+            <Fact name="Версия">{__APP_VERSION__}</Fact>
+            <Fact name="Сборка">{new Date(__BUILD_TIME__).toLocaleString('ru-RU')}</Fact>
+          </dl>
+        </Panel>
 
-      <Card title="Штрихкод в Open Food Facts">
-        <div className="mb-3 flex flex-wrap gap-2">
-          {SAMPLE_BARCODES.map((s) => (
-            <button
-              key={s.code}
-              type="button"
-              onClick={() => setBarcode(s.code)}
-              className="border-border text-muted rounded-full border px-3 py-1 text-sm"
-            >
-              {s.label}
-            </button>
-          ))}
-        </div>
-        <label className="text-muted mb-1 block text-sm" htmlFor="barcode">
-          Штрихкод (можно ввести с упаковки)
-        </label>
-        <div className="flex gap-2">
-          <input
-            id="barcode"
-            inputMode="numeric"
-            autoComplete="off"
-            value={barcode}
-            onChange={(e) => setBarcode(e.target.value.replace(/\D/g, ''))}
-            className="bg-surface-2 border-border min-h-11 min-w-0 flex-1 rounded-full border px-4"
-          />
-          <Button onClick={() => void checkProduct()} disabled={busy !== null}>
-            {busy === 'product' ? '…' : 'Проверить'}
-          </Button>
-        </div>
-        {productOutcome && (
-          <div className="mt-3">
-            <ProductOutcome outcome={productOutcome} />
+        <Panel>
+          <PanelStrip icon={ScanBarcode} title="Штрихкод в Open Food Facts" />
+          <div className="p-3.5">
+            <FieldLabel htmlFor="barcode">Штрихкод (можно ввести с упаковки)</FieldLabel>
+            <div className="narrow:grid flex gap-2">
+              <div className="min-w-0 flex-1">
+                <TextInput
+                  id="barcode"
+                  inputMode="numeric"
+                  value={barcode}
+                  onChange={(v) => setBarcode(v.replace(/\D/g, ''))}
+                />
+              </div>
+              <Button onClick={() => void checkProduct()} disabled={busy !== null}>
+                {busy === 'product' ? '…' : 'Проверить'}
+              </Button>
+            </div>
+            <div className="mt-2.5">
+              <Pills label="Примеры">
+                {SAMPLE_BARCODES.map((s) => (
+                  <Pill key={s.code} onClick={() => setBarcode(s.code)}>
+                    {s.label}
+                  </Pill>
+                ))}
+              </Pills>
+            </div>
+            {productOutcome && (
+              <div className="text-body mt-3">
+                <ProductOutcome outcome={productOutcome} />
+              </div>
+            )}
           </div>
-        )}
-      </Card>
+        </Panel>
 
-      <Card title="Поиск «гречка»">
-        <Button onClick={() => void checkSearch()} disabled={busy !== null}>
-          {busy === 'search' ? 'Ищу…' : 'Проверить поиск'}
-        </Button>
-        {searchOutcome && (
-          <div className="mt-3">
-            <SearchOutcome outcome={searchOutcome} />
+        <Panel>
+          <PanelStrip icon={Search} title="Поиск «гречка»" />
+          <div className="p-3.5">
+            <Button block onClick={() => void checkSearch()} disabled={busy !== null}>
+              {busy === 'search' ? 'Ищу…' : 'Проверить поиск'}
+            </Button>
+            {searchOutcome && (
+              <div className="text-body mt-3">
+                <SearchOutcome outcome={searchOutcome} />
+              </div>
+            )}
           </div>
-        )}
-      </Card>
+        </Panel>
 
-      <Card title="Справка">
-        <dl className="grid grid-cols-[1fr_auto] gap-y-2 text-sm">
-          <dt className="text-muted">Открыто как приложение</dt>
-          <dd>{yesNo(isStandalone())}</dd>
-          <dt className="text-muted">Интернет</dt>
-          <dd>{yesNo(navigator.onLine)}</dd>
-          <dt className="text-muted">Офлайн-кеш работает</dt>
-          <dd>{yesNo(swActive)}</dd>
-          <dt className="text-muted">Постоянное хранилище</dt>
-          <dd>{persisted === 'loading' ? '…' : yesNo(persisted)}</dd>
-          <dt className="text-muted">Версия</dt>
-          <dd>{__APP_VERSION__}</dd>
-          <dt className="text-muted">Сборка</dt>
-          <dd>{new Date(__BUILD_TIME__).toLocaleString('ru-RU')}</dd>
-        </dl>
-      </Card>
-
-      <p className="text-muted text-xs">
-        Данные о продуктах: Open Food Facts (ODbL). Временный экран для проверки связи.
-      </p>
-    </div>
+        <p className="text-note text-muted px-0.5 text-pretty">
+          Данные о продуктах: Open Food Facts (ODbL). Временный экран для проверки связи.
+        </p>
+      </div>
+    </section>
   );
 }

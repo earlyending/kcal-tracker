@@ -1,9 +1,9 @@
-import { ExternalLink, ShieldCheck } from 'lucide-react';
+import { BookOpen, DatabaseBackup, ExternalLink, Globe, Library, ShieldCheck } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { Link } from 'react-router';
-import { BackButton } from '../../ui/BackButton';
-import { Card } from '../../ui/controls';
-import { PageTitle } from '../../ui/Placeholder';
+import { Fold } from '../../ui/Fold';
+import { LowLine } from '../../ui/Line';
+import { Panel, PanelStrip } from '../../ui/Panel';
+import { InnerTitle } from '../../ui/ScreenTitle';
 
 /** Libraries shipped in the app and their licences (checked from node_modules, 2026-12-17). */
 const LIBRARIES: { name: string; what: string; license: string; url: string }[] = [
@@ -63,117 +63,149 @@ function Ext({ href, children }: { href: string; children: ReactNode }) {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="text-accent inline-flex items-center gap-1 underline-offset-2 active:underline"
+      className="text-accent inline-flex min-h-11 items-center gap-1 text-sm underline-offset-2 active:underline"
     >
       {children}
-      <ExternalLink className="size-3.5" aria-hidden="true" />
+      <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
     </a>
   );
 }
 
-function Source({ title, children }: { title: ReactNode; children: ReactNode }) {
+function Source({
+  title,
+  links,
+  children,
+}: {
+  title: string;
+  links?: ReactNode;
+  children?: ReactNode;
+}) {
   return (
-    <li className="border-t border-border py-3 first:border-t-0 first:pt-0 last:pb-0">
-      <p className="font-medium">{title}</p>
-      <div className="text-muted mt-0.5 text-sm">{children}</div>
+    <li className="px-3.5 py-2.5">
+      <p className="text-body font-medium text-pretty">{title}</p>
+      {children && <p className="text-muted mt-0.5 text-sm text-pretty">{children}</p>}
+      {links && <div className="-mb-2.5 flex flex-wrap gap-x-2.5">{links}</div>}
     </li>
   );
 }
 
 export function AboutPage() {
   return (
-    <div>
-      <BackButton to="/profile" label="Профиль" />
-      <PageTitle>О приложении</PageTitle>
+    <section>
+      <InnerTitle from="Профиль" to="/profile" title="О приложении" />
+      <div className="space-y-2.5">
+        <Panel label="Tracker">
+          <div className="flex items-center gap-3.5 p-3.5">
+            <img
+              src={`${import.meta.env.BASE_URL}icon.svg`}
+              alt=""
+              className="size-12 shrink-0 rounded-xl"
+            />
+            <div className="min-w-0">
+              <h2 className="text-base font-semibold">Tracker</h2>
+              <p className="text-muted text-sm">Личный трекер калорий и КБЖУ</p>
+              <p className="text-muted text-sm" data-testid="about-version">
+                Версия {__APP_VERSION__}
+              </p>
+            </div>
+          </div>
+        </Panel>
 
-      <Card className="flex items-center gap-4">
-        <img
-          src={`${import.meta.env.BASE_URL}icon.svg`}
-          alt=""
-          className="size-14 shrink-0 rounded-xl"
-        />
-        <div>
-          <h2 className="text-lg font-semibold">Tracker</h2>
-          <p className="text-muted text-sm">Личный трекер калорий и КБЖУ</p>
-          <p className="text-muted text-sm" data-testid="about-version">
-            Версия {__APP_VERSION__}
+        <Panel lines>
+          <PanelStrip icon={ShieldCheck} tint="ok" title="Ваши данные" />
+          <p className="text-muted p-3.5 text-sm text-pretty">
+            Всё хранится только на этом телефоне. Регистрации, сервера и рекламы нет. Удалите
+            приложение с экрана «Домой» — данные удалятся вместе с ним, поэтому сохраняйте резервную
+            копию.
           </p>
-        </div>
-      </Card>
+          <LowLine
+            to="/profile/data"
+            icon={DatabaseBackup}
+            tint="ok"
+            title="Данные и резервная копия"
+          />
+          <Fold icon={Globe} title="Что уходит в интернет">
+            <ul className="text-muted space-y-2 text-sm text-pretty">
+              <li>
+                Штрихкод или поисковый запрос — в Open Food Facts, когда вы сканируете товар или
+                ищете онлайн.
+              </li>
+              <li>
+                «Деньги», вкладка «Капитал»: приложение спрашивает цены монет и курсы валют. Список
+                всегда один и тот же, ваши счета и суммы не передаются.
+              </li>
+              <li>Проверка обновлений на GitHub Pages, откуда приложение загружено.</li>
+              <li>Распознавание фото и сканер работают на телефоне.</li>
+            </ul>
+          </Fold>
+        </Panel>
 
-      <Card>
-        <h2 className="mb-2 flex items-center gap-2 font-semibold">
-          <ShieldCheck className="size-5 text-emerald-300" aria-hidden="true" />
-          Ваши данные
-        </h2>
-        <p className="text-muted text-sm">
-          Всё хранится только на этом телефоне. Регистрации, сервера и рекламы нет. В интернет
-          уходят лишь штрихкод или поисковый запрос — в Open Food Facts, когда вы сканируете товар
-          или ищете онлайн; на вкладке «Капитал» приложение спрашивает цены монет и курсы валют
-          (список всегда один и тот же, ваши счета и суммы не передаются); ещё оно проверяет
-          обновления на GitHub Pages, откуда загружено. Распознавание фото и сканер работают на
-          телефоне. Удалите приложение с экрана «Домой» — данные удалятся вместе с ним, поэтому
-          сохраняйте{' '}
-          <Link to="/profile/data" className="text-accent">
-            резервную копию
-          </Link>
-          .
-        </p>
-      </Card>
+        <Panel>
+          <PanelStrip icon={BookOpen} title="Источники данных" />
+          <ul className="divide-border divide-y">
+            <Source
+              title="Данные о продуктах: Open Food Facts (ODbL)"
+              links={
+                <>
+                  <Ext href="https://opendatacommons.org/licenses/odbl/1-0/">
+                    Open Database License
+                  </Ext>
+                  <Ext href="https://world.openfoodfacts.org">openfoodfacts.org</Ext>
+                </>
+              }
+            >
+              Магазинные товары по штрихкоду и онлайн-поиску. База открытая, её заполняют
+              пользователи — сверяйте с упаковкой.
+            </Source>
+            <Source
+              title="USDA FoodData Central"
+              links={<Ext href="https://fdc.nal.usda.gov">fdc.nal.usda.gov</Ext>}
+            >
+              Встроенная база продуктов и состав готовых рецептов: U.S. Department of Agriculture,
+              Agricultural Research Service. Общественное достояние (CC0 1.0). Названия переведены
+              на русский для этого приложения.
+            </Source>
+            <Source title="Нормы и формулы">
+              Калории — формула Миффлина — Сан Жеора; витамины и минералы — справочные значения ЕС
+              (Регламент 1169/2011); вода — рекомендации EFSA. Это ориентир, а не медицинская
+              рекомендация.
+            </Source>
+            <Source
+              title="Цены криптовалют: CoinGecko, запасной источник — Binance"
+              links={<Ext href="https://www.coingecko.com">Data provided by CoinGecko</Ext>}
+            />
+            <Source
+              title="Курсы валют: Банк России"
+              links={<Ext href="https://www.cbr-xml-daily.ru">cbr-xml-daily.ru</Ext>}
+            />
+          </ul>
+        </Panel>
 
-      <Card>
-        <h2 className="mb-3 font-semibold">Источники данных</h2>
-        <ul>
-          <Source title="Цены криптовалют: CoinGecko, запасной источник — Binance">
-            <Ext href="https://www.coingecko.com">Data provided by CoinGecko</Ext>
-          </Source>
-          <Source title="Курсы валют: Банк России">
-            <Ext href="https://www.cbr-xml-daily.ru">cbr-xml-daily.ru</Ext>
-          </Source>
-          <Source title="Данные о продуктах: Open Food Facts (ODbL)">
-            Магазинные товары по штрихкоду и онлайн-поиску. База открытая, её заполняют пользователи
-            — сверяйте с упаковкой. Лицензия{' '}
-            <Ext href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License</Ext>,
-            сайт <Ext href="https://world.openfoodfacts.org">openfoodfacts.org</Ext>.
-          </Source>
-          <Source title="USDA FoodData Central">
-            Встроенная база продуктов и состав готовых рецептов: U.S. Department of Agriculture,
-            Agricultural Research Service. Общественное достояние (CC0 1.0). Названия переведены на
-            русский для этого приложения.{' '}
-            <Ext href="https://fdc.nal.usda.gov">fdc.nal.usda.gov</Ext>
-          </Source>
-          <Source title="Нормы и формулы">
-            Калории — формула Миффлина — Сан Жеора; витамины и минералы — справочные значения ЕС
-            (Регламент 1169/2011); вода — рекомендации EFSA. Это ориентир, а не медицинская
-            рекомендация.
-          </Source>
-        </ul>
-      </Card>
-
-      <Card>
-        <h2 className="mb-3 font-semibold">Открытые библиотеки</h2>
-        <ul className="space-y-2.5">
-          {LIBRARIES.map((l) => (
-            <li key={l.name} className="flex items-baseline justify-between gap-3 text-sm">
-              <span className="min-w-0">
+        <Panel>
+          <PanelStrip icon={Library} title="Открытые библиотеки" />
+          <ul className="divide-border divide-y">
+            {LIBRARIES.map((l) => (
+              <li key={l.name}>
                 <a
                   href={l.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-text active:text-accent"
+                  className="active:bg-pressed flex min-h-11 items-center justify-between gap-3 px-3.5 py-1.5 transition-colors duration-150"
                 >
-                  {l.name}
+                  <span className="min-w-0 text-sm">
+                    <span className="font-medium">{l.name}</span>
+                    <span className="text-muted"> — {l.what}</span>
+                  </span>
+                  <span className="text-note text-muted shrink-0">{l.license}</span>
                 </a>
-                <span className="text-muted"> — {l.what}</span>
-              </span>
-              <span className="text-muted shrink-0 text-xs">{l.license}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="text-muted mt-3 text-xs">
-          Спасибо авторам. Полные тексты лицензий — на сайтах проектов.
-        </p>
-      </Card>
-    </div>
+              </li>
+            ))}
+          </ul>
+          <p className="text-note text-muted px-3.5 py-2.5 text-pretty">
+            Спасибо авторам. Полные тексты лицензий — на сайтах проектов.
+          </p>
+        </Panel>
+      </div>
+    </section>
   );
 }

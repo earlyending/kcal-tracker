@@ -2,8 +2,9 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { backupCounts, phoneCounts, type Backup, type DataCounts } from '../../lib/backup/backup';
 import { db } from '../../lib/db/db';
+import { formatGrouped } from '../../lib/format';
+import { Button } from '../../ui/button';
 import { cn } from '../../ui/cn';
-import { PrimaryButton, SecondaryButton } from '../../ui/controls';
 import { ConfirmDialog } from '../../ui/dialog';
 
 const ROWS: { key: keyof DataCounts; title: string; table: keyof Backup['data'] }[] = [
@@ -18,7 +19,7 @@ const ROWS: { key: keyof DataCounts; title: string; table: keyof Backup['data'] 
   { key: 'finAccounts', title: 'Деньги: счета', table: 'finAccounts' },
 ];
 
-/** «В копии / На телефоне» for every kind of data, so nothing disappears unnoticed. */
+/** «На телефоне / станет» for every kind of data, so nothing disappears unnoticed. Stands in a panel. */
 export function RestorePreview({
   backup,
   skipped,
@@ -49,54 +50,66 @@ export function RestorePreview({
   const losses = rows.filter((r) => r.less);
 
   return (
-    <div className="border-border mt-3 border-t pt-3">
-      <p className="mb-2 text-sm font-medium">{title}</p>
-      <table className="mb-3 w-full text-sm tabular-nums" data-testid="restore-table">
-        <thead>
-          <tr className="text-muted text-xs">
-            <th className="pb-1 text-left font-normal" />
-            <th className="pb-1 text-right font-normal whitespace-nowrap">на телефоне</th>
-            <th className="pb-1 text-right font-normal">станет</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.key} className="border-border border-t">
-              <td className="py-1.5 pr-2">{r.title}</td>
-              <td className="text-right">{r.now}</td>
-              <td
-                className={cn(
-                  'pl-3 text-right whitespace-nowrap',
-                  r.less && 'text-danger font-semibold',
-                )}
-              >
-                {r.kept ? 'не изменится' : r.inCopy}
-              </td>
+    <div className="p-3.5">
+      <p className="text-body mb-2 font-medium text-pretty">{title}</p>
+      {rows.length === 0 ? (
+        <p className="text-muted mb-3 text-sm">Ни в копии, ни на телефоне записей нет.</p>
+      ) : (
+        <table className="narrow:text-note mb-3 w-full text-sm" data-testid="restore-table">
+          <thead>
+            <tr className="text-muted text-note">
+              <th className="pb-1 text-left font-normal" />
+              <th className="pb-1 text-right font-normal">на{'\u00a0'}телефоне</th>
+              <th className="pb-1 text-right font-normal">станет</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.key} className="border-border border-t">
+                <td className="py-2 pr-2">{r.title}</td>
+                <td className="text-right whitespace-nowrap">{formatGrouped(r.now)}</td>
+                <td
+                  className={cn(
+                    'narrow:whitespace-normal py-2 pl-3 text-right whitespace-nowrap',
+                    r.kept ? 'text-muted' : 'font-semibold',
+                    r.less && 'text-danger',
+                  )}
+                >
+                  {r.kept ? 'не изменится' : formatGrouped(r.inCopy)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
       {rows.some((r) => r.kept && r.now > 0) && (
-        <p className="text-muted mb-3 text-sm">
+        <p className="text-muted mb-3 text-sm text-pretty">
           Копия сделана старой версией и не знает о части разделов. Они останутся как есть.
         </p>
       )}
       {skipped > 0 && (
-        <p className="text-warning mb-3 text-sm">
-          В файле повреждено записей: {skipped}. Они будут пропущены, остальное восстановится.
+        <p className="text-warning mb-3 text-sm text-pretty">
+          В файле повреждено записей: {formatGrouped(skipped)}. Они будут пропущены, остальное
+          восстановится.
         </p>
       )}
       {losses.length > 0 && (
-        <p className="text-danger mb-3 text-sm">
+        <p className="text-danger mb-3 text-sm text-pretty">
           Красным отмечено то, чего станет меньше. Сначала сохраните копию нынешних данных (кнопка
           выше).
         </p>
       )}
       <div className="space-y-2">
-        <PrimaryButton onClick={() => (losses.length > 0 ? setAsking(true) : onConfirm())}>
+        <Button
+          block
+          variant={losses.length > 0 ? 'destructive' : 'default'}
+          onClick={() => (losses.length > 0 ? setAsking(true) : onConfirm())}
+        >
           Заменить данные
-        </PrimaryButton>
-        <SecondaryButton onClick={onCancel}>Отмена</SecondaryButton>
+        </Button>
+        <Button block variant="outline" onClick={onCancel}>
+          Отмена
+        </Button>
       </div>
       <ConfirmDialog
         open={asking}
@@ -109,7 +122,7 @@ export function RestorePreview({
         <ul className="space-y-1">
           {losses.map((r) => (
             <li key={r.key}>
-              {r.title}: {r.now} → {r.inCopy}
+              {r.title}: {formatGrouped(r.now)} → {formatGrouped(r.inCopy)}
             </li>
           ))}
         </ul>
