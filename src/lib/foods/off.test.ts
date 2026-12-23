@@ -238,7 +238,7 @@ describe('fetchOffProduct / searchOff', () => {
     const fetchFn = vi.fn(() => Promise.reject(new TypeError('Load failed')));
     expect(await fetchOffProduct('12345678', VERSION, fetchFn)).toEqual({
       kind: 'error',
-      message: 'Нет связи с сервером: Load failed',
+      message: 'Нет связи с сервером. Проверьте интернет (Load failed)',
     });
     expect(await searchOff('гречка', fetchFn)).toMatchObject({ kind: 'error' });
   });

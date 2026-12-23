@@ -283,7 +283,7 @@ function networkError(error: unknown): { kind: 'error'; message: string } {
     return { kind: 'error', message: OFF_TIMEOUT_MESSAGE };
   }
   const detail = error instanceof Error ? error.message : String(error);
-  return { kind: 'error', message: `Нет связи с сервером: ${detail}` };
+  return { kind: 'error', message: `Нет связи с сервером. Проверьте интернет (${detail})` };
 }
 
 export async function fetchOffProduct(

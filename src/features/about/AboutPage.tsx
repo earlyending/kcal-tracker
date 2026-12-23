@@ -103,7 +103,7 @@ export function AboutPage() {
             />
             <div className="min-w-0">
               <h2 className="text-base font-semibold">Tracker</h2>
-              <p className="text-muted text-sm">Личный трекер калорий и КБЖУ</p>
+              <p className="text-muted text-sm">Личный трекер еды, веса и денег</p>
               <p className="text-muted text-sm" data-testid="about-version">
                 Версия {__APP_VERSION__}
               </p>
