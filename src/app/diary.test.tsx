@@ -313,7 +313,7 @@ describe('the open day goes along', () => {
     await user.click(await screen.findByRole('link', { name: 'Быстрая запись' }));
     expect(await screen.findByTestId('day-note')).toHaveTextContent('Запись на: вчера');
     await user.type(await screen.findByLabelText('Калории'), '350');
-    await user.click(screen.getByRole('button', { name: 'Добавить' }));
+    await user.click(screen.getByRole('button', { name: /^Записать в / }));
     await waitFor(async () =>
       expect((await db.log.toArray()).map((e) => e.date)).toEqual([YESTERDAY]),
     );

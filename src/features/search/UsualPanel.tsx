@@ -22,7 +22,7 @@ import { MEAL_ICONS } from '../diary/meals';
 import { useDayNorms } from '../health/useDayNorms';
 import { useAddSet, useSets } from '../sets/useAddSet';
 import { DishTray } from './DishTray';
-import { FavoriteMark, foodRowClass } from './FoodRows';
+import { FavoriteMark, NameWithMarks, foodRowClass } from './FoodRows';
 
 const SETS_SHOWN = 3;
 const amountOf = (u: UsualFood) => u.amountLabel ?? `${formatNum(u.grams, 0)}\u00a0г`;
@@ -79,9 +79,10 @@ function UsualRow({
       <button type="button" {...fold.toggle} className={foodRowClass}>
         <span className="min-w-0 flex-1">
           <span className="text-body line-clamp-2 leading-snug font-medium">
-            {usual.food.name}
-            {usual.food.favorite && <FavoriteMark />}
-            <FoldArrow open={fold.open} className="ml-1 inline align-[-3px]" />
+            <NameWithMarks name={usual.food.name}>
+              {usual.food.favorite && <FavoriteMark />}
+              <FoldArrow open={fold.open} className="ml-1 inline align-[-3px]" />
+            </NameWithMarks>
           </span>
           <span className="text-muted text-note block">{amountOf(usual)}</span>
         </span>

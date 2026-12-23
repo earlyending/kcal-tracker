@@ -36,19 +36,22 @@ function Turns({ back, forth }: { back?: Turn; forth?: Turn }) {
 
 /**
  * The head of an inner screen: «‹ Профиль» with the arrows at the right, below it the name.
+ * Without `to` the way back is the one the owner came by, «‹ Назад», or `onBack`.
  * A long name keeps its words, the date goes to the next line.
  */
 export function InnerTitle({
   from,
   to,
+  onBack,
   title,
   date,
   back,
   forth,
 }: {
   /** Where the way back leads: «Профиль» */
-  from: string;
-  to: string;
+  from?: string;
+  to?: string;
+  onBack?: () => void;
   title: string;
   date?: ReactNode;
   back?: Turn;
@@ -57,7 +60,7 @@ export function InnerTitle({
   return (
     <header className="pb-2.5">
       <div className="flex items-center justify-between">
-        <BackButton to={to} label={from} />
+        <BackButton to={to} label={from} onClick={onBack} />
         <div className="-mr-3 flex shrink-0">
           <Turns back={back} forth={forth} />
         </div>

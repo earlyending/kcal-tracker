@@ -63,7 +63,7 @@ function resumeAt(time: Date) {
 
 async function quickAdd(user: ReturnType<typeof userEvent.setup>) {
   await user.type(await screen.findByLabelText('Калории'), '350');
-  await user.click(screen.getByRole('button', { name: 'Добавить' }));
+  await user.click(screen.getByRole('button', { name: /^Записать в / }));
   await waitFor(async () => expect(await db.log.count()).toBe(1));
   return (await db.log.toArray())[0];
 }

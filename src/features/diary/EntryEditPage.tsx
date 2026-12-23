@@ -1,31 +1,36 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { cn } from '../../ui/cn';
-import { buttonVariants, inputClass } from '../../ui/buttonVariants';
-import { BackButton } from '../../ui/BackButton';
+import { Check } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
+import { formatLongDate } from '../../lib/date';
 import { db } from '../../lib/db/db';
-import { MEALS, deleteEntry, restoreEntry, updateEntry } from '../../lib/db/diaryRepo';
+import { deleteEntry, restoreEntry, updateEntry } from '../../lib/db/diaryRepo';
 import type { LogEntry } from '../../lib/db/types';
 import { parseDecimal } from '../../lib/format';
 import { scaleNutrients } from '../../lib/nutrition/entries';
-import { Card, FieldLabel, PrimaryButton, Segmented } from '../../ui/controls';
+import { WideButton } from '../../ui/button';
+import { EmptyPanel, Panel } from '../../ui/Panel';
+import { Pill } from '../../ui/Pills';
+import { InnerTitle } from '../../ui/ScreenTitle';
 import { useToast } from '../../ui/Toast';
+import { useToday } from '../../ui/useToday';
+import { AmountRow, KcalOf, MacroTrio } from './amountParts';
 import { diaryPath } from './diaryParams';
-import { MacroLine } from './nutrientsView';
-import { fmtKcal } from './fmt';
+import { MealChoice } from './MealChoice';
 
 export function EntryEditPage() {
   const { id } = useParams();
   const entry = useLiveQuery(async () => (id ? ((await db.log.get(id)) ?? null) : null), [id]);
   if (entry === undefined) return null;
-  if (entry === null) return <p className="text-muted">Запись не найдена.</p>;
+  if (entry === null)
+    return <EmptyPanel action={<Pill to="/">Открыть дневник</Pill>}>Запись не найдена.</EmptyPanel>;
   return <EntryForm key={entry.id} entry={entry} />;
 }
 
 function EntryForm({ entry }: { entry: LogEntry }) {
   const navigate = useNavigate();
   const toast = useToast();
+  const today = useToday();
   const shownGrams = String(Math.round(entry.grams * 10) / 10).replace('.', ',');
   const [gramsText, setGramsText] = useState(shownGrams);
   const [meal, setMeal] = useState(entry.meal);
@@ -61,47 +66,47 @@ function EntryForm({ entry }: { entry: LogEntry }) {
   }
 
   return (
-    <div>
-      <BackButton onClick={backToDay} label="Дневник" />
-      <h1 className="mb-1 text-xl font-bold">{entry.snapshot.name}</h1>
-      <p className="mb-4">
-        <span className="font-semibold tabular-nums">{fmtKcal(n.kcal)} ккал</span>{' '}
-        <MacroLine n={n} />
-      </p>
-      <Card>
-        {!entry.quick && (
-          <div className="mb-4">
-            <FieldLabel htmlFor="entry-grams">Граммы</FieldLabel>
-            <input
-              id="entry-grams"
-              inputMode="decimal"
-              autoComplete="off"
-              value={gramsText}
-              onChange={(e) => {
-                setGramsText(e.target.value);
+    <section className="flex flex-col gap-2.5">
+      <InnerTitle
+        from="Дневник"
+        onBack={backToDay}
+        title={entry.snapshot.name}
+        date={formatLongDate(entry.date, today)}
+      />
+      <Panel>
+        <div className="grid gap-3 px-3.5 py-3">
+          {entry.quick ? (
+            <KcalOf kcal={n.kcal} />
+          ) : (
+            <AmountRow
+              label="Граммы"
+              text={gramsText}
+              onChange={(text) => {
+                setGramsText(text);
                 setError(undefined);
               }}
-              className={cn(inputClass(Boolean(error)), 'text-lg font-medium')}
+              invalid={Boolean(error)}
+              kcal={n.kcal}
             />
-            {entry.amountLabel && (
-              <p className="text-muted mt-1 text-xs">Было введено: {entry.amountLabel}</p>
-            )}
-            {error && <p className="text-danger mt-1 text-sm">{error}</p>}
-          </div>
-        )}
-        <FieldLabel>Приём пищи</FieldLabel>
-        <Segmented label="Приём пищи" value={meal} options={MEALS} onChange={setMeal} />
-      </Card>
-      <div className="space-y-2">
-        <PrimaryButton onClick={() => void save()}>Сохранить</PrimaryButton>
-        <button
-          type="button"
-          onClick={() => void remove()}
-          className={buttonVariants({ variant: 'destructive', size: 'lg', block: true })}
-        >
-          Удалить
-        </button>
-      </div>
-    </div>
+          )}
+          {error && (
+            <p role="alert" className="text-danger text-sm">
+              {error}
+            </p>
+          )}
+          {entry.amountLabel && untouched && (
+            <p className="text-muted text-note">Записано как «{entry.amountLabel}»</p>
+          )}
+          <MacroTrio n={n} />
+        </div>
+      </Panel>
+      <MealChoice value={meal} onChange={setMeal} />
+      <WideButton icon={Check} onClick={() => void save()}>
+        Сохранить
+      </WideButton>
+      <Pill danger onClick={() => void remove()}>
+        Удалить
+      </Pill>
+    </section>
   );
 }

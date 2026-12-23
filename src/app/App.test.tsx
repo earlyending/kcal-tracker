@@ -282,10 +282,10 @@ describe('diary flow', () => {
   it('quick entry over the goal shows «Перебор» in red', async () => {
     const user = userEvent.setup();
     renderAt('/quick?meal=dinner');
-    await user.click(await screen.findByRole('button', { name: 'Добавить' }));
+    await user.click(await screen.findByRole('button', { name: 'Записать в ужин' }));
     expect(screen.getByText('Укажите калории')).toBeInTheDocument();
     await user.type(screen.getByLabelText('Калории'), '2500');
-    await user.click(screen.getByRole('button', { name: 'Добавить' }));
+    await user.click(screen.getByRole('button', { name: 'Записать в ужин' }));
     expect(await screen.findByText('Перебор, ккал')).toBeInTheDocument();
     const balance = screen.getByTestId('balance');
     expect(balance).toHaveTextContent('+290');

@@ -1,4 +1,5 @@
 import { ChevronRight, Star } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { Food, Meal } from '../../lib/db/types';
 import { formatGrouped } from '../../lib/format';
@@ -12,7 +13,10 @@ const SOURCE_LABEL: Record<Food['source'], string> = {
   recipe: 'рецепт',
 };
 
-/** Look of a food in every list of «Добавить»: name, quiet second line, number at the right. */
+/** A longer word must stay breakable */
+const LONG_WORD = 18;
+
+/** Look of a food in every list: name, quiet second line, number at the right. */
 export const foodRowClass =
   'active:bg-pressed flex min-h-[52px] w-full items-center gap-3 px-3.5 py-1.5 text-left transition-colors duration-150';
 
@@ -26,32 +30,68 @@ export function FavoriteMark() {
   );
 }
 
-/** Kcal per 100 g; the strip above the list says so once. */
+/** A name with its marks: the star and the arrow never go to a line of their own. */
+export function NameWithMarks({ name, children }: { name: string; children?: ReactNode }) {
+  const last = name.slice(name.lastIndexOf(' ') + 1);
+  if (last.length > LONG_WORD) {
+    return (
+      <>
+        {name}
+        {children}
+      </>
+    );
+  }
+  return (
+    <>
+      {name.slice(0, name.length - last.length)}
+      <span className="whitespace-nowrap">
+        {last}
+        {children}
+      </span>
+    </>
+  );
+}
+
+/** One food that opens its page. Kcal per 100 g; the strip above the list says so once. */
+export function FoodRow({
+  food,
+  query,
+  note,
+  aside = <ChevronRight className="text-axis -ml-1 size-[18px] shrink-0" aria-hidden="true" />,
+}: {
+  food: Food;
+  /** Day and meal that go along */
+  query: string;
+  note?: ReactNode;
+  aside?: ReactNode;
+}) {
+  return (
+    <Link to={`/food/${encodeURIComponent(food.id)}${query}`} className={foodRowClass}>
+      <span className="min-w-0 flex-1">
+        <span className="text-body line-clamp-2 leading-snug font-medium">
+          <NameWithMarks name={food.name}>{food.favorite && <FavoriteMark />}</NameWithMarks>
+        </span>
+        {note && <span className="text-muted text-note block truncate">{note}</span>}
+      </span>
+      <b className="shrink-0 text-base font-semibold">
+        {food.per100g.kcal === undefined ? '—' : formatGrouped(food.per100g.kcal)}
+        <span className="sr-only"> ккал на 100 г</span>
+      </b>
+      {aside}
+    </Link>
+  );
+}
+
 export function FoodRows({ foods, date, meal }: { foods: Food[]; date: string; meal: Meal }) {
   return (
     <ul className="divide-border divide-y">
       {foods.map((f) => (
         <li key={f.id}>
-          <Link
-            to={`/food/${encodeURIComponent(f.id)}${diaryQuery(date, meal)}`}
-            className={foodRowClass}
-          >
-            <span className="min-w-0 flex-1">
-              <span className="text-body line-clamp-2 leading-snug font-medium">
-                {f.name}
-                {f.favorite && <FavoriteMark />}
-              </span>
-              <span className="text-muted text-note block truncate">
-                {f.brand ? `${f.brand}, ` : ''}
-                {SOURCE_LABEL[f.source]}
-              </span>
-            </span>
-            <b className="shrink-0 text-base font-semibold">
-              {f.per100g.kcal === undefined ? '—' : formatGrouped(f.per100g.kcal)}
-              <span className="sr-only"> ккал на 100 г</span>
-            </b>
-            <ChevronRight className="text-axis -ml-1 size-[18px] shrink-0" aria-hidden="true" />
-          </Link>
+          <FoodRow
+            food={f}
+            query={diaryQuery(date, meal)}
+            note={`${f.brand ? `${f.brand}, ` : ''}${SOURCE_LABEL[f.source]}`}
+          />
         </li>
       ))}
     </ul>

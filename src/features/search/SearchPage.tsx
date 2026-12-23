@@ -6,7 +6,6 @@ import {
   Layers,
   Package,
   ScanBarcode,
-  Search,
   Star,
   Zap,
 } from 'lucide-react';
@@ -16,25 +15,18 @@ import type { Meal } from '../../lib/db/types';
 import { searchOffFoods } from '../../lib/foods/offFoods';
 import { favoriteFoods, recentFoods, searchFoods } from '../../lib/foods/search';
 import { ButtonLink } from '../../ui/button';
-import { ChoiceCells } from '../../ui/Cells';
 import { Fold } from '../../ui/Fold';
 import { EmptyPanel, Panel, PanelStrip } from '../../ui/Panel';
 import { Pill } from '../../ui/Pills';
 import { ScreenTitle } from '../../ui/ScreenTitle';
+import { SearchField } from '../../ui/SearchField';
 import { tintColor } from '../../ui/tint';
-import { diaryQuery, mealTitle, useDiaryParams } from '../diary/diaryParams';
-import { MEAL_ICONS, MEAL_ORDER } from '../diary/meals';
+import { diaryQuery, useDiaryParams } from '../diary/diaryParams';
+import { MealChoice } from '../diary/MealChoice';
 import { useFoods } from '../foods/useFoods';
 import { FoodRows } from './FoodRows';
 import { OffResults, type OffState } from './OffResults';
 import { UsualPanel } from './UsualPanel';
-
-const MEAL_OPTIONS = MEAL_ORDER.map((value) => ({
-  value,
-  title: mealTitle(value),
-  icon: MEAL_ICONS[value],
-  tint: value,
-}));
 
 const WAYS = [
   { to: '/quick', label: 'Быстрая запись', icon: Zap, tint: 'breakfast' },
@@ -112,33 +104,23 @@ export function SearchPage() {
         }
         aside={<DayPicker date={date} onChange={(d) => go(d, meal)} />}
       />
-      <ChoiceCells
-        label="Приём пищи"
-        value={meal}
-        options={MEAL_OPTIONS}
-        onChange={(m) => go(date, m)}
+      <MealChoice value={meal} onChange={(m) => go(date, m)} />
+      <SearchField
+        label="Поиск продукта"
+        placeholder="Гречка, яйцо, молоко"
+        value={query}
+        onChange={setQuery}
+        aside={
+          <ButtonLink
+            to={`/scan${here}`}
+            variant="ghost"
+            size="icon"
+            aria-label="Сканировать штрихкод"
+          >
+            <ScanBarcode className="text-accent size-[22px]" aria-hidden="true" />
+          </ButtonLink>
+        }
       />
-      <div className="border-edge bg-surface focus-within:border-accent flex h-12 items-center gap-2.5 rounded-full border pr-0.5 pl-4">
-        <Search className="text-muted size-5 shrink-0" aria-hidden="true" />
-        <input
-          type="search"
-          enterKeyHint="search"
-          autoComplete="off"
-          aria-label="Поиск продукта"
-          placeholder="Гречка, яйцо, молоко"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          className="placeholder:text-muted h-full min-w-0 flex-1 bg-transparent text-base outline-none!"
-        />
-        <ButtonLink
-          to={`/scan${here}`}
-          variant="ghost"
-          size="icon"
-          aria-label="Сканировать штрихкод"
-        >
-          <ScanBarcode className="text-accent size-[22px]" aria-hidden="true" />
-        </ButtonLink>
-      </div>
 
       {foods === undefined && <p className="text-muted text-body px-1">Загрузка…</p>}
       {foods?.length === 0 && (
@@ -184,13 +166,13 @@ export function SearchPage() {
           )}
           <nav
             aria-label="Ещё способы добавить"
-            className="panel surface-card bg-border grid grid-cols-2 gap-px overflow-clip rounded-xl"
+            className="panel surface-card bg-border narrow:grid-cols-[auto_auto] grid grid-cols-2 gap-px overflow-clip rounded-xl"
           >
             {WAYS.map(({ to, label, icon: Icon, tint }) => (
               <Link
                 key={to}
                 to={`${to}${here}`}
-                className="bg-surface active:bg-pressed text-body narrow:gap-2 narrow:px-2.5 narrow:text-sm flex min-h-[46px] items-center gap-3 px-3.5 font-medium whitespace-nowrap transition-colors duration-150"
+                className="bg-surface active:bg-pressed text-body narrow:gap-2 narrow:px-2.5 narrow:text-note flex min-h-[46px] items-center gap-3 px-3.5 font-medium whitespace-nowrap transition-colors duration-150"
               >
                 <Icon
                   className="size-5 shrink-0"

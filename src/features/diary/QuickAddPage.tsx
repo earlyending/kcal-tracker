@@ -1,24 +1,21 @@
 import { useState } from 'react';
-import { useOnce } from '../../ui/useOnce';
 import { useNavigate } from 'react-router';
+import { formatLongDate } from '../../lib/date';
 import { db } from '../../lib/db/db';
-import { MEALS, addQuickEntry } from '../../lib/db/diaryRepo';
+import { addQuickEntry } from '../../lib/db/diaryRepo';
 import { parseDecimal } from '../../lib/format';
-import {
-  Card,
-  FieldError,
-  FieldLabel,
-  PrimaryButton,
-  Segmented,
-  TextInput,
-} from '../../ui/controls';
-import { PageTitle } from '../../ui/Placeholder';
+import { WideButton } from '../../ui/button';
+import { FieldError, FieldLabel, TextInput } from '../../ui/controls';
+import { Panel } from '../../ui/Panel';
+import { InnerTitle } from '../../ui/ScreenTitle';
+import { useOnce } from '../../ui/useOnce';
 import { DayNote } from './DayNote';
-import { diaryPath, useDiaryParams } from './diaryParams';
-import { BackButton } from '../../ui/BackButton';
+import { diaryPath, mealTitle, useDiaryParams } from './diaryParams';
+import { MealChoice } from './MealChoice';
 
 type Field = 'kcal' | 'protein' | 'fat' | 'carbs';
 
+/** Only calories, for food nobody can weigh; the rest is up to the owner. */
 export function QuickAddPage() {
   const navigate = useNavigate();
   const params = useDiaryParams();
@@ -79,34 +76,32 @@ export function QuickAddPage() {
   );
 
   return (
-    <div>
-      <BackButton />
-      <PageTitle>Быстрая запись</PageTitle>
-      <Card>
-        <p className="text-muted mb-3 text-sm">
-          Например: «кафе, примерно 600 ккал». БЖУ — по желанию.
-        </p>
-        <div className="space-y-3">
+    <section className="flex flex-col gap-2.5">
+      <InnerTitle title="Быстрая запись" date={formatLongDate(params.date, params.today)} />
+      <MealChoice value={meal} onChange={setMeal} />
+      <Panel>
+        <div className="grid gap-3 px-3.5 pt-2.5 pb-3.5">
+          {input('kcal', 'Калории', 'ккал')}
           <div>
             <FieldLabel htmlFor="quick-name">Что это (необязательно)</FieldLabel>
             <TextInput id="quick-name" value={name} onChange={setName} placeholder="Обед в кафе" />
           </div>
-          {input('kcal', 'Калории', 'ккал')}
+        </div>
+        <div className="px-3.5 pt-2.5 pb-3.5">
           <div className="grid grid-cols-3 gap-2">
             {input('protein', 'Белки', 'г')}
             {input('fat', 'Жиры', 'г')}
             {input('carbs', 'Углеводы', 'г')}
           </div>
-          <div>
-            <FieldLabel>Приём пищи</FieldLabel>
-            <Segmented label="Приём пищи" value={meal} options={MEALS} onChange={setMeal} />
-          </div>
+          <p className="text-muted text-note mt-2">
+            Необязательно. Без них сумма БЖУ за день будет неполной.
+          </p>
         </div>
-      </Card>
+      </Panel>
       <DayNote date={params.date} today={params.today} />
-      <PrimaryButton onClick={() => void once(save)} disabled={busy}>
-        Добавить
-      </PrimaryButton>
-    </div>
+      <WideButton onClick={() => void once(save)} disabled={busy}>
+        Записать в {mealTitle(meal).toLowerCase()}
+      </WideButton>
+    </section>
   );
 }

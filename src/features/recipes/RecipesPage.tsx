@@ -1,23 +1,22 @@
 import { useMemo } from 'react';
-import { Plus } from 'lucide-react';
-import { Link } from 'react-router';
-import { ButtonLink } from '../../ui/button';
 import { db } from '../../lib/db/db';
 import { deleteRecipe, restoreRecipe } from '../../lib/db/recipeRepo';
 import type { Food } from '../../lib/db/types';
 import { isBuiltInRecipeFood } from '../../lib/foods/builtinRecipes';
-import { PageTitle } from '../../ui/Placeholder';
+import { WideButton } from '../../ui/button';
+import { EmptyPanel, Panel, PanelStrip } from '../../ui/Panel';
+import { InnerTitle } from '../../ui/ScreenTitle';
 import { SwipeRow } from '../../ui/SwipeRow';
 import { useToast } from '../../ui/Toast';
 import { diaryQuery, useDiaryParams } from '../diary/diaryParams';
-import { fmtKcal } from '../diary/fmt';
 import { useFoods } from '../foods/useFoods';
-import { BackButton } from '../../ui/BackButton';
+import { FoodRow } from '../search/FoodRows';
 
 export function RecipesPage() {
   const toast = useToast();
   const { date, meal } = useDiaryParams();
   const foods = useFoods();
+  const here = diaryQuery(date, meal);
   const byName = (a: Food, b: Food) => a.name.localeCompare(b.name, 'ru');
   const recipes = useMemo(() => (foods ?? []).filter((f) => f.source === 'recipe'), [foods]);
   const own = recipes.filter((f) => !isBuiltInRecipeFood(f)).sort(byName);
@@ -35,53 +34,45 @@ export function RecipesPage() {
     }
   }
 
-  const row = (f: Food) => (
-    <Link
-      to={`/food/${encodeURIComponent(f.id)}${diaryQuery(date, meal)}`}
-      className="flex min-h-14 flex-col justify-center px-4 py-2"
-    >
-      <span className="block truncate">{f.name}</span>
-      <span className="text-muted block text-xs">{fmtKcal(f.per100g.kcal)} ккал/100 г</span>
-    </Link>
-  );
-
   return (
-    <div>
-      <BackButton />
-      <PageTitle>Рецепты</PageTitle>
-      <ButtonLink to={`/recipe/new${diaryQuery(date, meal)}`} size="lg" block className="mb-5">
-        <Plus aria-hidden="true" />
-        Новый рецепт
-      </ButtonLink>
-
-      <h2 className="text-muted mb-1.5 px-1 text-sm font-medium">Мои рецепты</h2>
+    <section className="flex flex-col gap-2.5">
+      <InnerTitle title="Рецепты" />
+      <WideButton to={`/recipe/new${here}`}>Новый рецепт</WideButton>
       {foods !== undefined && own.length === 0 && (
-        <p className="text-muted mb-4 text-sm">
-          Пока нет. Соберите блюдо из продуктов — КБЖУ посчитаются сами.
-        </p>
+        <EmptyPanel>Своих пока нет. Соберите блюдо из продуктов, КБЖУ посчитаются сами.</EmptyPanel>
       )}
-      <ul className="surface-card mb-6 overflow-hidden rounded-xl empty:hidden [&>li:first-child]:border-t-0">
-        {own.map((f) => (
-          <li key={f.id} className="border-border border-t">
-            <SwipeRow label={f.name} onDelete={() => void remove(f)}>
-              {row(f)}
-            </SwipeRow>
-          </li>
-        ))}
-      </ul>
-
-      <h2 className="text-muted mb-1.5 px-1 text-sm font-medium">Готовые (усреднённые)</h2>
-      <ul className="surface-card overflow-hidden rounded-xl [&>li:first-child]:border-t-0">
-        {builtIn.map((f) => (
-          <li key={f.id} className="border-border border-t">
-            {row(f)}
-          </li>
-        ))}
-      </ul>
-      <p className="text-muted mt-2 text-xs">
-        Готовые рецепты посчитаны по данным USDA для типового состава. Ваш вариант может отличаться
-        — сделайте свою копию и поправьте граммы.
-      </p>
-    </div>
+      {own.length > 0 && (
+        <Panel>
+          <PanelStrip title="Мои рецепты" hint="ккал на 100 г" />
+          <ul className="divide-border divide-y">
+            {own.map((f) => (
+              <li key={f.id}>
+                <SwipeRow label={f.name} onDelete={() => void remove(f)}>
+                  <FoodRow food={f} query={here} />
+                </SwipeRow>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+      {builtIn.length > 0 && (
+        <>
+          <Panel>
+            <PanelStrip title="Готовые" note="усреднённые" hint="ккал на 100 г" />
+            <ul className="divide-border divide-y">
+              {builtIn.map((f) => (
+                <li key={f.id}>
+                  <FoodRow food={f} query={here} />
+                </li>
+              ))}
+            </ul>
+          </Panel>
+          <p className="text-muted text-note px-1 text-pretty">
+            Готовые рецепты посчитаны по данным USDA для типового состава. Ваш вариант может
+            отличаться: сделайте свою копию и поправьте граммы.
+          </p>
+        </>
+      )}
+    </section>
   );
 }

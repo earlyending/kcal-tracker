@@ -1,58 +1,21 @@
 import { Plus } from 'lucide-react';
-import { Link } from 'react-router';
-import { ButtonLink } from '../../ui/button';
-import { buttonVariants } from '../../ui/buttonVariants';
+import { Link, useNavigate } from 'react-router';
 import { db } from '../../lib/db/db';
 import { deleteSet, restoreSet, setKcal } from '../../lib/db/setRepo';
-import type { Meal, MealSet } from '../../lib/db/types';
-import { PageTitle } from '../../ui/Placeholder';
+import type { MealSet } from '../../lib/db/types';
+import { formatGrouped } from '../../lib/format';
+import { Button, WideButton } from '../../ui/button';
+import { EmptyPanel, Panel, PanelStrip } from '../../ui/Panel';
+import { InnerTitle } from '../../ui/ScreenTitle';
 import { SwipeRow } from '../../ui/SwipeRow';
 import { useToast } from '../../ui/Toast';
 import { diaryQuery, mealTitle, useDiaryParams } from '../diary/diaryParams';
-import { fmtKcal } from '../diary/fmt';
+import { MealChoice } from '../diary/MealChoice';
+import { foodRowClass } from '../search/FoodRows';
 import { useAddSet, useSets } from './useAddSet';
-import { BackButton } from '../../ui/BackButton';
-
-/** Row: tap the name → edit; «+» → whole set into the diary. */
-export function SetRow({
-  set,
-  date,
-  meal,
-  onAdd,
-  busy,
-}: {
-  set: MealSet;
-  date: string;
-  meal: Meal;
-  onAdd: (s: MealSet) => void;
-  busy: boolean;
-}) {
-  return (
-    <div className="flex items-center gap-2">
-      <Link
-        to={`/set/${encodeURIComponent(set.id)}/edit${diaryQuery(date, meal)}`}
-        className="flex min-h-14 min-w-0 flex-1 flex-col justify-center py-2"
-      >
-        <span className="block truncate">{set.name}</span>
-        <span className="text-muted block truncate text-xs">
-          {fmtKcal(setKcal(set.items))} ккал · {set.items.map((i) => i.snapshot.name).join(', ')}
-        </span>
-      </Link>
-      <button
-        type="button"
-        aria-label={`Добавить набор: ${set.name}`}
-        disabled={busy}
-        onClick={() => onAdd(set)}
-        className={buttonVariants({ variant: 'secondary', size: 'sm' })}
-      >
-        <Plus aria-hidden="true" />
-        Добавить
-      </button>
-    </div>
-  );
-}
 
 export function SetsPage() {
+  const navigate = useNavigate();
   const toast = useToast();
   const { date, meal } = useDiaryParams();
   const sets = useSets();
@@ -70,40 +33,65 @@ export function SetsPage() {
   }
 
   return (
-    <div>
-      <BackButton />
-      <PageTitle>Наборы</PageTitle>
-      <p className="text-muted mb-3 text-sm">
-        Набор — несколько продуктов, которые добавляются в дневник одним нажатием. Добавляются в:{' '}
-        {mealTitle(meal).toLowerCase()}.
-      </p>
-      <ButtonLink
-        to={`/set/new${diaryQuery(date, meal)}`}
-        variant="outline"
-        size="lg"
-        block
-        className="mb-4"
-      >
-        <Plus aria-hidden="true" />
-        Новый набор
-      </ButtonLink>
-      {sets !== undefined && sets.length === 0 && (
-        <p className="text-muted text-sm">
-          Пока нет наборов. Самый быстрый способ: в дневнике нажмите «⋯» у приёма пищи → «Сохранить
-          как набор».
-        </p>
+    <section className="flex flex-col gap-2.5">
+      <InnerTitle title="Наборы" />
+      {sets && sets.length > 0 && (
+        <>
+          <MealChoice
+            value={meal}
+            onChange={(m) => void navigate(`/sets${diaryQuery(date, m)}`, { replace: true })}
+          />
+          <Panel>
+            <PanelStrip title={`Нажмите «+», запишется в ${mealTitle(meal).toLowerCase()}`} />
+            <ul className="divide-border divide-y">
+              {sets.map((s) => (
+                <li key={s.id}>
+                  <SwipeRow label={s.name} onDelete={() => void remove(s)}>
+                    <div className="flex items-center pr-2">
+                      <div className="min-w-0 flex-1">
+                        <Link
+                          to={`/set/${encodeURIComponent(s.id)}/edit${diaryQuery(date, meal)}`}
+                          className={foodRowClass}
+                        >
+                          <span className="min-w-0 flex-1">
+                            <span className="text-body line-clamp-2 leading-snug font-medium">
+                              {s.name}
+                            </span>
+                            <span className="text-muted text-note block truncate">
+                              {s.items.map((i) => i.snapshot.name.toLowerCase()).join(', ')}
+                            </span>
+                          </span>
+                          <b className="shrink-0 text-base font-semibold">
+                            {formatGrouped(setKcal(s.items) ?? 0)}
+                            <span className="sr-only"> ккал</span>
+                          </b>
+                        </Link>
+                      </div>
+                      <Button
+                        variant="secondary"
+                        size="icon"
+                        className="shrink-0"
+                        disabled={busy}
+                        aria-label={`Добавить набор: ${s.name}`}
+                        onClick={() => void add(s)}
+                      >
+                        <Plus className="text-accent size-5" aria-hidden="true" />
+                      </Button>
+                    </div>
+                  </SwipeRow>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        </>
       )}
-      <ul className="surface-card overflow-hidden rounded-xl [&>li:first-child]:border-t-0">
-        {sets?.map((s) => (
-          <li key={s.id} className="border-border border-t">
-            <SwipeRow label={s.name} onDelete={() => void remove(s)}>
-              <div className="px-4">
-                <SetRow set={s} date={date} meal={meal} busy={busy} onAdd={(x) => void add(x)} />
-              </div>
-            </SwipeRow>
-          </li>
-        ))}
-      </ul>
-    </div>
+      {sets?.length === 0 && (
+        <EmptyPanel>
+          Набор — несколько продуктов, которые записываются одним нажатием. Быстрее всего собрать
+          его из готового: в дневнике нажмите на название приёма, затем «В набор».
+        </EmptyPanel>
+      )}
+      <WideButton to={`/set/new${diaryQuery(date, meal)}`}>Новый набор</WideButton>
+    </section>
   );
 }

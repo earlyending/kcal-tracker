@@ -1,4 +1,3 @@
-import { Minus, Plus } from 'lucide-react';
 import { useState } from 'react';
 import type { LogEntry, Meal } from '../../lib/db/types';
 import { formatGrouped, formatNum, parseDecimal } from '../../lib/format';
@@ -6,20 +5,12 @@ import { scaleNutrients, sumEntries } from '../../lib/nutrition/entries';
 import type { Norms } from '../../lib/nutrition/norms';
 import { proteinStatus, proteinText, type MealPortion } from '../../lib/nutrition/portion';
 import { cn } from '../../ui/cn';
-import { Button, WideButton } from '../../ui/button';
-import { inputClass } from '../../ui/buttonVariants';
+import { WideButton } from '../../ui/button';
 import { Pill } from '../../ui/Pills';
-import { Key, Segments } from '../../ui/Segments';
+import { Segments } from '../../ui/Segments';
+import { AmountRow, MacroTrio, MAX_G } from '../diary/amountParts';
 import { mealTitle } from '../diary/diaryParams';
 import type { UsualFood } from '../../lib/foods/usual';
-
-const STEP_G = 10;
-const MAX_G = 5000;
-const MACROS = [
-  { key: 'protein', title: 'Белки' },
-  { key: 'fat', title: 'Жиры' },
-  { key: 'carbs', title: 'Углеводы' },
-] as const;
 
 const valuesOf = (entries: readonly LogEntry[]) =>
   entries.map((e) => ({ per100g: e.snapshot.per100g, grams: e.grams }));
@@ -51,7 +42,6 @@ export function DishTray({
   const typed = parseDecimal(text);
   const grams = typed !== undefined && typed > 0 && typed <= MAX_G ? typed : undefined;
   const now = scaleNutrients(food.per100g, grams ?? 0);
-  const step = (by: number) => setText(formatNum(Math.min(MAX_G, Math.max(0, (typed ?? 0) + by))));
 
   const eaten = sumEntries(valuesOf(day)).values.kcal;
   const target = norms?.values.kcal;
@@ -71,62 +61,8 @@ export function DishTray({
 
   return (
     <div className="grid gap-3">
-      <div className="flex items-center gap-2">
-        <Button
-          variant="secondary"
-          size="icon"
-          aria-label={`Меньше на ${STEP_G} г`}
-          onClick={() => step(-STEP_G)}
-        >
-          <Minus className="size-5" aria-hidden="true" />
-        </Button>
-        <label className="relative w-[104px]">
-          <input
-            inputMode="decimal"
-            enterKeyHint="done"
-            autoComplete="off"
-            aria-label="Сколько граммов"
-            aria-invalid={grams === undefined}
-            value={text}
-            onFocus={(e) => e.target.select()}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-            className={cn(inputClass(grams === undefined), 'pr-9 text-center')}
-          />
-          <span
-            className="text-muted pointer-events-none absolute inset-y-0 right-4 flex items-center"
-            aria-hidden="true"
-          >
-            г
-          </span>
-        </label>
-        <Button
-          variant="secondary"
-          size="icon"
-          aria-label={`Больше на ${STEP_G} г`}
-          onClick={() => step(STEP_G)}
-        >
-          <Plus className="size-5" aria-hidden="true" />
-        </Button>
-        <b className="ml-auto text-xl font-semibold whitespace-nowrap" data-testid="dish-kcal">
-          {now.kcal === undefined ? '—' : formatGrouped(now.kcal)}
-          <small className="text-note text-muted ml-1 font-normal">ккал</small>
-        </b>
-      </div>
-
-      <dl className="grid grid-cols-3 gap-2">
-        {MACROS.map(({ key, title }) => (
-          <div key={key} className="flex flex-col-reverse">
-            <dt className="text-muted text-note whitespace-nowrap">
-              <Key tint={key} className="mr-1.5" />
-              {title}
-            </dt>
-            <dd className="text-body font-semibold">
-              {now[key] === undefined ? '—' : `${formatNum(now[key])}\u00a0г`}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <AmountRow text={text} onChange={setText} invalid={grams === undefined} kcal={now.kcal} />
+      <MacroTrio n={now} />
 
       {target !== undefined && left !== undefined && (
         <div>
