@@ -3,12 +3,16 @@ import {
   DatabaseBackup,
   FlaskConical,
   Info,
+  MoonStar,
   Pill,
   SlidersHorizontal,
   UserRound,
   Utensils,
   Watch,
 } from 'lucide-react';
+import { DAY_ENDS, dayEndText, readDayEnd } from '../../lib/day';
+import { db } from '../../lib/db/db';
+import { updateProfile } from '../../lib/db/profileRepo';
 import { formatGrouped, formatNum } from '../../lib/format';
 import { ACTIVITY_OPTIONS, GOAL_OPTIONS, MIN_SAFE_KCAL } from '../../lib/nutrition/constants';
 import type { NormKey, Norms } from '../../lib/nutrition/norms';
@@ -16,6 +20,7 @@ import type { Profile } from '../../lib/nutrition/types';
 import { plural } from '../../lib/plural';
 import { Answer } from '../../ui/Answer';
 import { ButtonLink } from '../../ui/button';
+import { inputClass } from '../../ui/buttonVariants';
 import { Cell, Cells } from '../../ui/Cells';
 import { Warning } from '../../ui/controls';
 import { Fold, TrayText } from '../../ui/Fold';
@@ -124,6 +129,32 @@ function HowCounted({ norms, profile }: { norms: Norms; profile: Profile }) {
   );
 }
 
+/** When a day of the diary ends: who goes to bed at four writes the late snack to the evening before. */
+function DayEnd({ hour }: { hour: number }) {
+  return (
+    <Fold icon={MoonStar} tint="water" title="День заканчивается" hint={dayEndText(hour)}>
+      <div className="grid gap-2.5">
+        <select
+          aria-label="День заканчивается"
+          value={hour}
+          onChange={(e) => void updateProfile(db, { dayEndHour: Number(e.target.value) })}
+          className={inputClass()}
+        >
+          {DAY_ENDS.map((h) => (
+            <option key={h} value={h}>
+              {dayEndText(h)}
+            </option>
+          ))}
+        </select>
+        <TrayText>
+          Еда, вода и вес, записанные ночью до этого часа, попадают на прошлый день. В «Деньгах»
+          день обычный, как в банке.
+        </TrayText>
+      </div>
+    </Fold>
+  );
+}
+
 export function ProfilePage() {
   // today's norm: with today's Apple Watch activity when it is on (NUTRITION_MATH §13)
   const today = useToday();
@@ -205,6 +236,7 @@ export function ProfilePage() {
         <nav aria-label="Настройки">
           <Panel lines>
             <LowLine to="/profile/watch" icon={Watch} tint="move" title="Apple Watch и Здоровье" />
+            <DayEnd hour={readDayEnd(profile.dayEndHour)} />
             <LowLine
               to="/profile/data"
               icon={DatabaseBackup}

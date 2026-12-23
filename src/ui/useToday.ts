@@ -1,11 +1,12 @@
 import { useSyncExternalStore } from 'react';
 import { localDateString } from '../lib/date';
+import { currentDay, onDayEnd } from '../lib/day';
 
 const TICK_MS = 30_000;
 
 /**
  * Calls `check` whenever the app may have woken up: iOS keeps a home-screen app in memory for days
- * and resumes it without a reload. The timer covers midnight and the cases where Safari fires no event.
+ * and resumes it without a reload. The timer covers the new day and the cases where Safari fires no event.
  */
 export function onWake(check: () => void): () => void {
   document.addEventListener('visibilitychange', check);
@@ -20,12 +21,24 @@ export function onWake(check: () => void): () => void {
   };
 }
 
-/** The hour of the clock, 0–23: the app opened in the morning offers lunch at noon by itself. */
-export function useHour(): number {
-  return useSyncExternalStore(onWake, () => new Date().getHours());
+const MINUTE = 60_000;
+
+/** The clock, up to the next whole minute: a screen left open follows it. */
+export function useMinute(): number {
+  return useSyncExternalStore(onWake, () => Math.ceil(Date.now() / MINUTE)) * MINUTE;
 }
 
-/** Today's local date; the screen re-renders by itself when a new day starts. */
+function onNewDay(check: () => void): () => void {
+  const stops = [onWake(check), onDayEnd(check)];
+  return () => stops.forEach((stop) => stop());
+}
+
+/** Today for food, water and weight: it ends in the morning (lib/day.ts). Re-renders when a new day starts. */
 export function useToday(): string {
+  return useSyncExternalStore(onNewDay, currentDay);
+}
+
+/** Today of the calendar: for money, as in the bank. */
+export function useCalendarToday(): string {
   return useSyncExternalStore(onWake, () => localDateString());
 }

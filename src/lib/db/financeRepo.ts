@@ -1,6 +1,6 @@
 // «Деньги»: saving a package from Claude, showing what it will change, undoing the last one.
 // Rules: docs/FINANCE_MATH.md §1 (the package is the full truth for each account within its period).
-import { makeRateBook, type RateBook } from '../finance/convert';
+import { makeRateBook, USD_STABLE, type RateBook } from '../finance/convert';
 import { coveredBy, type FinancePackage, type PackageTx } from '../finance/pkg';
 import type { FinAccount, FinImport, FinRate, FinSnapshot, FinTx } from '../finance/types';
 import { formatShortDate, localDateString } from '../date';
@@ -15,6 +15,8 @@ export type ImportPlanAccount = {
   periods: { from: string; to: string }[];
   added: number;
   removed: number;
+  /** Of them: spam and small change that the new package leaves out on purpose */
+  dust: number;
   /** First and last day of the operations that disappear */
   removedDates?: { from: string; to: string };
   kept: number;
@@ -27,6 +29,7 @@ export type ImportPlan = {
   accounts: ImportPlanAccount[];
   added: number;
   removed: number;
+  dust: number;
   kept: number;
   changed: number;
   balances: number;
@@ -105,6 +108,13 @@ async function compareAccount(db: TrackerDB, pkg: FinancePackage, account: strin
   };
 }
 
+/** The instructions for Claude leave out dust, spam and gas below this many dollars (FINANCE_MATH §1) */
+const DUST_USD = 0.3;
+const isDust = (t: FinTx) => {
+  const usd = t.usd ?? (USD_STABLE.has(t.currency) ? t.amount : undefined);
+  return usd !== undefined && Math.abs(usd) < DUST_USD;
+};
+
 /** Fewer disappearing operations than this are usual (cancelled holds and the like) */
 const MANY_REMOVED = 10;
 /** A new account with this many operations of a saved one is probably the same account */
@@ -128,6 +138,9 @@ export async function planImport(
     const c = await compareAccount(db, pkg, acc.id);
     const isNew = !knownIds.has(acc.id);
     const goneDates = c.gone.map((t) => t.date).sort();
+    // an older package may hold hundreds of spam receipts: only what is worth something is a risk
+    const lost = c.gone.filter((t) => !isDust(t));
+    const lostDates = lost.map((t) => t.date).sort();
     const removedDates = goneDates[0]
       ? { from: goneDates[0], to: goneDates.at(-1) as string }
       : undefined;
@@ -137,17 +150,18 @@ export async function planImport(
       periods: c.periods.map(({ from, to }) => ({ from, to })),
       added: c.added,
       removed: c.gone.length,
+      dust: c.gone.length - lost.length,
       ...(removedDates ? { removedDates } : {}),
       kept: c.kept,
       changed: c.changed,
       isNew,
     });
     if (
-      removedDates &&
-      (c.gone.length >= MANY_REMOVED || c.gone.length > c.added + c.kept + c.changed)
+      lostDates[0] &&
+      (lost.length >= MANY_REMOVED || lost.length > c.added + c.kept + c.changed)
     ) {
       risks.push(
-        `Со счёта «${acc.name}» исчезнет операций: ${c.gone.length} (${formatShortDate(removedDates.from, today)} – ${formatShortDate(removedDates.to, today)}). В новом пакете их нет.`,
+        `Со счёта «${acc.name}» исчезнет операций: ${lost.length} (${formatShortDate(lostDates[0], today)} – ${formatShortDate(lostDates.at(-1) as string, today)}). В новом пакете их нет.`,
       );
     }
     if (isNew && c.incoming.length >= LOOKALIKE_MIN) {
@@ -168,12 +182,13 @@ export async function planImport(
       }
     }
   }
-  const sum = (key: 'added' | 'removed' | 'kept' | 'changed') =>
+  const sum = (key: 'added' | 'removed' | 'dust' | 'kept' | 'changed') =>
     rows.reduce((total, r) => total + r[key], 0);
   return {
     accounts: rows,
     added: sum('added'),
     removed: sum('removed'),
+    dust: sum('dust'),
     kept: sum('kept'),
     changed: sum('changed'),
     balances: pkg.balances.length,

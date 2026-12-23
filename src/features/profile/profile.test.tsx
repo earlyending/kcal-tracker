@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../app/App';
 import { createBackup, parseBackup } from '../../lib/backup/backup';
 import { localDateString } from '../../lib/date';
+import { currentDay } from '../../lib/day';
 import { db } from '../../lib/db/db';
 import { saveProfileWithWeight } from '../../lib/db/profileRepo';
 import type { Profile } from '../../lib/nutrition/types';
@@ -28,7 +29,7 @@ const example: Profile = {
   goal: 'lose',
   rateKgPerWeek: 0.5,
 };
-const today = localDateString();
+const today = currentDay();
 
 const renderAt = (path: string) =>
   render(

@@ -17,7 +17,7 @@ import { Fold, TrayText } from '../../ui/Fold';
 import { Panel } from '../../ui/Panel';
 import { Pill } from '../../ui/Pills';
 import { PartsBar } from '../../ui/Bar';
-import { useToday } from '../../ui/useToday';
+import { useCalendarToday } from '../../ui/useToday';
 import { GROUPS } from './look';
 import { SumField, TextLink } from './parts';
 import type { TxContext } from './TxList';
@@ -64,7 +64,7 @@ export function RunwayPanel({
   /** What the settings hold under RUNWAY_KEYS */
   saved: { months: unknown; plan: unknown };
 }) {
-  const today = useToday();
+  const today = useCalendarToday();
   const chosen = readBasis(saved.months);
   const plan = readSpendPlan(saved.plan);
   const setBasis = (value: Basis) => void db.settings.put({ key: RUNWAY_KEYS.months, value });

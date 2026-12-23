@@ -1,7 +1,7 @@
 import { formatShortDate } from '../../lib/date';
 import type { Recurring } from '../../lib/finance/recurring';
 import { Button } from '../../ui/button';
-import { useToday } from '../../ui/useToday';
+import { useCalendarToday } from '../../ui/useToday';
 import { TxList, type TxContext } from './TxList';
 import { amountText } from './words';
 
@@ -18,7 +18,7 @@ export function RecurringDetails({
   ctx: TxContext;
   onHide: () => void;
 }) {
-  const today = useToday();
+  const today = useCalendarToday();
   const { currency } = r.last;
   return (
     <div className="grid gap-3">

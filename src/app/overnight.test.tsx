@@ -82,7 +82,7 @@ describe('left open overnight', () => {
       expect((await db.water.toArray()).map((w) => w.date)).toEqual(['2026-12-22']),
     );
     const main = screen.getByRole('main');
-    // 08:15: the wide button follows the clock too
+    // a new day begins with breakfast
     await user.click(await within(main).findByRole('link', { name: 'Записать завтрак' }));
     await user.click(await screen.findByRole('link', { name: 'Быстрая запись' }));
     expect((await quickAdd(user))?.date).toBe('2026-12-22');
@@ -105,12 +105,39 @@ describe('left open overnight', () => {
     expect((await quickAdd(user))?.date).toBe('2026-12-19');
   });
 
-  it('a short break over midnight keeps the evening entry on its day', async () => {
+  it('after midnight it is still the same day, until six in the morning', async () => {
     const user = userEvent.setup();
-    vi.setSystemTime(new Date(2026, 11, 21, 23, 58));
+    vi.setSystemTime(new Date(2026, 11, 22, 4, 10));
+    renderAt('/');
+    expect(await screen.findByText('21 декабря')).toBeInTheDocument();
+    await user.click(await screen.findByRole('link', { name: 'Перекус: добавить продукт' }));
+    await user.click(await screen.findByRole('link', { name: 'Быстрая запись' }));
+    expect(screen.queryByTestId('day-note')).toBeNull();
+    expect(await quickAdd(user)).toMatchObject({ date: '2026-12-21', meal: 'snack' });
+    // written on its own day: no other date is named
+    await user.click(await screen.findByRole('button', { name: 'Перекус: действия' }));
+    expect(await screen.findByText(/Записано в 04:10/)).toBeInTheDocument();
+  });
+
+  it('the hour is chosen in «Профиль»: at midnight the new day comes at once', async () => {
+    const user = userEvent.setup();
+    vi.setSystemTime(new Date(2026, 11, 22, 1, 0));
+    renderAt('/profile');
+    await user.click(await screen.findByRole('button', { name: /^День заканчивается/ }));
+    const hour = screen.getByRole('combobox', { name: 'День заканчивается' });
+    expect(hour).toHaveDisplayValue('в 6:00');
+    await user.selectOptions(hour, 'в полночь');
+    await waitFor(async () => expect((await db.profile.get('me'))?.dayEndHour).toBe(0));
+    await user.click(screen.getByRole('link', { name: 'Дневник' }));
+    expect(await screen.findByText('22 декабря')).toBeInTheDocument();
+  });
+
+  it('a short break over the end of the day keeps the entry on its day', async () => {
+    const user = userEvent.setup();
+    vi.setSystemTime(new Date(2026, 11, 22, 5, 58));
     renderAt('/quick?date=2026-12-21&meal=snack');
     await screen.findByLabelText('Калории');
-    resumeAt(new Date(2026, 11, 22, 0, 3));
+    resumeAt(new Date(2026, 11, 22, 6, 3));
     expect(await screen.findByTestId('day-note')).toHaveTextContent('вчера');
     expect((await quickAdd(user))?.date).toBe('2026-12-21');
   });

@@ -1,5 +1,5 @@
 import { Apple, Moon, Sun, Sunrise } from 'lucide-react';
-import type { Meal } from '../../lib/db/types';
+import type { LogEntry, Meal } from '../../lib/db/types';
 import type { Icon } from '../../ui/icon';
 
 /** Order of the diary: as they are eaten during the day. The colour of a meal has its own name (tint.ts). */
@@ -12,28 +12,35 @@ export const MEAL_ICONS: Record<Meal, Icon> = {
   dinner: Moon,
 };
 
-/** The hour when a main meal is over; a snack has no hour. */
-const MAIN_MEALS = [
-  { meal: 'breakfast', until: 11 },
-  { meal: 'lunch', until: 16 },
-  { meal: 'dinner', until: 24 },
-] as const;
-/** Before this hour it is still last night. */
-const NIGHT_UNTIL = 4;
+/** The list the app goes by; a snack comes when it is over. */
+const MAIN_MEALS: readonly Meal[] = ['breakfast', 'lunch', 'dinner'];
+/** One more food within an hour belongs to the same meal. */
+const SAME_MEAL_MS = 60 * 60_000;
 
 /**
- * The meal of the wide button: the first empty main meal that is not over yet, otherwise a snack.
- * Without `hour` it is another day, where the clock says nothing: its first empty main meal.
+ * The meal that «Добавить» and the wide button offer. By the list, not by the clock: who gets up at two has
+ * breakfast at two. Breakfast, then the one after the last written one, after dinner a snack.
+ * On a past day the first empty one: there the holes are filled.
  */
-export function nextMeal(filled: ReadonlySet<Meal>, hour?: number): Meal {
-  if (hour !== undefined && hour < NIGHT_UNTIL) return 'snack';
-  const next = MAIN_MEALS.find(
-    ({ meal, until }) => !filled.has(meal) && (hour === undefined || hour < until),
+export function nextMeal(
+  entries: readonly Pick<LogEntry, 'meal' | 'createdAt'>[],
+  now: number,
+  past = false,
+): Meal {
+  const last = entries.reduce<(typeof entries)[number] | undefined>(
+    (a, b) => (a && a.createdAt >= b.createdAt ? a : b),
+    undefined,
   );
-  return next?.meal ?? 'snack';
+  if (last && now - last.createdAt < SAME_MEAL_MS) return last.meal;
+  const filled = new Set(entries.map((e) => e.meal));
+  const at = past
+    ? MAIN_MEALS.findIndex((m) => !filled.has(m))
+    : MAIN_MEALS.findLastIndex((m) => filled.has(m)) + 1;
+  return MAIN_MEALS[at] ?? 'snack';
 }
 
-/** Is the time of this meal over? Then an empty one is «не записан». */
-export function isMealOver(meal: Meal, hour: number): boolean {
-  return MAIN_MEALS.some((m) => m.meal === meal && hour >= m.until);
+/** Was an empty main meal left out? Then it is «не записан»: the day is over or a later one is written. */
+export function isMealOver(meal: Meal, filled: readonly Meal[], past: boolean): boolean {
+  const at = MAIN_MEALS.indexOf(meal);
+  return at >= 0 && (past || MAIN_MEALS.slice(at + 1).some((m) => filled.includes(m)));
 }

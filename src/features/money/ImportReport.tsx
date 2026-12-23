@@ -8,7 +8,7 @@ import { Switch, Warning } from '../../ui/controls';
 import { ConfirmDialog } from '../../ui/dialog';
 import { Panel } from '../../ui/Panel';
 import { ScreenTitle } from '../../ui/ScreenTitle';
-import { useToday } from '../../ui/useToday';
+import { useCalendarToday } from '../../ui/useToday';
 import { Facts, Stack } from './parts';
 import { txTitle } from './txUtils';
 import type { Importer } from './useImporter';
@@ -30,7 +30,7 @@ function periodText(a: ImportPlanAccount, today: string): string {
 
 /** What a package changes, before anything is saved; or why it could not be read. */
 export function ImportReport({ importer }: { importer: Importer }) {
-  const today = useToday();
+  const today = useCalendarToday();
   const [confirmRisk, setConfirmRisk] = useState(false);
   const { plan, error, manual, busy } = importer;
   return (
@@ -81,6 +81,7 @@ export function ImportReport({ importer }: { importer: Importer }) {
                   ['Без изменений', plan.kept],
                   plan.changed > 0 && ['Изменится тип или категория', plan.changed],
                   plan.removed > 0 && ['Уберётся, их нет в новом пакете', plan.removed],
+                  plan.dust > 0 && ['Из них мелочь дешевле 0,3 $', plan.dust],
                   ['Остатков', plan.balances],
                   ['Курсов', plan.rates],
                 ]}

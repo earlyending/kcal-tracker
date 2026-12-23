@@ -8,13 +8,13 @@ import { FieldLabel, Switch, TextInput } from '../../ui/controls';
 import { Panel, PanelStrip } from '../../ui/Panel';
 import { ScreenTitle } from '../../ui/ScreenTitle';
 import { useToast } from '../../ui/Toast';
-import { useToday } from '../../ui/useToday';
+import { useCalendarToday } from '../../ui/useToday';
 import { Stack } from './parts';
 import { useMoneyData } from './useMoney';
 
 /** /money/start — «Начало учёта»: from which day and which accounts count. Nothing is deleted. */
 export function StartPage() {
-  const today = useToday();
+  const today = useCalendarToday();
   const toast = useToast();
   const data = useMoneyData();
   if (!data) return null;

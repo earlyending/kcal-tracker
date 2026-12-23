@@ -21,7 +21,7 @@ import { Pill } from '../../ui/Pills';
 import { ScreenTitle } from '../../ui/ScreenTitle';
 import { useToast } from '../../ui/Toast';
 import { useOnce } from '../../ui/useOnce';
-import { useToday } from '../../ui/useToday';
+import { useCalendarToday } from '../../ui/useToday';
 import { CategorySelect } from './CategorySelect';
 import { shortCategory } from './look';
 import { Notice, Stack } from './parts';
@@ -54,7 +54,7 @@ export function ManualTxPage() {
 function ManualForm({ data, previous }: { data: MoneyData; previous?: FinTx }) {
   const navigate = useNavigate();
   const toast = useToast();
-  const today = useToday();
+  const today = useCalendarToday();
   const [busy, once] = useOnce();
   const newest = [...data.txs].sort(byNewest);
   const lastManual = newest.find((t) => t.account === MANUAL_ACCOUNT);

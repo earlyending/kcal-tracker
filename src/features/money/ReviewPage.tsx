@@ -31,7 +31,7 @@ import { EmptyPanel, Panel, PanelStrip } from '../../ui/Panel';
 import { ScreenTitle } from '../../ui/ScreenTitle';
 import { PartsBar } from '../../ui/Bar';
 import { tintColor } from '../../ui/tint';
-import { useToday } from '../../ui/useToday';
+import { useCalendarToday } from '../../ui/useToday';
 import { ClaudePanel } from './ClaudePanel';
 import { categoryLook, shortCategory, txLook } from './look';
 import { Notice, RecordRow, Stack, TrayList } from './parts';
@@ -55,7 +55,7 @@ export function ReviewPage() {
 }
 
 function ReviewScreen({ data }: { data: MoneyData }) {
-  const today = useToday();
+  const today = useCalendarToday();
   const [params, setParams] = useSearchParams();
   const [currency] = useViewCurrency();
   const [claude, setClaude] = useState(false);
@@ -166,7 +166,7 @@ function Verdict({
   period: Period;
   ctx: TxContext;
 }) {
-  const today = useToday();
+  const today = useCalendarToday();
   const { scope, saving } = review;
   const money = (v: number) => moneyText(v, ctx.currency);
   const much = muchOf(review);

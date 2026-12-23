@@ -7,7 +7,7 @@ import type { ViewCurrency } from '../../lib/finance/convert';
 import { addMonths } from '../../lib/finance/recurring';
 import { formatNum } from '../../lib/format';
 import { Panel, PanelStrip } from '../../ui/Panel';
-import { useToday } from '../../ui/useToday';
+import { useCalendarToday } from '../../ui/useToday';
 import { useWidth } from '../stats/useWidth';
 import { axisUnit } from './axisUnit';
 import { monthOf, monthShort, moneyText, shortDate } from './words';
@@ -40,7 +40,7 @@ export function HistoryPanel({
   points: CapitalPoint[];
   currency: ViewCurrency;
 }) {
-  const today = useToday();
+  const today = useCalendarToday();
   const [ref, width] = useWidth();
   const [active, setActive] = useState<number>();
   const first = points[0] as CapitalPoint;

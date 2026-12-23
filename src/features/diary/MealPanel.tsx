@@ -269,7 +269,7 @@ export function MealPanel({
   );
 }
 
-/** Meals without foods stand together, one low row each; the whole row opens «Добавить». «не записан»: its time is over. */
+/** Meals without foods stand together, one low row each; the whole row opens «Добавить». «не записан»: it was left out. */
 export function EmptyMeals({
   meals,
   isOver,

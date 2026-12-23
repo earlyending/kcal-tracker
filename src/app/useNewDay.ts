@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { localDateString } from '../lib/date';
+import { currentDay } from '../lib/day';
 import { onWake } from '../ui/useToday';
 
-/** A shorter break is still the same evening: 23:58 → 00:03 must not move the entry to the new day. */
+/** A shorter break is still the same evening: 5:58 → 6:03 must not move the entry to the new day. */
 export const AWAY_MS = 30 * 60_000;
 
 /**
@@ -30,7 +30,7 @@ export function useNewDay() {
   });
 
   useEffect(() => {
-    let sessionDay = localDateString();
+    let sessionDay = currentDay();
     let seenAt = Date.now();
     return onWake(() => {
       if (document.visibilityState === 'hidden') return;
@@ -38,7 +38,7 @@ export function useNewDay() {
       const away = now - seenAt >= AWAY_MS;
       seenAt = now;
       if (!away) return;
-      const today = localDateString();
+      const today = currentDay();
       if (today === sessionDay) return;
       const { location: at, navigate: go } = current.current;
       const search = withoutStaleDay(at.search, sessionDay);

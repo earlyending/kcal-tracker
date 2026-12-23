@@ -23,7 +23,7 @@ import { EmptyPanel, Panel } from '../../ui/Panel';
 import { Bar, PartsBar } from '../../ui/Bar';
 import { tintColor } from '../../ui/tint';
 import { useToast } from '../../ui/Toast';
-import { useToday } from '../../ui/useToday';
+import { useCalendarToday } from '../../ui/useToday';
 import { AccountsPanel } from './AccountsPanel';
 import { HistoryPanel } from './HistoryPanel';
 import { GROUPS, GROUP_ORDER, assetLook } from './look';
@@ -63,7 +63,7 @@ export function CapitalSection({
   oldest?: string;
   newest?: string;
 }) {
-  const today = useToday();
+  const today = useCalendarToday();
   const toast = useToast();
   const saved = useLiveQuery(async () => {
     const [debts, months, plan] = await db.settings.bulkGet([

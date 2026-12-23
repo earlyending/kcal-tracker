@@ -4,7 +4,7 @@ import type { ViewCurrency } from '../../lib/finance/convert';
 import { MANUAL_ACCOUNT } from '../../lib/db/manualRepo';
 import type { FinAccount, FinBalance } from '../../lib/finance/types';
 import { Panel, PanelStrip } from '../../ui/Panel';
-import { useToday } from '../../ui/useToday';
+import { useCalendarToday } from '../../ui/useToday';
 import { accountLook, assetLook } from './look';
 import { RecordRow } from './parts';
 import { holdsText, moneyText, shortDate } from './words';
@@ -26,7 +26,7 @@ export function AccountsPanel({
   newestBalance?: string;
   countDebts: boolean;
 }) {
-  const today = useToday();
+  const today = useCalendarToday();
   const rows = accounts
     .map((a) => {
       const own = holdings.filter((h) => h.account.id === a.id);

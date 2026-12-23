@@ -128,31 +128,44 @@ describe('mealLine (NUTRITION_MATH §15)', () => {
 });
 
 describe('nextMeal', () => {
-  const next = (hour: number | undefined, ...filled: Meal[]) => nextMeal(new Set(filled), hour);
-  it('the first empty main meal that is not over yet', () => {
-    expect(next(7)).toBe('breakfast');
-    expect(next(10, 'breakfast')).toBe('lunch');
-    expect(next(11)).toBe('lunch'); // breakfast is over
-    expect(next(16, 'breakfast')).toBe('dinner');
-    expect(next(16, 'breakfast', 'lunch', 'snack')).toBe('dinner');
-    expect(next(23)).toBe('dinner');
+  const HOUR = 60 * 60_000;
+  const now = new Date(2026, 11, 23, 14, 0).getTime();
+  /** Meals written 5, 4, 3… hours ago, the last one 3 hours ago */
+  const written = (...meals: Meal[]) =>
+    meals.map((meal, i) => ({ meal, createdAt: now - (meals.length - i + 2) * HOUR }));
+  it('goes by the list, whatever the clock says', () => {
+    expect(nextMeal([], now)).toBe('breakfast');
+    expect(nextMeal([], new Date(2026, 11, 23, 23, 30).getTime())).toBe('breakfast');
+    expect(nextMeal(written('breakfast'), now)).toBe('lunch');
+    expect(nextMeal(written('breakfast', 'lunch'), now)).toBe('dinner');
+    expect(nextMeal(written('breakfast', 'lunch', 'dinner'), now)).toBe('snack');
+    expect(nextMeal(written('dinner', 'snack'), now)).toBe('snack');
   });
-  it('otherwise a snack; at night too', () => {
-    expect(next(21, 'dinner')).toBe('snack');
-    expect(next(21, 'dinner', 'snack')).toBe('snack');
-    expect(next(3)).toBe('snack');
+  it('a meal that was left out is not offered again; a snack changes nothing', () => {
+    expect(nextMeal(written('lunch'), now)).toBe('dinner');
+    expect(nextMeal(written('snack'), now)).toBe('breakfast');
+    expect(nextMeal(written('breakfast', 'snack'), now)).toBe('lunch');
   });
-  it('another day: its first empty main meal', () => {
-    expect(next(undefined)).toBe('breakfast');
-    expect(next(undefined, 'breakfast', 'dinner')).toBe('lunch');
-    expect(next(undefined, 'breakfast', 'lunch', 'dinner')).toBe('snack');
+  it('within an hour one more food goes to the same meal', () => {
+    const at = (minutes: number) => [
+      ...written('breakfast'),
+      { meal: 'lunch' as const, createdAt: now - minutes * 60_000 },
+    ];
+    expect(nextMeal(at(0), now)).toBe('lunch');
+    expect(nextMeal(at(59), now)).toBe('lunch');
+    expect(nextMeal(at(60), now)).toBe('dinner');
   });
-  it('«не записан» only when the time of a main meal is over', () => {
-    expect(isMealOver('breakfast', 10)).toBe(false);
-    expect(isMealOver('breakfast', 11)).toBe(true);
-    expect(isMealOver('lunch', 15)).toBe(false);
-    expect(isMealOver('dinner', 23)).toBe(false);
-    expect(isMealOver('dinner', 24)).toBe(true); // a past day
-    expect(isMealOver('snack', 24)).toBe(false);
+  it('a past day: its first empty main meal', () => {
+    expect(nextMeal([], now, true)).toBe('breakfast');
+    expect(nextMeal(written('breakfast', 'dinner'), now, true)).toBe('lunch');
+    expect(nextMeal(written('breakfast', 'lunch', 'dinner'), now, true)).toBe('snack');
+  });
+  it('«не записан»: a later main meal is written or the day is over', () => {
+    expect(isMealOver('breakfast', [], false)).toBe(false);
+    expect(isMealOver('breakfast', ['snack'], false)).toBe(false);
+    expect(isMealOver('breakfast', ['lunch'], false)).toBe(true);
+    expect(isMealOver('dinner', ['breakfast', 'lunch'], false)).toBe(false);
+    expect(isMealOver('dinner', [], true)).toBe(true);
+    expect(isMealOver('snack', ['dinner'], true)).toBe(false);
   });
 });

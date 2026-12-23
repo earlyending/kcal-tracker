@@ -23,9 +23,9 @@ const TABS: Tab[] = [
 
 /** Bottom bar (DESIGN.md): own drawings, an outline at rest, filled white when open. Safe area below. */
 export function BottomNav() {
-  const { date, today } = useDiaryParams();
+  const { date, today, next } = useDiaryParams();
   // the open day goes along: «Добавить» pressed on yesterday's diary must not write to today
-  const day = date === today ? '' : diaryQuery(date);
+  const day = next ? diaryQuery(date, next) : date === today ? '' : diaryQuery(date);
   // the vitamins are a page of «Профиль», but keep their old address
   const inProfile = useLocation().pathname.startsWith('/micros');
   return (

@@ -23,7 +23,7 @@ import { PartsBar } from '../../ui/Bar';
 import { tintColor } from '../../ui/tint';
 import { useFold } from '../../ui/useFold';
 import { useToast } from '../../ui/Toast';
-import { useToday } from '../../ui/useToday';
+import { useCalendarToday } from '../../ui/useToday';
 import { CategorySelect } from './CategorySelect';
 import { categoryLook, shortCategory } from './look';
 import { Notice, Stack, SumField, TextLink } from './parts';
@@ -262,7 +262,7 @@ export function BudgetSection({
   onPeriod: (p: Period) => void;
   newest?: string;
 }) {
-  const today = useToday();
+  const today = useCalendarToday();
   const toast = useToast();
   const [adding, setAdding] = useState(false);
   const { budgets } = data;

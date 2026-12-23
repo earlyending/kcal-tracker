@@ -18,7 +18,7 @@ export function FormFoot({ line, children }: { line?: ReactNode; children: React
   return (
     <div
       // after: a line of the page never shows between the foot and the bar
-      className="bg-bg border-border after:bg-bg after:absolute after:inset-x-0 after:top-full after:h-1 sticky -bottom-6 z-10 -mx-4 -mb-6 grid gap-2 border-t px-4 py-2 [@media(max-height:480px)]:static"
+      className="bg-bg border-border after:bg-bg after:absolute after:inset-x-0 after:top-full after:h-1 sticky -bottom-6 z-10 -mx-4 -mb-6 grid grid-cols-[minmax(0,1fr)] gap-2 border-t px-4 py-2 [@media(max-height:480px)]:static"
       data-foot={line === undefined ? '' : 'line'}
       data-testid="form-foot"
     >

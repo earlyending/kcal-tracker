@@ -11,7 +11,7 @@ import { applyImport } from '../lib/db/financeRepo';
 import { db } from '../lib/db/db';
 import { saveProfileWithWeight } from '../lib/db/profileRepo';
 import { parsePackage } from '../lib/finance/pkg';
-import { localDateString } from '../lib/date';
+import { currentDay } from '../lib/day';
 import foodsJson from '../../public/data/foods.ru.json?raw';
 
 vi.mock('virtual:pwa-register/react', () => ({
@@ -22,7 +22,7 @@ vi.mock('virtual:pwa-register/react', () => ({
   }),
 }));
 
-const today = localDateString();
+const today = currentDay();
 beforeEach(async () => {
   vi.stubGlobal('fetch', () => Promise.resolve(new Response(foodsJson, { status: 200 })));
   vi.spyOn(console, 'error').mockImplementation(() => undefined); // React prints caught errors

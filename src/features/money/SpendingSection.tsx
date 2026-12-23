@@ -12,7 +12,7 @@ import { LowLine } from '../../ui/Line';
 import { EmptyPanel, Panel } from '../../ui/Panel';
 import { scrollPageToPanel, scrollPageToTop } from '../../ui/scroll';
 import { PartsBar, type BarPart } from '../../ui/Bar';
-import { useToday } from '../../ui/useToday';
+import { useCalendarToday } from '../../ui/useToday';
 import { CategoriesPanel } from './CategoriesPanel';
 import { categoryLook, shortCategory } from './look';
 import { useFilePicker } from './useFilePicker';
@@ -45,7 +45,7 @@ export function SpendingSection({
   newest?: string;
   importer: Importer;
 }) {
-  const today = useToday();
+  const today = useCalendarToday();
   const [open, setOpen] = useState<string>();
   const [fileField, pickFile] = useFilePicker(importer.readFile);
   const { oldest, newest: covered } = coverage(data.txs);

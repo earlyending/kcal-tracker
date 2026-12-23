@@ -12,7 +12,7 @@ import { Button } from '../../ui/button';
 import { cn } from '../../ui/cn';
 import { Segmented } from '../../ui/controls';
 import { EmptyPanel, Panel } from '../../ui/Panel';
-import { useToday } from '../../ui/useToday';
+import { useCalendarToday } from '../../ui/useToday';
 import { accountLook } from './look';
 import { RecordRow, Stack } from './parts';
 import { PeriodTitle } from './PeriodTitle';
@@ -54,7 +54,7 @@ export function OpsPage() {
   const { key } = useLocation();
   const [direct] = useState(key === 'default');
   const [shown, setShown] = useState(PAGE);
-  const today = useToday();
+  const today = useCalendarToday();
 
   const q = params.get('q') ?? '';
   // The field has its own text: a value that goes through the address comes back late and moves

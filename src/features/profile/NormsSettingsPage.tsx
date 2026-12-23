@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { db } from '../../lib/db/db';
 import { updateProfile } from '../../lib/db/profileRepo';
-import { localDateString } from '../../lib/date';
+import { currentDay } from '../../lib/day';
 import { formatGrouped, formatNum, parseDecimal } from '../../lib/format';
 import {
   FAT,
@@ -90,12 +90,12 @@ function NormsForm({ profile, weightKg }: { profile: Profile; weightKg: number |
   const preview = computeNorms(
     { ...profile, proteinGPerKg, fatPercent, overrides },
     weightKg,
-    localDateString(),
+    currentDay(),
   );
   const calculated = computeNorms(
     { ...profile, proteinGPerKg, fatPercent, overrides: {} },
     weightKg,
-    localDateString(),
+    currentDay(),
   );
 
   async function save() {

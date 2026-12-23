@@ -40,4 +40,6 @@ export type Profile = {
   watch?: WatchSettings;
   /** «Порция за один раз» (NUTRITION_MATH §15). Absent = 3 meals and a snack, calculated grams. */
   portion?: Partial<PortionSettings>;
+  /** The hour when the day of the diary ends (lib/day.ts). Absent = 6. */
+  dayEndHour?: number;
 };

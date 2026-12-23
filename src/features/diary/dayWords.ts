@@ -5,6 +5,7 @@ import {
   localDateString,
   parseLocalDate,
 } from '../../lib/date';
+import { dayOf } from '../../lib/day';
 import type { LogEntry, Meal } from '../../lib/db/types';
 import { formatGrouped } from '../../lib/format';
 import type { Totals } from '../../lib/nutrition/entries';
@@ -98,8 +99,9 @@ export const wholeGrams = (v: number | undefined) =>
 export function writtenAt(createdAt: number, date: string, today: string): string {
   const at = new Date(createdAt);
   const day = localDateString(at);
+  const itsDay = day === date || dayOf(at) === date; // at 2 in the morning the day before is meant
   const time = at.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-  return `Записано ${day === date ? '' : `${formatShortDate(day, today)} `}в ${time}`;
+  return `Записано ${itsDay ? '' : `${formatShortDate(day, today)} `}в ${time}`;
 }
 
 /** The quiet line in the menu of a meal: when it was written, its protein, fat and carbs far above an even share (§15). */

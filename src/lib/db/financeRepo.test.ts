@@ -207,6 +207,32 @@ describe('import', () => {
     expect(plan.risks[0]).toContain('исчезнет операций: 12 (10 янв 2025 – 10 дек 2025)');
   });
 
+  it('spam and small change of an older package go without an alarm', async () => {
+    const usdt = (date: string, amount: number, usd?: number) => ({
+      ...t('tb', date, amount),
+      currency: 'USDT',
+      ...(usd === undefined ? {} : { usd }),
+    });
+    const spam = Array.from({ length: 40 }, (_, i) =>
+      usdt(`2025-03-${String((i % 28) + 1).padStart(2, '0')}`, 0.0001 * (i + 1)),
+    );
+    const real = usdt('2025-03-05', 250);
+    const coin = { ...t('tb', '2025-03-06', 3), currency: 'TON', usd: 0.29 };
+    await applyImport(db, pkg({ accounts: tb, transactions: [...spam, coin, real] }), 1);
+    const periods = [period('2025-03-01', '2025-03-31')];
+    const clean = await planImport(db, pkg({ accounts: tb, periods, transactions: [real] }));
+    expect(clean).toMatchObject({ removed: 41, dust: 41, kept: 1, risks: [] });
+    // the real one is lost among them: that is told, and only it is counted
+    const lost = await planImport(
+      db,
+      pkg({ accounts: tb, periods, balances: [{ account: 'tb', amount: 5, date: '2025-03-31' }] }),
+      '2026-12-22',
+    );
+    expect(lost).toMatchObject({ removed: 42, dust: 41 });
+    expect(lost.risks).toHaveLength(1);
+    expect(lost.risks[0]).toContain('исчезнет операций: 1 (5 мар 2025 – 5 мар 2025)');
+  });
+
   it('a new type or category is shown as a change, not as «without changes»', async () => {
     await applyImport(db, first, 1);
     const next = pkg({

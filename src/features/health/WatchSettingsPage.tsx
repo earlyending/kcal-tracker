@@ -29,11 +29,11 @@ const TRUST_OPTIONS = Array.from(
   },
 );
 
-function updatedLabel(at: number, today: string): string {
+function updatedLabel(at: number): string {
   const d = new Date(at);
   const time = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
   const day = localDateString(d);
-  return day === today ? `сегодня в ${time}` : `${formatShortDate(day)} в ${time}`;
+  return day === localDateString() ? `сегодня в ${time}` : `${formatShortDate(day)} в ${time}`;
 }
 
 export function WatchSettingsPage() {
@@ -90,7 +90,7 @@ function WatchSettings({ profile, weightKg }: { profile: Profile; weightKg: numb
             days.length > 0 && (
               <span data-testid="activity-updated">
                 <span className="narrow:hidden">Обновлено </span>
-                {updatedLabel(Math.max(...days.map((d) => d.updatedAt)), today)}
+                {updatedLabel(Math.max(...days.map((d) => d.updatedAt)))}
               </span>
             )
           }

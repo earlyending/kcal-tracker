@@ -180,7 +180,7 @@ describe('the day in words', () => {
     expect(within(words('Жиры')).getByTestId('bar')).toHaveStyle({ width: '100%' });
     expect(words('Углеводы')).toHaveTextContent('ещё 14 г');
     expect(within(answer).getByText(/^съедено/)).toHaveTextContent('съедено 108 %');
-    // dinner is written, breakfast too, the time of lunch is over
+    // dinner is written, breakfast too: lunch was left out
     expect(screen.getByRole('link', { name: 'Записать перекус' })).toBeInTheDocument();
     expect(screen.getByText('не записан')).toBeInTheDocument();
   });
@@ -188,14 +188,16 @@ describe('the day in words', () => {
   it('an empty day: the whole row of a meal opens «Добавить», no menu, no sums of nothing', async () => {
     renderAt('/');
     expect(await screen.findByTestId('balance')).toHaveTextContent('2 150');
-    expect(screen.getByRole('link', { name: 'Записать ужин' })).toHaveAttribute(
+    // by the list, whatever the clock says; the disc of the bar offers the same
+    expect(screen.getByRole('link', { name: 'Записать завтрак' })).toHaveAttribute(
       'href',
-      `/add?date=${TODAY}&meal=dinner`,
+      `/add?date=${TODAY}&meal=breakfast`,
     );
     expect(screen.queryByText(/^съедено/)).not.toBeInTheDocument();
     expect(screen.queryByText('За день')).not.toBeInTheDocument();
     for (const [name, meal] of [
-      ['Завтрак не записан: добавить продукт', 'breakfast'],
+      ['Добавить', 'breakfast'],
+      ['Завтрак: добавить продукт', 'breakfast'],
       ['Перекус: добавить продукт', 'snack'],
       ['Ужин: добавить продукт', 'dinner'],
     ] as const) {
@@ -343,11 +345,11 @@ describe('the open day goes along', () => {
     renderAt('/');
     const bar = await screen.findByRole('navigation', { name: 'Основная навигация' });
     const add = () => within(bar).getByRole('link', { name: 'Добавить' });
-    expect(add()).toHaveAttribute('href', '/add'); // today needs no date
+    await waitFor(() => expect(add()).toHaveAttribute('href', `/add?date=${TODAY}&meal=breakfast`));
     await user.click(screen.getByRole('button', { name: 'Предыдущий день' }));
     expect(await screen.findByRole('heading', { name: 'Вчера' })).toBeInTheDocument();
     await user.click(add());
-    expect(await screen.findByRole('radio', { name: 'Ужин' })).toBeChecked();
+    expect(await screen.findByRole('radio', { name: 'Завтрак' })).toBeChecked();
     expect(screen.getByLabelText('Записать за другой день')).toHaveValue(YESTERDAY);
     await user.click(await screen.findByRole('link', { name: 'Быстрая запись' }));
     expect(await screen.findByTestId('day-note')).toHaveTextContent('Запись на: вчера');
@@ -360,6 +362,8 @@ describe('the open day goes along', () => {
     // «Дневник» opens today again, and so does «Добавить»
     await user.click(within(bar).getByRole('link', { name: 'Дневник' }));
     expect(await screen.findByRole('heading', { name: 'Сегодня' })).toBeInTheDocument();
-    expect(add()).toHaveAttribute('href', '/add');
+    await waitFor(() =>
+      expect(add()).toHaveAttribute('href', `/add?date=${TODAY}&meal=breakfast`),
+    );
   });
 });

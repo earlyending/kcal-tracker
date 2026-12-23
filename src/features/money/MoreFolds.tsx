@@ -21,7 +21,7 @@ import { Button } from '../../ui/button';
 import { cn } from '../../ui/cn';
 import { Fold, TrayText } from '../../ui/Fold';
 import { Key, PartsBar } from '../../ui/Bar';
-import { useToday } from '../../ui/useToday';
+import { useCalendarToday } from '../../ui/useToday';
 import { incomeLook } from './look';
 import { Facts, RecordRow, TrayList } from './parts';
 import type { TxContext } from './TxList';
@@ -106,7 +106,7 @@ export function WeekFold({
   oldest?: string;
   newest?: string;
 }) {
-  const today = useToday();
+  const today = useCalendarToday();
   const [back, setBack] = useState(0);
   const thisMonday = mondayOf(today);
   const from = addDays(thisMonday, -7 * back);
@@ -260,7 +260,7 @@ export function MonthsFold({
   /** The last day in the statements; `newest` may be a purchase written by hand later */
   covered?: string;
 }) {
-  const today = useToday();
+  const today = useCalendarToday();
   const months = chartMonths(period, oldest, newest);
   if (months.length < 2) return null;
   const rows = monthlyTotals(txs, months, ctx.currency, ctx.book);

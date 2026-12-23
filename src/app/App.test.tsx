@@ -7,6 +7,7 @@ import { App } from './App';
 import { db } from '../lib/db/db';
 import { saveProfileWithWeight } from '../lib/db/profileRepo';
 import { addDays, formatLongDate, localDateString } from '../lib/date';
+import { currentDay } from '../lib/day';
 import { addQuickEntry } from '../lib/db/diaryRepo';
 import { formatGrouped } from '../lib/format';
 import { weekDates } from '../lib/nutrition/stats';
@@ -135,7 +136,7 @@ describe('first launch (onboarding)', () => {
         .getAllByRole('listitem')
         .map((li) => li.textContent),
     ).toEqual(['Белкиещё 144\u00a0г', 'Жирыещё 64\u00a0г', 'Углеводыещё 265\u00a0г']);
-    expect(await db.weights.toArray()).toEqual([{ date: localDateString(), kg: 80 }]);
+    expect(await db.weights.toArray()).toEqual([{ date: currentDay(), kg: 80 }]);
   });
 
   it('accepts a comma in the weight', async () => {
@@ -154,7 +155,7 @@ describe('first launch (onboarding)', () => {
 
 describe('with a saved profile', () => {
   beforeEach(async () => {
-    await saveProfileWithWeight(db, example, 80, localDateString());
+    await saveProfileWithWeight(db, example, 80, currentDay());
   });
 
   it('shows the five tabs and the norm on the diary', async () => {
@@ -244,7 +245,7 @@ describe('with a saved profile', () => {
 
 describe('diary flow', () => {
   beforeEach(async () => {
-    await saveProfileWithWeight(db, example, 80, localDateString());
+    await saveProfileWithWeight(db, example, 80, currentDay());
   });
 
   it('search «гречка» → 150 g for lunch → diary shows kcal and «осталось»; delete + undo', async () => {
@@ -269,7 +270,7 @@ describe('diary flow', () => {
     expect(await screen.findByText('Гречка (крупа, сухая)')).toBeInTheDocument();
     expect(screen.getByTestId('balance')).toHaveTextContent('1 691'); // 2210 − 519
     const [entry] = await db.log.toArray();
-    expect(entry).toMatchObject({ meal: 'lunch', grams: 150, date: localDateString() });
+    expect(entry).toMatchObject({ meal: 'lunch', grams: 150, date: currentDay() });
     expect(entry?.snapshot.per100g.kcal).toBe(346);
 
     // Search now lists it under «Недавние»
@@ -301,7 +302,7 @@ describe('diary flow', () => {
 
   it('«Как вчера» copies yesterday’s meal into an empty one; arrows change the day', async () => {
     const user = userEvent.setup();
-    const today = localDateString();
+    const today = currentDay();
     await db.log.add({
       id: 'y1',
       date: addDays(today, -1),
@@ -348,7 +349,7 @@ describe('diary flow', () => {
     const user = userEvent.setup();
     const entry = {
       id: 'e1',
-      date: localDateString(),
+      date: currentDay(),
       meal: 'breakfast' as const,
       snapshot: { name: 'Молоко', per100g: { kcal: 60 } },
       grams: 257.55,
@@ -366,7 +367,7 @@ describe('diary flow', () => {
 
 describe('data page', () => {
   beforeEach(async () => {
-    await saveProfileWithWeight(db, example, 80, localDateString());
+    await saveProfileWithWeight(db, example, 80, currentDay());
   });
 
   it('«Сохранить копию» downloads a file and remembers the date', async () => {
@@ -408,7 +409,7 @@ describe('data page', () => {
         log: [
           {
             id: 'r1',
-            date: localDateString(),
+            date: currentDay(),
             meal: 'lunch',
             snapshot: { name: 'Из копии', per100g: { kcal: 500 } },
             grams: 100,
@@ -430,7 +431,7 @@ describe('data page', () => {
 
 describe('barcode and Open Food Facts', () => {
   beforeEach(async () => {
-    await saveProfileWithWeight(db, example, 80, localDateString());
+    await saveProfileWithWeight(db, example, 80, currentDay());
   });
   const json = (body: unknown, status = 200) =>
     Promise.resolve(new Response(JSON.stringify(body), { status }));
@@ -557,7 +558,7 @@ describe('barcode and Open Food Facts', () => {
 
 describe('own products (phase 5)', () => {
   beforeEach(async () => {
-    await saveProfileWithWeight(db, example, 80, localDateString());
+    await saveProfileWithWeight(db, example, 80, currentDay());
   });
 
   it('screenshot per portion → fields filled → saved per 100 g with «1 порция»', async () => {
@@ -663,7 +664,7 @@ describe('own products (phase 5)', () => {
 
 describe('quick delete (swipe and «⋯»)', () => {
   beforeEach(async () => {
-    await saveProfileWithWeight(db, example, 80, localDateString());
+    await saveProfileWithWeight(db, example, 80, currentDay());
   });
 
   function swipeLeft(el: Element) {
@@ -677,7 +678,7 @@ describe('quick delete (swipe and «⋯»)', () => {
     const user = userEvent.setup();
     await db.log.add({
       id: 'e1',
-      date: localDateString(),
+      date: currentDay(),
       meal: 'lunch',
       snapshot: { name: 'Борщ', per100g: { kcal: 50 } },
       grams: 300,
@@ -697,7 +698,7 @@ describe('quick delete (swipe and «⋯»)', () => {
   it('a short or vertical move does not open the button', async () => {
     await db.log.add({
       id: 'e1',
-      date: localDateString(),
+      date: currentDay(),
       meal: 'lunch',
       snapshot: { name: 'Борщ', per100g: { kcal: 50 } },
       grams: 300,
@@ -747,7 +748,7 @@ describe('quick delete (swipe and «⋯»)', () => {
 
 describe('day swipe zones', () => {
   beforeEach(async () => {
-    await saveProfileWithWeight(db, example, 80, localDateString());
+    await saveProfileWithWeight(db, example, 80, currentDay());
   });
   const swipe = (el: Element, from: number, to: number, dy = 0) => {
     fireEvent.touchStart(el, { touches: [{ clientX: from, clientY: 100 }] });
@@ -758,7 +759,7 @@ describe('day swipe zones', () => {
   it('a sloppy diagonal swipe inside a meal card never changes the day', async () => {
     await db.log.add({
       id: 'e1',
-      date: localDateString(),
+      date: currentDay(),
       meal: 'lunch',
       snapshot: { name: 'Борщ', per100g: { kcal: 50 } },
       grams: 300,
@@ -789,7 +790,7 @@ describe('day swipe zones', () => {
 
 describe('recipes (phase 5)', () => {
   beforeEach(async () => {
-    await saveProfileWithWeight(db, example, 80, localDateString());
+    await saveProfileWithWeight(db, example, 80, currentDay());
   });
 
   it('new recipe: add ingredients, cooked weight, servings → card → diary', async () => {
@@ -872,11 +873,11 @@ describe('recipes (phase 5)', () => {
 
 describe('sets «Наборы» (phase 5)', () => {
   beforeEach(async () => {
-    await saveProfileWithWeight(db, example, 80, localDateString());
+    await saveProfileWithWeight(db, example, 80, currentDay());
   });
   const entry = (id: string, name: string, kcal: number, grams: number, createdAt: number) => ({
     id,
-    date: localDateString(),
+    date: currentDay(),
     meal: 'breakfast' as const,
     snapshot: { name, per100g: { kcal } },
     grams,
@@ -982,7 +983,7 @@ describe('sets «Наборы» (phase 5)', () => {
 });
 
 describe('weight (phase 6)', () => {
-  const today = localDateString();
+  const today = currentDay();
 
   it('record a weight: list, trend, chart readout, toast with the new norm', async () => {
     const user = userEvent.setup();
@@ -1083,7 +1084,7 @@ describe('weight (phase 6)', () => {
 });
 
 describe('nutrition stats (phase 6)', () => {
-  const today = localDateString();
+  const today = currentDay();
   const quick = (id: string, date: string, kcal: number) => ({
     id,
     date,
@@ -1192,7 +1193,7 @@ describe('nutrition stats (phase 6)', () => {
 });
 
 describe('actual expenditure (phase 6)', () => {
-  const today = localDateString();
+  const today = currentDay();
 
   it('not enough data: says what is missing', async () => {
     const user = userEvent.setup();
@@ -1255,7 +1256,7 @@ describe('actual expenditure (phase 6)', () => {
 describe('vitamins and minerals (phase 7)', () => {
   it('opens from the profile, shows % of NRV, partial data and calorie coverage', async () => {
     const user = userEvent.setup();
-    const today = localDateString();
+    const today = currentDay();
     await saveProfileWithWeight(db, example, 80, today);
     await db.log.bulkAdd([
       {
@@ -1300,7 +1301,7 @@ describe('vitamins and minerals (phase 7)', () => {
   });
 
   it('an empty day says so instead of showing zeros', async () => {
-    await saveProfileWithWeight(db, example, 80, localDateString());
+    await saveProfileWithWeight(db, example, 80, currentDay());
     renderAt('/micros');
     expect(await screen.findByText('В этот день записей нет.')).toBeInTheDocument();
   });
@@ -1309,7 +1310,7 @@ describe('vitamins and minerals (phase 7)', () => {
 describe('water (phase 7)', () => {
   it('+250, own amount, undo; own goal from the norms page', async () => {
     const user = userEvent.setup();
-    const today = localDateString();
+    const today = currentDay();
     await saveProfileWithWeight(db, example, 80, today);
     renderAt('/');
     const says = (text: string) =>
@@ -1346,7 +1347,7 @@ describe('water (phase 7)', () => {
 describe('about and backup reminder (phase 7)', () => {
   it('«О приложении» from the profile: version and required attributions', async () => {
     const user = userEvent.setup();
-    await saveProfileWithWeight(db, example, 80, localDateString());
+    await saveProfileWithWeight(db, example, 80, currentDay());
     renderAt('/profile');
     await user.click(await screen.findByRole('link', { name: /О приложении/ }));
     expect(await screen.findByTestId('about-version')).toHaveTextContent(
@@ -1362,7 +1363,7 @@ describe('about and backup reminder (phase 7)', () => {
 
   it('diary reminds after 14 days without a backup; «Скрыть» snoozes it', async () => {
     const user = userEvent.setup();
-    const today = localDateString();
+    const today = currentDay();
     await saveProfileWithWeight(db, example, 80, today);
     await addQuickEntry(db, { date: addDays(today, -20), meal: 'lunch', kcal: 500 });
     renderAt('/');
@@ -1378,7 +1379,7 @@ describe('about and backup reminder (phase 7)', () => {
   });
 
   it('no reminder with a fresh backup or a new diary', async () => {
-    const today = localDateString();
+    const today = currentDay();
     await saveProfileWithWeight(db, example, 80, today);
     await addQuickEntry(db, { date: addDays(today, -20), meal: 'lunch', kcal: 500 });
     await db.settings.put({ key: 'lastBackupAt', value: Date.now() - 2 * 86_400_000 });
@@ -1391,7 +1392,7 @@ describe('about and backup reminder (phase 7)', () => {
 describe('page scroll (review fix)', () => {
   it('a new screen starts at the top; «Назад» returns to the old position', async () => {
     const user = userEvent.setup();
-    await saveProfileWithWeight(db, example, 80, localDateString());
+    await saveProfileWithWeight(db, example, 80, currentDay());
     const { container } = renderAt('/add?meal=lunch');
     const quick = await screen.findByRole('link', { name: 'Быстрая запись' });
     const main = container.querySelector('main');
@@ -1417,7 +1418,7 @@ describe('Apple Watch activity (phase 8)', () => {
 
   it('paste from the shortcut → saved by day, setting on, the diary norm uses today’s activity', async () => {
     const user = userEvent.setup();
-    const today = localDateString();
+    const today = currentDay();
     await saveProfileWithWeight(db, example, 80, today);
     mockClipboard(`${addDays(today, -1)};412,4\n${today};640`);
 
@@ -1459,7 +1460,7 @@ describe('Apple Watch activity (phase 8)', () => {
 
   it('switched off → the profile formula again; a day without data says so', async () => {
     const user = userEvent.setup();
-    const today = localDateString();
+    const today = currentDay();
     await saveProfileWithWeight(
       db,
       { ...example, watch: { enabled: true, trustPercent: 100 } },
@@ -1488,7 +1489,7 @@ describe('Apple Watch activity (phase 8)', () => {
 
   it('review fix: a manual kcal norm wins over the watch and the app says so everywhere', async () => {
     const user = userEvent.setup();
-    const today = localDateString();
+    const today = currentDay();
     await saveProfileWithWeight(
       db,
       { ...example, overrides: { kcal: 2000 }, watch: { enabled: true, trustPercent: 100 } },
@@ -1516,7 +1517,7 @@ describe('Apple Watch activity (phase 8)', () => {
   });
 
   it('stats: a training day is judged by its own norm, the average target is marked «≈»', async () => {
-    const today = localDateString();
+    const today = currentDay();
     await saveProfileWithWeight(
       db,
       { ...example, watch: { enabled: true, trustPercent: 100 } },
@@ -1551,7 +1552,7 @@ describe('Apple Watch activity (phase 8)', () => {
 
   it('junk in the clipboard: a clear error, nothing saved', async () => {
     const user = userEvent.setup();
-    await saveProfileWithWeight(db, example, 80, localDateString());
+    await saveProfileWithWeight(db, example, 80, currentDay());
     mockClipboard('Активная энергия');
     renderAt('/profile/watch');
     await user.click(await screen.findByRole('button', { name: 'Вставить' }));

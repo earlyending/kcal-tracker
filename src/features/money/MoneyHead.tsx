@@ -16,7 +16,7 @@ import { ConfirmDialog } from '../../ui/dialog';
 import { HeadTabs } from '../../ui/HeadTabs';
 import { Menu, MenuItem } from '../../ui/menu';
 import { useToast } from '../../ui/Toast';
-import { useToday } from '../../ui/useToday';
+import { useCalendarToday } from '../../ui/useToday';
 import { TABS, type Tab } from './tabs';
 import { useFilePicker } from './useFilePicker';
 import type { Importer } from './useImporter';
@@ -37,7 +37,7 @@ export function FileMenu({
   covered?: string;
   importer: Importer;
 }) {
-  const today = useToday();
+  const today = useCalendarToday();
   const toast = useToast();
   const navigate = useNavigate();
   const [field, pick] = useFilePicker(importer.readFile);

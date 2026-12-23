@@ -3,7 +3,7 @@ import { formatShortDate } from '../../lib/date';
 import { daysInMonth } from '../../lib/finance/review';
 import type { Recurring } from '../../lib/finance/recurring';
 import { Fold, TrayText } from '../../ui/Fold';
-import { useToday } from '../../ui/useToday';
+import { useCalendarToday } from '../../ui/useToday';
 import { TextLink, TrayList } from './parts';
 import { changeHidden, paymentText, paymentValue, useRecurringSheet } from './recurringParts';
 import type { TxContext } from './TxList';
@@ -19,7 +19,7 @@ export function PaymentsFold({
   hiddenKeys: string[];
   ctx: TxContext;
 }) {
-  const today = useToday();
+  const today = useCalendarToday();
   const { show, sheet } = useRecurringSheet(ctx);
   if (found.length === 0) return null;
   const visible = found.filter((r) => !hiddenKeys.includes(r.key));

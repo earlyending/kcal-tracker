@@ -54,11 +54,11 @@ export function WideButton({
     </>
   );
   return to === undefined ? (
-    <Button block onClick={onClick} disabled={disabled}>
+    <Button block className="leading-tight whitespace-normal" onClick={onClick} disabled={disabled}>
       {content}
     </Button>
   ) : (
-    <ButtonLink block to={to} onClick={onClick}>
+    <ButtonLink block className="leading-tight whitespace-normal" to={to} onClick={onClick}>
       {content}
     </ButtonLink>
   );

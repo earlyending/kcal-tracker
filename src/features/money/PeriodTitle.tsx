@@ -8,7 +8,7 @@ import {
 } from '../../lib/finance/period';
 import { Pill, Pills } from '../../ui/Pills';
 import { ScreenTitle } from '../../ui/ScreenTitle';
-import { useToday } from '../../ui/useToday';
+import { useCalendarToday } from '../../ui/useToday';
 import { periodName } from './words';
 
 const KINDS: { value: PeriodKind; title: string }[] = [
@@ -52,7 +52,7 @@ export function PeriodTitle({
   /** The screen works with months */
   monthsOnly?: boolean;
 }) {
-  const today = useToday();
+  const today = useCalendarToday();
   const limit = newest && newest > today ? newest : today;
   const next = shiftPeriod(period, 1);
   const nextFrom = periodRange(next).from;

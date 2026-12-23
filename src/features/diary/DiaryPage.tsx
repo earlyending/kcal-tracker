@@ -16,7 +16,7 @@ import { Button, WideButton } from '../../ui/button';
 import { LowLine } from '../../ui/Line';
 import { Panel } from '../../ui/Panel';
 import { ScreenTitle } from '../../ui/ScreenTitle';
-import { useHour } from '../../ui/useToday';
+import { useMinute } from '../../ui/useToday';
 import { BackupLine } from '../backup/BackupLine';
 import { useBackupReminder } from '../backup/useBackupReminder';
 import { useDayNorms, type DayNorms } from '../health/useDayNorms';
@@ -69,7 +69,7 @@ function DayView({
   day: Extract<DayNorms, { status: 'ready' }>;
 }) {
   const isToday = date === today;
-  const hour = useHour();
+  const now = useMinute();
   const reminder = useBackupReminder(today);
   const { profile, weightKg, activity, result } = day;
   const norms = result?.ok ? result.norms : undefined; // §13: with that day's Apple Watch activity, if any
@@ -81,7 +81,8 @@ function DayView({
     }),
   ) as Record<Meal, { entries: LogEntry[]; totals: Totals }>;
   const filled = MEAL_ORDER.filter((m) => meals[m].entries.length > 0);
-  const next = nextMeal(new Set(filled), isToday ? hour : undefined);
+  const past = date < today;
+  const next = nextMeal(entries, now, past);
   const portion = profile && mealPortion(profile, weightKg, today);
   const dayDone = norms !== undefined && totals.values.protein >= norms.values.protein;
   const watch = watchEnabled(profile);
@@ -91,7 +92,7 @@ function DayView({
     <>
       <DayCard totals={totals} norms={norms} />
       <WideButton to={`/add${diaryQuery(date, next)}`}>
-        Записать {mealTitle(next).toLowerCase()}
+        {filled.includes(next) ? 'Дописать' : 'Записать'} {mealTitle(next).toLowerCase()}
       </WideButton>
       {profile && <WaterRow date={date} drinks={drinks} goalMl={waterGoalMl(profile)} />}
       {filled.map((meal) => (
@@ -107,7 +108,7 @@ function DayView({
       ))}
       <EmptyMeals
         meals={MEAL_ORDER.filter((m) => !filled.includes(m))}
-        isOver={(m) => isMealOver(m, isToday ? hour : date < today ? 24 : 0)}
+        isOver={(m) => isMealOver(m, filled, past)}
         date={date}
       />
       {entries.length > 0 && (
