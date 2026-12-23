@@ -88,8 +88,12 @@ describe('«Траты»', () => {
       'href',
       expect.stringContaining('kind=spending'),
     );
-    // «Ещё 5 категорий», not «Ещё 5 категории»
-    expect(screen.getByRole('button', { name: 'Ещё 5 категорий' })).toBeInTheDocument();
+    // six at first, the largest takes the whole width
+    const bars = screen.getAllByTestId('category-bar').map((b) => parseFloat(b.style.width));
+    expect(bars).toHaveLength(6);
+    expect(bars[0]).toBe(100);
+    expect(bars).toEqual([...bars].sort((a, b) => b - a));
+    expect(screen.getByRole('button', { name: 'Ещё 7 категорий' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Декабрь' }));
     await user.click(screen.getByRole('button', { name: 'Год' }));

@@ -1,4 +1,3 @@
-import { Shapes } from 'lucide-react';
 import { useState } from 'react';
 import { periodParam, periodRange, type Period } from '../../lib/finance/period';
 import { SPENDING_KINDS, categoryOf, type CategoryRow } from '../../lib/finance/summary';
@@ -6,10 +5,9 @@ import type { FinTx } from '../../lib/finance/types';
 import { plural } from '../../lib/plural';
 import { cn } from '../../ui/cn';
 import { FoldArrow } from '../../ui/Fold';
-import { Panel, PanelStrip } from '../../ui/Panel';
+import { Panel } from '../../ui/Panel';
 import { SCROLL_TARGET } from '../../ui/scroll';
-import { SegmentsShort } from '../../ui/Segments';
-import { tintColor } from '../../ui/tint';
+import { tintColor, type Tint } from '../../ui/tint';
 import { useFold } from '../../ui/useFold';
 import { categoryLook } from './look';
 import { PanelFoot, TextLink } from './parts';
@@ -18,14 +16,29 @@ import { TxList, type TxContext } from './TxList';
 import { byNewest } from './txUtils';
 import { categoryId, moneyText, operations } from './words';
 
-const SHOWN = 8;
+const SHOWN = 6;
 const OPS_INLINE = 5;
+
+/** How big a sum is beside the largest one, which takes the whole width. */
+function Bar({ tint, percent }: { tint: Tint; percent: number }) {
+  return (
+    <span aria-hidden="true" className="bg-segment mt-1.5 block h-1 overflow-hidden rounded-full">
+      {percent > 0 && (
+        <span
+          data-testid="category-bar"
+          className="block h-full min-w-1 rounded-full"
+          style={{ width: `${percent}%`, backgroundColor: tintColor(tint) }}
+        />
+      )}
+    </span>
+  );
+}
 
 /** One category: a press opens its share, its count and its last operations right here. */
 function Category({
   row,
   share,
-  segments,
+  bar,
   ops,
   period,
   ctx,
@@ -34,7 +47,8 @@ function Category({
 }: {
   row: CategoryRow;
   share: number;
-  segments: number;
+  /** Percent of the largest category */
+  bar: number;
   ops: () => FinTx[];
   period: Period;
   ctx: TxContext;
@@ -59,27 +73,30 @@ function Category({
       <button
         type="button"
         {...fold.toggle}
-        className="active:bg-pressed narrow:gap-2 flex min-h-[52px] w-full items-center gap-3 px-3.5 py-[7px] text-left transition-colors duration-150"
+        className="active:bg-pressed narrow:gap-2.5 flex min-h-14 w-full items-center gap-3 px-3.5 py-2 text-left transition-colors duration-150"
       >
-        <Glyph
-          className="mx-px size-5 shrink-0"
-          style={{ color: tintColor(tint) }}
+        <span
           aria-hidden="true"
-        />
-        <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-1.5">
-            <span className="text-body narrow:text-sm line-clamp-2 leading-[1.3] font-medium wrap-break-word">
-              {row.category}
-            </span>
-            <FoldArrow open={open} />
-          </span>
-          {segments > 0 && <SegmentsShort tint={tint} count={segments} className="mt-1.5 mb-0.5" />}
+          className="bg-raised narrow:size-9 flex size-10 shrink-0 items-center justify-center rounded-full"
+        >
+          <Glyph className="size-5" style={{ color: tintColor(tint) }} />
         </span>
-        <b className="narrow:text-body text-base font-semibold whitespace-nowrap">
-          {moneyText(row.total, ctx.currency)}
-        </b>
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-3">
+            <span className="flex min-w-0 flex-1 items-center gap-1.5">
+              <span className="text-body narrow:text-sm line-clamp-2 leading-[1.3] font-medium wrap-break-word">
+                {row.category}
+              </span>
+              <FoldArrow open={open} />
+            </span>
+            <b className="narrow:text-body text-base font-semibold whitespace-nowrap">
+              {moneyText(row.total, ctx.currency)}
+            </b>
+          </span>
+          <Bar tint={tint} percent={bar} />
+        </span>
       </button>
-      <div {...fold.tray} className="narrow:pl-[42px] pr-3.5 pb-1.5 pl-12">
+      <div {...fold.tray} className="narrow:pl-[60px] pr-3.5 pb-1.5 pl-[66px]">
         {open && (
           <>
             <p className="text-muted pb-1 text-sm">
@@ -133,20 +150,25 @@ export function CategoriesPanel({
       .sort(byNewest);
   return (
     <Panel>
-      <PanelStrip icon={Shapes} title="Категории" />
-      {(all || hidden <= 1 ? rows : rows.slice(0, SHOWN)).map((r, i) => (
-        <Category
-          key={r.category}
-          row={r}
-          share={look.shares[i] ?? 0}
-          segments={look.short[i] ?? 0}
-          ops={() => opsOf(r.category)}
-          period={period}
-          ctx={ctx}
-          open={open === r.category}
-          onOpenChange={(o) => onOpen(o ? r.category : undefined)}
-        />
-      ))}
+      <div className="pb-1.5">
+        <header className="px-3.5 pt-3.5 pb-2">
+          <h2 className="text-base font-semibold">Категории</h2>
+          <p className="text-muted text-sm">Где потрачено больше всего</p>
+        </header>
+        {(all || hidden <= 1 ? rows : rows.slice(0, SHOWN)).map((r, i) => (
+          <Category
+            key={r.category}
+            row={r}
+            share={look.shares[i] ?? 0}
+            bar={look.bars[i] ?? 0}
+            ops={() => opsOf(r.category)}
+            period={period}
+            ctx={ctx}
+            open={open === r.category}
+            onOpenChange={(o) => onOpen(o ? r.category : undefined)}
+          />
+        ))}
+      </div>
       {hidden > 1 && (
         <PanelFoot>
           <TextLink onClick={() => setAll(!all)}>

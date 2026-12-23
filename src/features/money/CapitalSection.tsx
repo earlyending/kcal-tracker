@@ -12,7 +12,6 @@ import {
   type AssetGroup,
 } from '../../lib/finance/capital';
 import { updatePrices, type PricesState } from '../../lib/finance/prices';
-import { LONGEST_SHORT } from './spendRow';
 import { FULL_ROW, wholeShares } from '../../lib/segments';
 import { Answer, Change } from '../../ui/Answer';
 import { Button } from '../../ui/button';
@@ -33,6 +32,9 @@ import { RunwayPanel } from './RunwayPanel';
 import type { TxContext } from './TxList';
 import { RUNWAY_KEYS, type MoneyData } from './useMoney';
 import { amountText, glue, moneyText, shortDate } from './words';
+
+/** A short row must fit beside the sum on a 320 px screen. */
+const LONGEST_SHORT = 24;
 
 /** Prices younger than this are not asked for again by themselves */
 const FRESH_MS = 15 * 60_000;

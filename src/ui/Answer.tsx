@@ -68,7 +68,7 @@ export function Answer({
   const size = long ? 'answer-long' : sum || value.length > 6 ? 'answer-sum' : 'answer-day';
   return (
     <section aria-label={label} className="pt-1">
-      <p className="text-muted narrow:text-note narrow:gap-2 flex justify-between gap-3 text-sm whitespace-nowrap">
+      <p className="text-muted narrow:text-note narrow:gap-x-2 flex flex-wrap justify-between gap-x-3 text-sm whitespace-nowrap">
         <span className={cn(over && 'text-text font-semibold')}>{label}</span>
         {side && <span className="text-text narrow:tracking-[-0.02em] min-w-0">{side}</span>}
       </p>

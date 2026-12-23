@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FULL_ROW } from '../../lib/segments';
-import { LONGEST_SHORT, spendRow } from './spendRow';
+import { spendRow } from './spendRow';
 
 const rows = (...totals: number[]) => totals.map((total) => ({ total }));
 
@@ -20,16 +20,16 @@ describe('spendRow', () => {
     expect(less.values.reduce((a, v) => a + v, 0)).toBeCloseTo(900);
   });
 
-  it('every category that has a sum keeps at least one segment, the longest fits a narrow screen', () => {
-    const { short } = spendRow(rows(1_000_000, 90, 10, 1, 0), 1_000_101);
-    expect(short[0]).toBeLessThanOrEqual(LONGEST_SHORT);
-    expect(short.slice(1)).toEqual([1, 1, 1, 0]);
+  it('the largest category has the whole bar, the others their part of it, a refund has none', () => {
+    expect(spendRow(rows(2000, 1000, 500, 10, 0, -300), 3210).bars).toEqual([
+      100, 50, 25, 0.5, 0, 0,
+    ]);
   });
 
   it('nothing spent: no parts, no shares, nothing breaks', () => {
     const r = spendRow(rows(0, 0), 0, 5000);
     expect(r.values).toEqual([0, 0, 0]);
-    expect(r.short).toEqual([0, 0]);
+    expect(r.bars).toEqual([0, 0]);
     expect(r.rest).toBe(0);
   });
 });

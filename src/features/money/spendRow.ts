@@ -1,11 +1,9 @@
-// The large row of «Траты» and the short rows of its categories: one segment is the same sum in both.
-import { countSegments, rowLength, wholeShares } from '../../lib/segments';
+// The large row of «Траты» and the bars of its categories.
+import { rowLength, wholeShares } from '../../lib/segments';
 import type { CategoryRow } from '../../lib/finance/summary';
 
 /** The largest categories keep their colours, the small ones stand together as «Другое». */
 export const TOP = 3;
-/** A short row must fit beside the sum on a 320 px screen. */
-export const LONGEST_SHORT = 24;
 
 export type SpendRow = {
   /** Sums of the top categories and of «Другое»; together exactly what was spent */
@@ -14,8 +12,8 @@ export type SpendRow = {
   shares: number[];
   /** Percent of «Другое» */
   rest: number;
-  /** Segments of every category in the list */
-  short: number[];
+  /** Bar of every category in the list, percent of the largest one */
+  bars: number[];
   /** Length of the row up to the limit */
   length?: number;
 };
@@ -36,16 +34,12 @@ export function spendRow(
   const shares = wholeShares(sums);
 
   const length = limit === undefined ? undefined : rowLength(limit);
-  const { each } = countSegments(values, { goal: limit, length, grow: true });
-  const lit = each.reduce((a, v) => a + v, 0);
-  const perSum = spent > 0 ? lit / spent : 0;
-  const raw = sums.map((v, i) => (i < TOP ? (each[i] ?? 0) : v * perSum));
-  const squeeze = Math.min(1, LONGEST_SHORT / Math.max(1, ...raw));
+  const largest = Math.max(0, ...sums);
   return {
     values,
     shares,
     rest: all > 0 ? 100 - shares.slice(0, TOP).reduce((a, v) => a + v, 0) : 0,
-    short: raw.map((v, i) => ((sums[i] ?? 0) > 0 ? Math.max(1, Math.round(v * squeeze)) : 0)),
+    bars: sums.map((v) => (largest > 0 ? (v / largest) * 100 : 0)),
     ...(length === undefined ? {} : { length }),
   };
 }
