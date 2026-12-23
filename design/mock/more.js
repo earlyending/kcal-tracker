@@ -1,6 +1,6 @@
 // «Пульт», the second part: «Добавить», the portion, «Разбор трат», «Бюджет», «Статистика». The parts come from pult.js (window.PULT).
 {
-  const P = window.PULT, D = window.DATA, { NB, N, S, CAT, MEAL, ORDER, TOP, ic, n, n1, m, plural, glue, calm, strip, soon, next, cells, segs, few, unit, shares, brief, keys, nav, moneyTabs, hero, spendRow, nextMeal, portion, mealSay, on } = P;
+  const P = window.PULT, D = window.DATA, { NB, N, S, CAT, MEAL, ORDER, TOP, ic, n, n1, m, plural, glue, calm, strip, soon, fold, tray, big, segs, few, unit, brief, nav, moneyTabs, hero, nextMeal, portion, mealSay, lead, above, acts, titled, turn, periods, date, changed, on } = P;
   Object.assign(P.ICON, {
     'search': '<path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>',
     'minus': '<path d="M5 12h14"/>',
@@ -20,7 +20,6 @@
   const g = (v) => `${n(v)}${NB}г`;
   const IN = { breakfast: ['завтрак', 'в завтрак'], lunch: ['обед', 'в обед'], dinner: ['ужин', 'в ужин'], snack: ['перекус', 'в перекус'] };
   const back = (to, name, acts = '') => `<header class="top back"><button type="button" class="link" data-go="${to}">${ic('chevron-left', '', 22)}${name}</button>${acts ? `<div class="acts">${acts}</div>` : ''}</header>`;
-  const arrows = (what, attrs = [soon('Раньше'), soon('Позже')]) => `<button type="button" class="icon" ${attrs[0]} aria-label="${what[0]}">${ic('chevron-left', '', 22)}</button><button type="button" class="icon" ${attrs[1]} aria-label="${what[1]}">${ic('chevron-right', '', 22)}</button>`;
 
   // ---- «Добавить» -------------------------------------------------------------------------------------------
   const dishes = () => D.usual[S.meal];
@@ -36,14 +35,14 @@
   const add = () => {
     S.meal ??= nextMeal();
     const day = D.diary, by = Object.fromEntries(day.meals.map((x) => [x.key, x]));
-    return `<div class="scr"><header class="top"><div><h1>Добавить</h1><p>${D.today.title}, ${D.today.sub.replace(/ (?=\S+$)/, NB)}</p></div><div class="acts"><button type="button" class="icon" ${soon('Другой день')} aria-label="Записать за другой день">${ic('calendar-days', '', 22)}</button></div></header>
-      <div class="cells pick" role="group" aria-label="Приём пищи">${ORDER.map((k) => `<button type="button" class="cell" data-pick="${k}" aria-pressed="${S.meal === k}">${ic(MEAL[k].i, MEAL[k].c, 22)}<span>${by[k].name}</span><small>${by[k].kcal ? `${n(by[k].kcal)}<span class="w">${NB}ккал</span>` : 'пусто'}</small></button>`).join('')}</div>
+    return `<div class="scr">${titled('Добавить', `<span class="w">${D.today.title.toLowerCase()}, </span>${date()}`, `<button type="button" class="icon" ${soon('Другой день')} aria-label="Записать за другой день">${ic('calendar-days', '', 22)}</button>`)}
+      <div class="cells pick" role="group" aria-label="Приём пищи">${ORDER.map((k) => `<button type="button" class="cell" data-pick="${k}" aria-pressed="${S.meal === k}">${ic(MEAL[k].i, MEAL[k].c, 18)}<span>${by[k].name}</span></button>`).join('')}</div>
       <div class="find">${ic('search', 'mute', 20)}<input type="search" enterkeyhint="search" autocomplete="off" placeholder="Гречка, яйцо, молоко" aria-label="Поиск продукта"><button type="button" class="icon" ${soon('Сканер')} aria-label="Сканировать штрихкод">${ic('scan-barcode', 'accent', 22)}</button></div>
-      <section class="panel cats" aria-label="Обычно на ${IN[S.meal][0]}">${strip(MEAL[S.meal].i, `Обычно на ${IN[S.meal][0]}`, '', '<small>ккал</small>', MEAL[S.meal].c)}
-        ${dishes().map((d, i) => { const open = S.dish === i; return `<div class="cat${open ? ' on' : ''}" style="--c:var(--${MEAL[S.meal].c})"><button type="button" class="row" data-dish="${i}" aria-expanded="${open}"><span class="t"><b>${d.name}${d.star ? `<i class="fav" role="img" aria-label="в избранном">${ic('star', 'warn', 14)}</i>` : ''}</b><small>обычно ${g(d.g)}</small></span>${open ? '' : `<b class="sum">${eat(d, d.g).kcal}</b>`}${ic('chevron-down', 'dim', 18)}</button>
+      <section class="panel cats" aria-label="Обычно на ${IN[S.meal][0]}">${strip(MEAL[S.meal].i, `Обычно на ${IN[S.meal][0]}`, '', '', MEAL[S.meal].c)}
+        ${(({ list, kcal }) => `<button type="button" class="row again" data-save='${JSON.stringify({ meal: S.meal, items: list })}' data-into="${IN[S.meal][1]}" data-go="diary" aria-label="Как вчера: ${list.map((y) => y.name).join(', ')}, ${kcal} ккал. Записать ${IN[S.meal][1]}">${ic('plus', 'accent', 18)}<b>Как вчера</b><small data-clip>${list.map((y) => y.name.toLowerCase()).join(', ')}</small><b class="sum">${n(kcal)}</b></button>`)({ list: D.yesterday[S.meal], kcal: D.yesterday[S.meal].reduce((a, y) => a + y.kcal, 0) })}
+        ${dishes().map((d, i) => { const open = S.dish === i; return `<div class="cat${open ? ' on' : ''}" style="--c:var(--${MEAL[S.meal].c})"><button type="button" class="row" data-dish="${i}" aria-expanded="${open}"><span class="t"><b>${d.name.replace(/\S+(\s%)?$/, '<span class="nb">$&')}${d.star ? `<i class="fav" role="img" aria-label="в избранном">${ic('star', 'warn', 14)}</i>` : ''}<i class="dn in">${ic('chevron-down', 'dim', 16)}</i></span></b><small>${g(d.g)}</small></span>${open ? '' : `<b class="sum">${eat(d, d.g).kcal}</b>`}</button>
         ${open ? `<div class="dish"><div class="amount"><button type="button" class="pill round" data-step="-10" aria-label="Меньше на 10 г">${ic('minus', '', 20)}</button><label class="box"><input inputmode="numeric" enterkeyhint="done" autocomplete="off" data-grams value="${S.grams}" aria-label="Сколько граммов"><span>г</span></label><button type="button" class="pill round" data-step="10" aria-label="Больше на 10 г">${ic('plus', '', 20)}</button><b class="num" data-kcal></b></div><div data-dishbody>${dishBody(d)}</div></div>` : ''}</div>`; }).join('')}</section>
-      <nav class="panel ways" aria-label="Другие способы">${[['zap', 'breakfast', 'Быстрая запись', 'только калории'], ['layers', 'dinner', 'Наборы', 'сразу несколько'], ['cooking-pot', 'lunch', 'Рецепты', 'своё блюдо'], ['package', 'water', 'Мои продукты', 'и избранное']].map(([i, c, t, s]) => `<button type="button" class="row" ${soon(t)}>${ic(i, c, 22)}<span class="t"><b>${t}</b><small>${s}</small></span></button>`).join('')}</nav>
-      <p class="cap src">Данные о продуктах: Open Food Facts (ODbL), USDA FoodData Central</p>
+      <nav class="panel ways" aria-label="Другие способы">${[['zap', 'breakfast', 'Быстрая запись'], ['layers', 'dinner', 'Наборы'], ['cooking-pot', 'lunch', 'Рецепты'], ['package', 'water', 'Мои продукты']].map(([i, c, t]) => `<button type="button" class="row" ${soon(t)}>${ic(i, c, 20)}<span class="t"><b>${t}</b></span></button>`).join('')}</nav>
       ${nav('add')}</div>`;
   };
   on.add = ({ $, $$, again, reveal }) => {
@@ -63,17 +62,18 @@
   const RU = { protein: 'Белки', fat: 'Жиры', carbs: 'Углеводы' };
   const portionScreen = () => {
     const x = portion(), s = S.portion, any = Object.values(s.own).some(Boolean), changed = any || s.meals !== 3 || !s.snack;
-    const note = (k) => (k === 'protein' ? (x.range ? `Обычно хватает ${x.from}\u2060–\u2060${x.to}${NB}г за раз. Это не предел: больше тоже усвоится.` : '') : k === 'carbs' ? 'Для жиров и углеводов предела за раз нет. Это ваша дневная норма, разделённая поровну.' : '');
+    const row = (k) => `<div class="macro"><p><span><i class="key" style="--c:var(--${k})"></i>${RU[k]}</span><small>из ${x.norm[k]}${NB}г за день</small><b>${x.meal[k]}${NB}г</b></p>${segs({ parts: [{ c: k, v: x.meal[k] }], goal: x.norm[k] })}${k === 'protein' && x.range ? `<p class="cap">Обычно хватает ${x.from}\u2060–\u2060${x.to}${NB}г, больше тоже усвоится</p>` : ''}</div>`;
     return `<div class="scr">${back('profile', 'Профиль')}
-      <div class="title"><h1>Порция за один раз</h1><p>Сколько получается на завтрак, обед или ужин</p></div>
-      <section class="panel macros large" aria-label="Порция">${Object.keys(RU).map((k) => `<div class="macro"><p><span><i class="key" style="--c:var(--${k})"></i>${RU[k]}</span><small>из ${x.norm[k]}${NB}г за день</small><b>${x.meal[k]}${NB}г</b></p>${segs({ parts: [{ c: k, v: x.meal[k] }], goal: x.norm[k] })}${note(k) ? `<p class="cap">${note(k)}</p>` : ''}</div>`).join('')}</section>
-      <section class="panel">${strip('utensils', 'Как вы едите', '', '')}
-        <div class="row"><span class="t"><b>Приёмов в день</b></span><div class="seg" role="group" aria-label="Сколько раз в день">${[1, 2, 3].map((k) => `<button type="button" data-meals="${k}" aria-pressed="${s.meals === k}">${k}</button>`).join('')}</div></div>
-        <label class="row switch"><span class="t"><b>Перекусываю</b><small>${s.snack ? `половина приёма: Б${NB}${x.small.protein}, Ж${NB}${x.small.fat}, У${NB}${x.small.carbs}${NB}г` : 'всё делится на основные приёмы'}</small></span><input type="checkbox" role="switch" data-snack${s.snack ? ' checked' : ''} aria-label="Перекусываю"><i class="track" aria-hidden="true"></i></label></section>
-      <section class="panel">${strip('sliders-horizontal', 'Своя порция', any ? '' : 'пусто: по расчёту', '')}
-        <div class="owns">${Object.keys(RU).map((k) => `<label><small>${RU[k]}, г</small><input inputmode="numeric" enterkeyhint="done" autocomplete="off" data-mine="${k}" aria-label="${RU[k]} на приём, г" placeholder="${any && s.own[k] ? '' : x.meal[k]}" value="${s.own[k] ?? ''}"></label>`).join('')}</div>
-        ${changed ? `<div class="foot"><button type="button" class="link" data-reset>${ic('undo-2', '', 18)}Вернуть расчёт</button></div>` : ''}</section>
-      <p class="cap src">Предела, после которого еда «не усваивается», исследования не нашли, а белок за весь день важнее порции. Это не медицинский совет: при болезни почек или диабете порцию определяет врач.</p>
+      <div class="title one"><h1>Порция за один раз</h1></div>
+      <section class="panel macros large" aria-label="Порция">${Object.keys(RU).map(row).join('')}</section>
+      <section class="panel lines">
+        <div class="row quiet"><span class="t"><b>Приёмов в день</b></span><div class="seg" role="group" aria-label="Сколько раз в день">${[1, 2, 3].map((k) => `<button type="button" data-meals="${k}" aria-pressed="${s.meals === k}">${k}</button>`).join('')}</div></div>
+        <label class="row switch"><span class="t"><b>Перекусываю</b><small>${s.snack ? `половина приёма: Б${NB}${x.small.protein}, Ж${NB}${x.small.fat}, У${NB}${x.small.carbs}${NB}г` : 'всё делится на основные приёмы'}</small></span><input type="checkbox" role="switch" data-snack${s.snack ? ' checked' : ''} aria-label="Перекусываю"><i class="track" aria-hidden="true"></i></label>
+        ${fold('t-own', '', '', 'Своя порция', '', `<small>${any ? 'задана' : 'по расчёту'}</small>`)}
+        ${tray('t-own', `<div class="owns">${Object.keys(RU).map((k) => `<label><small>${RU[k]}, г</small><input inputmode="numeric" enterkeyhint="done" autocomplete="off" data-mine="${k}" aria-label="${RU[k]} на приём, г" placeholder="${any && s.own[k] ? '' : x.meal[k]}" value="${s.own[k] ?? ''}"></label>`).join('')}</div>${changed ? `<button type="button" class="link" data-reset>${ic('undo-2', '', 18)}Вернуть расчёт</button>` : ''}`)}
+        ${fold('t-how', '', '', 'Как посчитано')}
+        ${tray('t-how', '<p class="say">Норма за день разделена поровну между приёмами. Предела, после которого еда «не усваивается», исследования не нашли, а белок за весь день важнее порции.</p>')}</section>
+      <p class="cap src">Это не медицинский совет: при болезни почек или диабете порцию определяет врач.</p>
       ${nav('profile')}</div>`;
   };
   on.portion = ({ $, $$, again }) => {
@@ -85,48 +85,47 @@
   };
 
   // ---- «Разбор трат»: design/ideas/spending-review.md. Nothing is red here and nothing scolds. ------------------------------
-  const cat = (key) => D.spending.categories.find((c) => c.key === key);
+  const cat = (key, list = D.spending.categories) => list.find((c) => c.key === key);
+  const ofReview = () => D.review.categories ?? D.spending.categories; // on the first days of a month it is still about the finished one
   const times = (k) => `${k}${NB}${plural(k, 'раз', 'раза', 'раз')}`;
   // What goes to Claude: the prompt and the sums. No shop, name, account or balance leaves the phone.
   const forClaude = () => {
-    const s = D.spending, r = D.review, YM = { авг: '2026-08', сен: '2026-09', окт: '2026-10', ноя: '2026-11', дек: '2026-12' }, day = (t) => `2027-01-${t.split(' ')[0].padStart(2, '0')}`;
+    const s = D.spending, r = D.review, all = ofReview(), YM = { авг: '2026-08', сен: '2026-09', окт: '2026-10', ноя: '2026-11', дек: '2026-12' }, day = (t) => `2027-01-${t.split(' ')[0].padStart(2, '0')}`;
     const seen = []; const who = (name, kind) => { if (!seen.includes(name)) seen.push(name); return `получатель ${seen.indexOf(name) + 1}${kind ? ` (${kind})` : ''}`; };
     const usual = (c) => r.normal[c.key] ?? r.much.find((x) => x.key === c.key)?.usual ?? 0, word = (c) => (r.months < 2 ? 'не хватает данных' : r.much.some((x) => x.key === c.key) ? 'много' : r.fresh.includes(c.key) ? 'раньше не было' : 'нормально');
     const kind = (x, i) => (i === 0 ? 'Жильё' : 'Связь и подписки');
-    return `${window.PROMPT}\n\nСВОДКА ИЗ ТРЕКЕРА, рубли, данные по 2026-12-22\n\nМЕСЯЦЫ\nмесяц | потрачено | заработано\n${s.months.map((x) => `${YM[x.name]}${x.current ? ' по 22 число' : ''} | ${x.spent} | ${x.earned}`).join('\n')}\n
-КАТЕГОРИИ, 1–22 декабря\nкатегория | сумма | покупок\n${s.categories.map((c) => `${c.name} | ${c.sum} | ${c.count}`).join('\n')}\n
-ОЦЕНКА ТРЕКЕРА, без регулярных\nкатегория | сейчас | обычно за те же дни | оценка\n${s.categories.filter((c) => !['home', 'subs'].includes(c.key)).map((c) => `${c.name} | ${c.sum} | ${usual(c)} | ${word(c)}`).join('\n')}\n${r.little.map((x) => `${x.name} | ${x.now} | ${x.usual} | мало`).join('\n')}\n
+    return `${window.PROMPT}\n\nСВОДКА ИЗ ТРЕКЕРА, рубли, данные по ${r.until}\n\nМЕСЯЦЫ\nмесяц | потрачено | заработано\n${s.months.map((x) => `${YM[x.name]}${x.current ? ' по 22 число' : ''} | ${x.spent} | ${x.earned}`).join('\n')}\n
+КАТЕГОРИИ, ${r.days}\nкатегория | сумма | покупок\n${all.map((c) => `${c.name} | ${c.sum} | ${c.count}`).join('\n')}\n
+ОЦЕНКА ТРЕКЕРА, без регулярных\nкатегория | сейчас | обычно за те же дни | оценка\n${all.filter((c) => !['home', 'subs'].includes(c.key)).map((c) => `${c.name} | ${c.sum} | ${usual(c)} | ${word(c)}`).join('\n')}\n${r.little.map((x) => `${x.name} | ${x.now} | ${x.usual} | мало`).join('\n')}\n
 РЕГУЛЯРНЫЕ ПЛАТЕЖИ\nполучатель | категория | в месяц | следующий\n${s.recurring.items.map((x, i) => `${who(x.name)} | ${kind(x, i)} | ${x.sum} | ${day(x.next)}`).join('\n')}\n
 МЕЛКИЕ ЧАСТЫЕ, каждая до 700\n${r.small.map((x) => `${who(x.name, x.kind)} | ${cat(x.key).name} | ${x.count} | ${x.sum}`).join('\n')}\n
 ОБМЕНЫ, этот месяц\nобменяно ${r.exchange.turned}, потеря ${r.exchange.lost}\n\nЛИМИТЫ НА МЕСЯЦ\nвсе траты: ${s.budget.limit}\n\nКОНЕЦ СВОДКИ`;
   };
   const review = () => {
-    const s = D.spending, r = D.review, b = s.budget, few2 = r.months < 2, over = (x) => x.now - x.top, size = 250;
-    const top = back('spending', 'Траты', arrows(['Предыдущий месяц', 'Следующий месяц']));
-    const answer = few2 ? `<section class="inst" aria-label="Ответ"><div class="read"><div class="main"><span class="lab">Потрачено за ${r.days}</span><b class="big money">${m(s.spent)}</b></div></div></section>
-        <section class="panel empty"><p class="alone">Где много, а где мало, пока сказать нельзя. Нужны два полных месяца с выписками, сейчас есть один.</p></section>`
-      : `${hero('Можно было не тратить', false, `<div class="main"><span class="lab">Можно было не тратить, до</span><b class="big money">${m(r.could)}</b></div>`, segs({ cls: 'tall', parts: r.much.map((x) => ({ c: `c-${x.key}`, v: over(x) })), goal: r.much.reduce((a, x) => a + over(x), 0) }),
-        r.much.map((x) => ({ icon: CAT[x.key], color: `c-${x.key}`, value: m(over(x)), name: brief(cat(x.key).name), note: x.why })))}
-      <section class="panel">${strip('trending-up', 'Где много', '', '<small>за 1\u2060–\u206022 дек</small>')}
-        <div class="runs bare2">${r.much.map((x) => `<button type="button" class="run" ${soon('Операции категории')}><span class="t"><b>${cat(x.key).name}</b><small>обычно ${m(x.usual)}</small></span><b class="sum">${m(x.now)}</b>${segs({ parts: [{ c: `c-${x.key}`, v: x.now }], goal: x.top, n: Math.round(x.top / size), grow: true, mark: 'text', total: N, cls: 'open' })}<span class="why2">${x.why === 'чаще' ? `Чаще: ${times(x.count)} вместо ${x.was}` : `Дороже за раз: ${m(Math.round(x.now / x.count))} вместо ${n(P.conv(Math.round(x.usual / x.was)))}`}</span></button>`).join('')}</div>
-        <p class="keys"><span><i class="under"></i>выше самого дорогого месяца из трёх</span></p></section>`;
-    const sub = r.subs.map((name) => s.recurring.items.find((x) => x.name === name)).sort((a, c) => c.sum - a.sum), free = b.left;
-    const line = (icon, color, title, note, sum, attrs = '') => `<button type="button" class="row line" ${attrs || soon('Операции')}>${ic(icon, color, 22)}<span class="t"><b>${title}</b><small>${note}</small></span><b class="sum">${sum}</b>${next()}</button>`;
-    return `<div class="scr">${top}<div class="title"><h1>Разбор трат</h1><p>${few2 ? glue(r.days) : `1\u2060–\u206022${NB}декабря против тех же дней ${r.base}`}</p></div>
+    const s = D.spending, r = D.review, all = ofReview(), few2 = r.months < 2, over = (x) => x.now - x.top, size = 250, row = Math.max(N, ...r.much.map((x) => Math.round(x.now / size))), k = r.much.length, change = r.change ?? s.change, less = change.percent < 0;
+    const top = back('spending', 'Траты', turn('Предыдущий месяц', 'Следующий месяц'));
+    // Two facts that are true together: the month is cheaper, yet these categories are dearer than ever. One base for both numbers of a category, its dearest month.
+    const what = `${k === 1 ? 'одна категория' : `${['', '', 'две', 'три'][k]} категории`} дороже, чем ${r.full ? `в${NB}любом из трёх прошлых месяцев` : `в${NB}те же дни трёх прошлых месяцев`}.`;
+    const phrase = `Всего ушло ${changed(change)}. ${less ? `Но ${what}` : what[0].toUpperCase() + what.slice(1)}`;
+    const answer = few2 ? '<section class="panel empty none"><p>Сравнивать пока не с чем: нужны два полных месяца с выписками, сейчас есть один. Здесь появится, где вы тратите больше обычного.</p></section>'
+      : `<section class="inst" aria-label="Ответ"><div class="read"><div class="main"><span class="lab">Можно было сэкономить около</span><p class="of">${big(r.could)}</p></div></div><p class="phrase">${phrase}</p>
+        <div class="panel runs much">${r.much.map((x) => `<button type="button" class="run" ${soon('Операции категории')}><span class="t"><b>${ic(CAT[x.key], `c-${x.key}`, 20)}${cat(x.key, all).name}</b></span><b class="sum">+${m(over(x))}</b>${segs({ parts: [{ c: `c-${x.key}`, v: x.now }], goal: x.top, n: Math.round(x.top / size), grow: true, mark: 'text', total: row, cls: 'open' })}<span class="why2">${m(x.now)}, раньше не больше ${m(x.top)}</span><span class="why2 b">${x.why === 'чаще' ? `Чаще: ${times(x.count)} вместо ${x.was}` : `Дороже: ${m(Math.round(x.now / x.count))} за раз вместо ${n(P.conv(Math.round(x.usual / x.was)))}`}</span></button>`).join('')}</div></section>`;
+    const sub = r.subs.map((name) => s.recurring.items.find((x) => x.name === name)).sort((a, c) => c.sum - a.sum), news = sub.filter((x) => x.name === r.raised.name || x.name === r.ask), same = sub.filter((x) => !news.includes(x));
+    const line = (icon, color, title, note, sum, attrs = '') => `<button type="button" class="op" ${attrs || soon('Операции')}>${icon ? ic(icon, color, 20) : ''}<span class="t"><b>${title}</b><small>${note}</small></span><b class="sum">${sum}</b></button>`;
+    const list = (rows) => `<ul>${rows.map((x) => `<li>${x}</li>`).join('')}</ul>`;
+    return `<div class="scr">${top}<div class="title one"><h1>Разбор трат</h1><p>${glue(r.days)}</p></div>
       ${answer}
-      <section class="panel">${strip('coffee', 'Уходит понемногу', '', '', 'c-cafe')}
-        ${r.small.map((x) => line(CAT[x.key], `c-${x.key}`, x.name, `${times(x.count)}, обычно ${x.was}`, m(x.sum))).join('')}
-        ${line('arrow-left-right', 'mute', 'Потери на обмене', `обменяли ${m(r.exchange.turned)}, это ${n(r.exchange.percent)}${NB}%`, m(r.exchange.lost))}</section>
-      <section class="panel cats">${strip('repeat', 'Подписки', 'за год', m(r.subsPerYear), 'c-subs')}
-        ${sub.map((x) => `<button type="button" class="row line" ${soon('Регулярный платёж')}><span class="t"><b>${x.name}</b>${few('c-subs', (x.sum * 12) / 400)}<small>${m(x.sum)} в месяц${x.name === r.raised.name ? `, было ${n(P.conv(r.raised.was))}` : x.name === r.ask ? '. Ещё пользуетесь?' : ''}</small></span><b class="sum">${m(x.sum * 12)}</b>${next()}</button>`).join('')}
-        <p class="foot cap">Жильё и связь отдельно: ${m(r.homePerYear)} в год</p></section>
-      <section class="panel">${strip('flag', 'До конца месяца', '', '', 'accent')}${line('calendar-clock', 'mute', free > 0 ? `Свободно ${m(b.perDay)} в день` : `Не хватает ${m(-free)}`, `ещё ${b.daysLeft} ${plural(b.daysLeft, 'день', 'дня', 'дней')}, регулярных платежей больше нет`, '', 'data-go="budget"')}</section>
-      ${few2 ? '' : `<section class="panel">${strip('circle-question-mark', 'Где мало', '', '')}
-        ${r.little.map((x) => line('dumbbell', 'mute', `${x.name}: обычно ${m(x.usual)}`, 'в этот раз ничего. Всё записано?', m(x.now), soon('Записать трату'))).join('')}
-        ${r.fresh.map((k) => line(CAT[k], `c-${k}`, cat(k).name, 'в прошлые месяцы не было', m(cat(k).sum))).join('')}
-        <p class="foot cap">Как обычно: ${Object.keys(r.normal).map((k) => cat(k).name.toLowerCase()).join(', ')}</p></section>`}
-      <button type="button" class="wide" data-claude aria-expanded="${S.claude}">${ic('copy', 'accent', 20)}Разбор трат для Claude</button>
+      <button type="button" class="wide" data-claude aria-expanded="${S.claude}">${ic('copy', 'accent', 20)}Спросить Claude</button>
       ${S.claude ? `<section class="panel" data-sheet>${strip('copy', 'Что будет скопировано', '', '')}<p class="note2">Сначала задание, ниже суммы. Магазины и люди заменены номерами, счетов и остатков здесь нет.</p><pre class="sheet" tabindex="0" aria-label="Текст для Claude">${forClaude().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace('СВОДКА ИЗ ТРЕКЕРА', '<b data-sum>СВОДКА ИЗ ТРЕКЕРА</b>')}</pre><div class="pills"><button type="button" class="pill solid grow" data-copy>${ic('copy', '', 18)}<span>Скопировать</span></button></div></section>` : ''}
+      <section class="panel">${strip('coffee', 'Уходит понемногу', '', '', 'c-cafe')}
+        ${list([...r.small.map((x) => line(CAT[x.key], `c-${x.key}`, x.name, few2 ? times(x.count) : `${times(x.count)}, обычно ${x.was}`, m(x.sum))), line('arrow-left-right', 'mute', 'Потери на обмене', `${n(r.exchange.percent)}${NB}% от ${m(r.exchange.turned)}`, m(r.exchange.lost))])}</section>
+      <section class="panel subs">${strip('repeat', 'Подписки', 'за год', m(r.subsPerYear), 'c-subs')}
+        ${list(news.map((x) => line('', '', x.name, x.name === r.raised.name ? `подорожало: ${m(x.sum)} в месяц, было ${n(P.conv(r.raised.was))}` : `${m(x.sum)} в месяц. Ещё пользуетесь?`, m(x.sum * 12), soon('Регулярный платёж'))))}
+        ${fold('t-subs', '', '', `Ещё ${same.length} без изменений`, '', m(same.reduce((a, x) => a + x.sum * 12, 0)))}
+        ${tray('t-subs', `<ul class="sched">${same.map((x) => `<li><button type="button" ${soon('Регулярный платёж')}><span>${x.name}</span><small>${m(x.sum)} в${NB}месяц</small><b class="sum">${m(x.sum * 12)}</b></button></li>`).join('')}</ul><p class="say after">Жильё и связь отдельно: ${m(r.homePerYear)} в год</p>`)}</section>
+      ${few2 ? '' : `<section class="panel">${strip('circle-question-mark', 'Не как обычно', '', '')}
+        ${list([...r.little.map((x) => line('dumbbell', 'mute', x.name, `обычно ${m(x.usual)}. Всё записано?`, m(x.now), soon('Записать трату'))), ...r.fresh.map((q) => line(CAT[q], `c-${q}`, cat(q, all).name, 'раньше не было', m(cat(q, all).sum)))])}
+        <p class="foot cap">Как обычно: ${Object.keys(r.normal).map((q) => cat(q).name.toLowerCase()).join(', ')}</p></section>`}
       ${nav('money')}</div>`;
   };
   on.review = ({ $, again, reveal }) => {
@@ -144,65 +143,72 @@
   // ---- «Бюджет» -----------------------------------------------------------------------------------------------
   const budget = () => {
     const s = D.spending, b = s.budget, x = D.budget, over = b.left < 0, days = `ещё ${b.daysLeft}${NB}${plural(b.daysLeft, 'день', 'дня', 'дней')}`;
+    const field = (value, name, what) => `<div class="amount"><label class="box"><input inputmode="numeric" enterkeyhint="done" autocomplete="off" value="${n(P.conv(value))}" aria-label="Лимит на месяц: ${name}"><span>${S.cur}</span></label><button type="button" class="pill solid" data-say="Лимит изменён: ${what}" data-back>Сохранить</button><button type="button" class="pill" data-red data-say="Лимит убран: ${what}" data-back>Убрать</button></div>`;
+    // One answer in a row: «ещё» or «сверх». What is spent and the limit itself stand in its tray, only a warning stays in sight.
     const limit = (l) => {
-      const c = cat(l.key), left = l.limit - c.sum, will = Math.round((c.sum / x.day) * x.days / 100) * 100, warn = left >= 0 && will > l.limit;
-      return `<div class="cat" data-k="${l.key}" style="--c:var(--c-${l.key})"><button type="button" class="row lim" data-open="${l.key}" aria-expanded="false">${ic(CAT[l.key], `c-${l.key}`, 22)}<span class="t"><span class="ln"><b>${brief(c.name)}</b><b class="sum${left < 0 ? ' no' : ''}">${left < 0 ? `на ${m(-left)} больше` : `ещё ${m(left)}`}</b></span>${segs({ parts: [{ c: `c-${l.key}`, v: c.sum }], goal: l.limit, n: 36 })}<small>${m(c.sum)} из ${m(l.limit)}${warn ? `, к концу месяца выйдет около ${m(will)}` : ''}</small></span>${ic('chevron-down', 'dim', 18)}</button>
-        <div class="sub" hidden><div class="amount"><label class="box"><input inputmode="numeric" enterkeyhint="done" autocomplete="off" value="${n(P.conv(l.limit))}" aria-label="Лимит на месяц: ${c.name}"><span>${S.cur}</span></label><button type="button" class="pill solid" data-say="Лимит изменён: ${c.name}">Сохранить</button><button type="button" class="pill" data-say="Лимит убран: ${c.name}">Убрать</button></div></div></div>`;
+      const c = cat(l.key), left = l.limit - c.sum, lack = Math.round(((c.sum / x.day) * x.days - l.limit) / 100) * 100, warn = c.sum && left >= 0 && lack > 0;
+      return `<div class="cat" data-k="${l.key}" style="--c:var(--c-${l.key})"><button type="button" class="run" data-open="${l.key}" aria-expanded="false"><span class="t"><b class="nm2">${ic(CAT[l.key], `c-${l.key}`, 20)}<span>${brief(c.name)}</span><i class="dn">${ic('chevron-down', 'dim', 16)}</i></b></span><span class="of2">${left < 0 ? 'сверх' : 'ещё'} <b class="sum${left < 0 ? ' no' : ''}">${m(Math.abs(left))}</b></span>${segs({ parts: [{ c: `c-${l.key}`, v: c.sum }], goal: l.limit })}${warn ? `<small>при таком темпе не хватит около ${m(lack)}</small>` : ''}</button>
+        <div class="sub" hidden><p class="say">Потрачено ${m(c.sum)}, лимит:</p>${field(l.limit, c.name, c.name)}</div></div>`;
     };
     return `<div class="scr">${moneyTabs('budget')}<h1 class="vh">Бюджет</h1>
-      ${hero('Бюджет месяца', over, `<div class="main${over ? ' end left' : ''}"><span class="lab">${over ? 'Перерасход за декабрь' : 'Можно ещё потратить'}</span><b class="big money">${over ? '+' : ''}${m(Math.abs(b.left))}</b></div><div class="side end"><span class="lab">${days}</span>${over ? '' : `<b class="mid">${m(b.perDay)}</b><span class="lab">в день</span>`}</div>`,
-        `${segs({ cls: 'tall', ...spendRow() })}<p class="ends"><span>потрачено ${m(s.spent)}</span><span>лимит ${m(b.limit)}</span></p>`, [])}
-      <button type="button" class="wide" ${soon('Лимит на все траты')}>Изменить лимит месяца</button>
-      <section class="panel cats">${strip('flag', 'Лимиты на категории', '', '')}${x.limits.map(limit).join('')}
-        <div class="foot"><button type="button" class="link" ${soon('Новый лимит')}>${ic('plus', '', 18)}Добавить лимит</button><button type="button" class="link pad" data-say="Лимиты расставлены по обычным тратам">По обычным тратам</button></div></section>
-      <p class="cap src">Данные по ${glue(s.coveredTo)}, впереди ${b.daysLeft} ${plural(b.daysLeft, 'день', 'дня', 'дней')}</p>
+      ${hero('Бюджет месяца', over, `<div class="main${over ? ' end left' : ''}"><p class="lab ends2"><span>${over ? `Сверх лимита ${m(b.limit)}` : 'Осталось'}</span><span class="diff">${over ? days : `${m(b.perDay)} в день, ${days}`}</span></p><p class="of">${over ? big(-b.left).replace('>', '>+') : `${big(b.left)}<span>из ${m(b.limit)}</span>`}</p></div>`,
+        segs({ cls: 'tall', parts: [{ c: 'spent', v: s.spent }], goal: b.limit, n: Math.round(b.limit / unit(b.limit)), grow: true }), '', 'hero')}
+      <section class="panel cats">${strip('flag', 'Лимиты на категории')}${x.limits.map(limit).join('')}</section>
+      <section class="panel lines">${fold('t-limits', 'sliders-horizontal', 'mute', 'Настроить лимиты')}
+        ${tray('t-limits', `<p class="say">Лимит на все траты за месяц:</p>${field(b.limit, 'все траты', 'все траты')}${acts([['Ещё категория', soon('Новый лимит')], ['По обычным тратам', 'data-say="Лимиты расставлены по обычным тратам" data-back']])}`)}</section>
       ${nav('money')}</div>`;
   };
-  on.budget = ({ $$ }) => { $$('.sub input').forEach((f) => { f.onfocus = () => f.select(); }); };
+  on.budget = ({ $$ }) => { $$('.amount input').forEach((f) => { f.onfocus = () => f.select(); }); };
 
   // ---- «Статистика» -------------------------------------------------------------------------------------------
   const sum = (a) => a.reduce((x, y) => x + y, 0);
-  const statTabs = () => `<div class="tabs"><nav class="tablist" aria-label="Статистика">${[['food', 'Питание', 'utensils'], ['weight', 'Вес', 'scale'], ['total', 'Итоги', 'calendar-days']].map(([k, t, i]) => `<button type="button" class="tab" data-stat="${k}"${S.stat === k ? ' aria-current="page"' : ''}>${ic(i, '', 18)}${t}</button>`).join('')}</nav></div><h1 class="vh">Статистика</h1>`;
-  const weekBar = (w, seg = '') => `<div class="period"><button type="button" class="icon" data-sw="1" aria-label="Предыдущая неделя"${S.statWeek ? ' disabled' : ''}>${ic('chevron-left', '', 22)}</button><b>${glue(w.name.replace('–', '\u2060–\u2060'))}</b><button type="button" class="icon" data-sw="-1" aria-label="Следующая неделя"${S.statWeek ? '' : ' disabled'}>${ic('chevron-right', '', 22)}</button>${seg}</div>`;
+  const statTabs = () => `<div class="tabs"><nav class="tablist" aria-label="Статистика">${[['food', 'Питание', 'utensils'], ['weight', 'Вес', 'scale'], ['total', 'Итоги', 'calendar-days']].map(([k, t, i]) => `<button type="button" class="tab" data-stat="${k}"${S.stat === k ? ' aria-current="page"' : ''}>${ic(i, '', 18)}${t}</button>`).join('')}</nav></div>`;
+  const dates = (w) => glue(w.name);
+  const stateOf = (v, goal) => (v > goal * 1.05 ? 'перебор' : v < goal * 0.9 ? 'недобор' : '');
   const statFood = () => {
-    const w = D.stats.weeks[S.statWeek], goal = D.diary.target, tot = w.days.map((d) => sum(d[2])), avg = Math.round(sum(tot) / tot.length), diff = goal - avg, per = unit(goal), max = Math.max(goal, ...tot);
-    const state = (v, now) => (now ? ['', 'ещё идёт'] : v > goal * 1.1 ? ['no', 'перебор'] : v < goal * 0.9 ? ['', 'недобор'] : ['yes', 'в норме']);
-    return `${weekBar(w, `<div class="seg text" role="group" aria-label="Период"><button type="button" aria-pressed="true">Неделя</button><button type="button" aria-pressed="false" ${soon('Месяц')}>Месяц</button></div>`)}
-      ${hero('Калории за неделю', false, `<div class="main"><span class="lab">В среднем за день, ккал</span><b class="big">${n(avg)}</b></div><div class="side end"><span class="lab">${diff >= 0 ? 'ниже цели на' : 'выше цели на'}</span><b class="mid">${n(Math.abs(diff))}</b><span class="lab">цель ${n(goal)}</span></div>`,
-        segs({ cls: 'tall', parts: ORDER.map((k, i) => ({ c: MEAL[k].c, v: sum(w.days.map((d) => d[2][i])) / tot.length })), goal, n: Math.round(goal / per), grow: true }),
-        ORDER.map((k, i) => ({ icon: MEAL[k].i, color: MEAL[k].c, name: D.diary.meals.find((x) => x.key === k).name, value: n(Math.round(sum(w.days.map((d) => d[2][i])) / tot.length)) })))}
-      <section class="panel">${strip('chart-no-axes-column', 'По дням', '', '<small>ккал</small>')}<ul class="days">${w.days.map(([d, k, v], i) => { const t = tot[i], [c, say] = state(t, S.statWeek === 0 && i === w.days.length - 1); return `<li><button type="button" ${soon('День')} aria-label="${d}, ${k}: ${n(t)} ккал, ${say}"><span class="dn">${d}<small>${k}</small></span>${segs({ parts: ORDER.map((o, j) => ({ c: MEAL[o].c, v: v[j] })), goal, n: Math.round(goal / 100), grow: true, mark: c === 'no' ? 'over' : null, total: Math.round(max / 100) })}<span class="v"><b>${n(t)}</b><small class="${c}">${say}</small></span></button></li>`; }).join('')}</ul></section>
-      <section class="panel macros" aria-label="Белки, жиры, углеводы в среднем">${D.diary.macros.map((x, i) => { const v = w.macros[i], left = x.target - v; return `<div class="macro"><p><span><i class="key" style="--c:var(--${x.key})"></i>${x.name}</span><small>${v} из ${x.target}<span class="w">${NB}г</span></small><b>${left > 0 ? `меньше на ${left}${NB}г` : left ? `больше на ${-left}${NB}г` : 'ровно'}</b></p>${segs({ parts: [{ c: x.key, v }], goal: x.target, mark: null })}</div>`; }).join('')}</section>
-      <section class="panel cats">${strip('soup', 'Откуда калории', '', '<small>доля</small>')}${D.stats.foods.map(([t, v]) => `<div class="row line"><span class="t"><b>${t}</b>${few('time', v)}</span><b class="sum">${v}${NB}%</b></div>`).join('')}</section>
-      <p class="cap src">Цель дня: норма вместе с активностью Apple Watch</p>`;
+    const w = D.stats.weeks[S.statWeek], goal = D.diary.target, tot = w.days.map((d) => sum(d[2])), avg = Math.round(sum(tot) / tot.length), max = Math.max(goal, ...tot), mean = ORDER.map((k, i) => sum(w.days.map((d) => d[2][i])) / tot.length), bal = sum(tot) - goal * tot.length, signed = (v) => `${v > 0 ? '+' : ''}${n(v)}`;
+    // Only a day that is not as usual has a word: «перебор», «недобор», «ещё идёт».
+    const day = ([d, k, v], i) => { const t = tot[i], say = S.statWeek === 0 && i === w.days.length - 1 ? 'ещё идёт' : stateOf(t, goal), bad = say === 'перебор'; return `<li><button type="button" ${soon('День')} aria-label="${d}, ${k}: ${n(t)} ккал${say ? `, ${say}` : ''}"><span class="dn">${d} <small>${k}</small></span>${segs({ parts: ORDER.map((o, j) => ({ c: MEAL[o].c, v: v[j] })), goal, n: Math.round(goal / 100), grow: true, mark: bad ? 'over' : null, total: Math.round(max / 100) })}<span class="v"><b class="sum">${n(t)}</b>${say ? `<small${bad ? ' class="no"' : ''}>${say}</small>` : ''}</span></button></li>`; };
+    return `${titled('Неделя', dates(w), turn('Предыдущая неделя', 'Следующая неделя', S.statWeek ? soon('Неделя') : 'data-sw="1"', `data-sw="-1"${S.statWeek ? '' : ' disabled'}`), 't-weeks')}
+      ${periods('t-weeks', ['Неделя', 'Месяц'], `Цель на день ${n(goal)}${NB}ккал: норма вместе с активностью Apple Watch. Баланс за ${tot.length}${NB}${plural(tot.length, 'день', 'дня', 'дней')}: ${signed(bal)}${NB}ккал, это около ${signed(Math.round(bal / 77) / 100)}${NB}кг`)}
+      ${hero('Калории за неделю', false, `<div class="main"><p class="lab ends2"><span>В среднем за день, ккал</span>${S.statWeek ? '' : '<span class="diff">сегодня ещё идёт</span>'}</p><p class="of"><b class="big">${n(avg)}</b><span${avg > goal * 1.05 ? ' class="no"' : ''}>из ${n(goal)}</span></p></div>`,
+        segs({ cls: 'tall', parts: ORDER.map((k, i) => ({ c: MEAL[k].c, v: mean[i] })), goal, n: Math.round(goal / unit(goal)), grow: true }),
+        `<div class="cells">${ORDER.map((k, i) => `<div class="cell" role="img" aria-label="${D.diary.meals.find((x) => x.key === k).name}, в среднем ${n(Math.round(mean[i]))} ккал">${ic(MEAL[k].i, MEAL[k].c, 20)}<b>${n(Math.round(mean[i]))}</b></div>`).join('')}</div>`, 'hero')}
+      <section class="panel">${strip('chart-no-axes-column', 'По дням')}<ul class="days">${w.days.map(day).join('')}</ul></section>
+      <section class="panel macros" aria-label="Белки, жиры, углеводы в среднем за день">${D.diary.macros.map((x, i) => `<div class="macro"><p><span><i class="key" style="--c:var(--${x.key})"></i>${x.name}</span><span class="of2"><b class="sum">${w.macros[i]}</b> из ${x.target}${NB}г</span></p>${segs({ parts: [{ c: x.key, v: w.macros[i] }], goal: x.target, mark: null })}</div>`).join('')}</section>
+      <section class="panel lines">${fold('t-foods', 'soup', 'mute', 'Откуда калории')}
+        ${tray('t-foods', `<p class="say">Доля в калориях недели</p><div class="assets">${D.stats.foods.map(([t, v]) => `<div class="row line"><span class="t"><b>${t}</b>${few('time', v)}</span><b class="sum">${v}${NB}%</b></div>`).join('')}</div>`)}</section>`;
   };
   const statWeight = () => {
-    const w = D.stats.weight, list = [...w.list].reverse(), v = list.map((x) => x[1]), lo = Math.floor(Math.min(...v) - 0.5), hi = Math.ceil(Math.max(...v)), Y = (k) => (1 - (k - lo) / (hi - lo)) * 100, X = (i) => (i / (list.length - 1)) * 100, b = D.stats.burn;
-    return `<div class="period"><b class="lead">С 23${NB}ноября</b><div class="seg text" role="group" aria-label="Период"><button type="button" aria-pressed="true">Месяц</button><button type="button" aria-pressed="false" ${soon('3 месяца')}>3${NB}мес</button><button type="button" aria-pressed="false" ${soon('Всё время')}>Всё</button></div></div>
-      <section class="inst" aria-label="Вес"><div class="read"><div class="main"><span class="lab">Вес, ${glue(w.list[0][0])}</span><b class="big">${n(w.now)}<small class="un">кг</small></b></div><div class="side end"><span class="lab">за месяц</span><b class="mid">${n1(w.now - v[0])}${NB}кг</b><span class="lab">план: ${w.plan}</span></div></div></section>
+    const w = D.stats.weight, list = [...w.list].reverse(), v = list.map((x) => x[1]), lo = Math.floor(Math.min(...v) - 0.5), hi = Math.ceil(Math.max(...v)), Y = (k) => (1 - (k - lo) / (hi - lo)) * 100, X = (i) => (i / (list.length - 1)) * 100, b = D.stats.burn, diff = w.now - v[0];
+    return `${titled('Месяц', glue('с 23 ноября'), '', 't-span')}
+      ${periods('t-span', ['Месяц', '3 месяца', 'Всё время'])}
+      <section class="inst hero" aria-label="Вес"><div class="read"><div class="main">${above(`Вес ${glue(w.list[0][0])}`, diff > 0, diff > 0 === w.goal > w.now, `${n1(diff)}${NB}кг за месяц`)}<p class="of"><b class="big">${n(w.now)}</b><span>кг, цель ${n(w.goal)}</span></p></div></div></section>
       <button type="button" class="wide" ${soon('Записать вес')}>${ic('plus', 'accent', 20)}Записать вес</button>
-      <section class="panel">${strip('trending-down', 'График', '', `${n(w.trend)}<small>кг, тренд</small>`)}
-        <div class="hist"><div class="plot">${Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).map((k) => `<span class="gl" style="top:${Y(k)}%"><i>${k}${NB}кг</i></span>`).join('')}<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${v.map((k, i) => `${X(i)},${Y(k)}`).join(' ')}" fill="none" stroke="var(--text)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg><span class="dot" style="left:100%;top:${Y(w.now)}%"></span></div>
-          <div class="hx" aria-hidden="true">${[0, 4, 8].map((i) => `<span style="left:${X(i)}%">${list[i][0].replace(' ', NB)}</span>`).join('')}</div></div>
-        <dl class="facts top2"><div><dt>Темп</dt><dd>${n(w.pace)}${NB}кг в неделю</dd></div><div><dt>Целевой вес</dt><dd>${n(w.goal)}${NB}кг, осталось ${n1(w.now - w.goal)}</dd></div></dl>
-        <div class="foot"><button type="button" class="link" ${soon('Целевой вес')}>Изменить целевой вес</button></div></section>
-      <section class="panel">${strip('calculator', 'Настоящий расход', '', `${n(b.real)}<small>ккал</small>`)}<p class="body cap">По весу и дневнику за ${b.days} дня. Формула даёт ${n(b.formula)}, разница ${n(b.real - b.formula)}. Норма сама не меняется.</p><div class="foot"><button type="button" class="link" ${soon('Обновить норму')}>Поставить норму по расходу</button></div></section>
-      <section class="panel">${strip('scale', 'Взвешивания', '', String(w.list.length))}${w.list.slice(0, 5).map(([d, k], i) => { const was = w.list[i + 1]?.[1], diff = was ? k - was : 0; return `<button type="button" class="row line slim" ${soon('Взвешивание')}><span class="t"><b>${d.replace(' ', NB)}</b></span><small>${diff ? `${diff > 0 ? '+' : ''}${n1(diff)}` : ''}</small><b class="sum">${n(k)}${NB}кг</b>${next()}</button>`; }).join('')}<div class="foot"><button type="button" class="link" ${soon('Все взвешивания')}>Все взвешивания</button></div></section>`;
+      <section class="panel">${fold('t-pace', 'trending-down', 'mute', 'Тренд и цель', '', `${n(w.trend)}<small>кг</small>`)}
+        ${tray('t-pace', `<p class="say">Темп ${n(w.pace)}${NB}кг в неделю, до цели ${n1(w.now - w.goal)}${NB}кг</p><button type="button" class="pill" ${soon('Целевой вес')}>Изменить целевой вес</button>`)}
+        <div class="hist kg"><div class="plot">${Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).map((k) => `<span class="gl" style="top:${Y(k)}%"><i>${k}</i></span>`).join('')}<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${v.map((k, i) => `${X(i)},${Y(k)}`).join(' ')}" fill="none" stroke="var(--text)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg><span class="dot" style="left:100%;top:${Y(w.now)}%"></span></div>
+          <div class="hx" aria-hidden="true">${[0, 4, 8].map((i) => `<span style="left:${X(i)}%">${list[i][0].replace(' ', NB)}</span>`).join('')}</div></div></section>
+      <section class="panel lines">${strip('scale', 'Взвешивания')}${w.list.slice(0, 5).map(([d, k]) => `<button type="button" class="row quiet" ${soon('Взвешивание')}><span class="t"><b>${d.replace(' ', NB)}</b></span><b class="sum">${n(k)}</b></button>`).join('')}<div class="foot"><button type="button" class="link" ${soon('Все взвешивания')}>Все ${w.list.length} ${plural(w.list.length, 'взвешивание', 'взвешивания', 'взвешиваний')}</button></div></section>
+      <section class="panel lines">${fold('t-burn', 'calculator', 'mute', 'Настоящий расход', '', `${n(b.real)}<small>ккал</small>`)}
+        ${tray('t-burn', `<p class="say">По весу и дневнику за ${b.days} дня. Формула даёт ${n(b.formula)}, разница ${n(b.real - b.formula)}. Норма сама не меняется.</p><button type="button" class="pill" ${soon('Обновить норму')}>Поставить норму по расходу</button>`)}</section>`;
   };
+  // The week in one panel. Its answer is the days within the goal, the average stands on «Питание», the weight on «Вес».
   const statTotal = () => {
-    const w = D.stats.weeks[1], t = D.stats.totals, goal = D.diary.target, tot = w.days.map((d) => sum(d[2])), avg = Math.round(sum(tot) / 7), good = tot.filter((v) => v <= goal * 1.1 && v >= goal * 0.9).length, more = tot.filter((v) => v > goal * 1.1).length;
-    const box = (icon, color, title, val, un, note, row = '') => `<section class="panel tot">${strip(icon, title, '', `${val}<small>${un}</small>`, color)}<div class="body">${row}<p class="cap">${note}</p></div></section>`;
-    S.statWeek = 1;
-    return `${weekBar(w)}
-      ${box('utensils', 'breakfast', 'Калории за день', n(avg), 'ккал', `В норме ${good} ${plural(good, 'день', 'дня', 'дней')} из 7, перебор ${more}`, segs({ parts: ORDER.map((k, i) => ({ c: MEAL[k].c, v: sum(w.days.map((d) => d[2][i])) / 7 })), goal, n: 43, grow: true }))}
-      ${box('droplet', 'water', 'Вода за день', n(t.waterAvg), 'л', `Норма 2,25${NB}л была ${t.waterDays} ${plural(t.waterDays, 'день', 'дня', 'дней')} из 7`, segs({ parts: [{ c: 'water', v: t.waterAvg }], goal: 2.25 }))}
-      ${box('scale', 'mute', 'Вес', n(D.stats.weight.trend), 'кг', `За неделю ${n(t.trendChange)}${NB}кг, это сглаженный вес`)}
-      ${box('book-open-text', 'good', 'Дневник', String(t.streak), 'день', 'Столько дней подряд есть записи')}`;
+    const now = S.statWeek === 0, w = D.stats.weeks[S.statWeek], t = D.stats.totals[S.statWeek], goal = D.diary.target, tot = w.days.map((d) => sum(d[2])), k = (word) => tot.filter((v, i) => !(now && i === tot.length - 1) && stateOf(v, goal) === word).length, days = (v) => `${v}${NB}${plural(v, 'день', 'дня', 'дней')}`;
+    const line = (icon, color, title, note, val, un) => `<li><div class="op">${ic(icon, color, 20)}<span class="t"><b>${title}</b>${note ? `<small>${note}</small>` : ''}</span><b class="sum">${val}<small>${un}</small></b></div></li>`;
+    return `${titled('Неделя', dates(w), turn('Предыдущая неделя', 'Следующая неделя', now ? 'data-sw="1"' : soon('Неделя'), `data-sw="-1"${now ? ' disabled' : ''}`))}
+      <section class="inst hero" aria-label="Итог недели"><div class="read"><div class="main"><p class="lab ends2"><span>Калории в норме</span>${now ? '<span class="diff">сегодня ещё идёт</span>' : ''}</p><p class="of"><b class="big">${k('')}</b><span>из ${tot.length}${NB}${plural(tot.length, 'дня', 'дней', 'дней')}</span></p></div></div></section>
+      <section class="panel" aria-label="Неделя в числах"><ul>
+        ${line('utensils', 'breakfast', 'Калории за день', [['перебор', k('перебор')], ['недобор', k('недобор')]].filter((x) => x[1]).map(([a, v]) => `${a}${NB}${v}`).join(', '), n(Math.round(sum(tot) / tot.length)), 'ккал')}
+        ${line('droplet', 'water', 'Вода за день', `норма была ${days(t.waterDays)}`, n(t.waterAvg), 'л')}
+        ${line('scale', 'mute', 'Вес, тренд', `${n(t.trendChange)}${NB}кг за неделю`, n(t.trend), 'кг')}
+        ${line('book-open-text', 'good', 'Дневник без пропусков', '', D.stats.streak, plural(D.stats.streak, 'день', 'дня', 'дней'))}</ul></section>`;
   };
   const stats = () => `<div class="scr">${statTabs()}${{ food: statFood, weight: statWeight, total: statTotal }[S.stat]()}${nav('stats')}</div>`;
   on.stats = ({ $$, again }) => {
-    $$('[data-stat]').forEach((b) => { b.onclick = () => { S.stat = b.dataset.stat; if (S.stat === 'food') S.statWeek = 0; again(`[data-stat="${S.stat}"]`); scrollTo(0, 0); }; });
-    $$('[data-sw]').forEach((b) => { b.onclick = () => { S.statWeek = b.dataset.sw === '1' ? 1 : 0; if (S.stat === 'total') S.statWeek = 1; again('[data-sw]:not(:disabled)'); }; });
+    $$('[data-stat]').forEach((b) => { b.onclick = () => { S.stat = b.dataset.stat; again(`[data-stat="${S.stat}"]`); scrollTo(0, 0); }; });
+    $$('[data-sw]').forEach((b) => { b.onclick = () => { S.statWeek = b.dataset.sw === '1' ? 1 : 0; again('[data-sw]:not(:disabled)'); }; });
   };
 
   Object.assign(window.DIRECTIONS.pult.screens, { add, portion: portionScreen, review, budget, stats });

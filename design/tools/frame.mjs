@@ -10,5 +10,6 @@ const at = async (width, height, mobile, name, act) => { const ctx = await b.new
 await at(390, 844, true, 'page-phone');
 // a screen opened inside must stay when the hour changes, and the page must stand at its top
 await at(320, 640, true, 'page-phone-320', async (p) => { const f = p.frameLocator('figure.on iframe'); await f.locator('.bar [data-go=spending]').click(); await p.waitForTimeout(300); await p.evaluate(() => document.querySelector('figure.on iframe').contentWindow.scrollTo(0, 500)); await p.click('#hours [data-v="over"]'); });
-await at(1760, 1000, false, 'page-desk'); await at(1760, 1000, false, 'page-desk-profile', async (p) => { await p.click('#screens [data-v="profile"]'); });
+await at(390, 844, true, 'page-phone-news', async (p) => { await p.click('#more'); }); await at(320, 640, true, 'page-phone-320-news', async (p) => { await p.click('#more'); });
+await at(1760, 1400, false, 'page-desk'); await at(1760, 1000, false, 'page-desk-profile', async (p) => { await p.click('#screens [data-v="profile"]'); });
 console.log(errors.length ? errors.join('\n') : 'no errors'); await b.close(); s.close();

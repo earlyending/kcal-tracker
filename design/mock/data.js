@@ -28,9 +28,9 @@ window.DATA = {
     ],
   },
   spending: {
-    period: 'Декабрь 2026', coveredTo: '22 дек', currency: '₽',
+    period: 'Декабрь 2026', year: '2026', coveredTo: '22 дек', currency: '₽',
     spent: 86400, earned: 165000, net: 78600, savings: 48,
-    change: { percent: -8, text: 'на 8 % меньше, чем за 1–22 ноября', was: 93900 },
+    change: { percent: -8, was: 93900, than: 'к 22 ноября' },
     budget: { limit: 110000, left: 23600, perDay: 2622, daysLeft: 9 },
     months: [
       { name: 'авг', spent: 94200, earned: 150000 },
@@ -111,8 +111,8 @@ window.DATA = {
       plan: 90000, usual: 98175, basis: [0, 3, 6, 12], // months to average over, 0 is the owner's own sum
       rows: [
         { name: 'Весь капитал', life: '1 год 2 мес', months: 14.2, until: 'до февраля 2028' },
-        { name: 'Если крипта упадёт на 30 %', life: '1 год 1 мес', months: 13.1, until: 'до января 2028' },
-        { name: 'Если крипта упадёт на 50 %', life: '1 год', months: 12.4, until: 'до декабря 2027' },
+        { name: 'Крипта упадёт на 30 %', life: '1 год 1 мес', months: 13.1, until: 'до января 2028' },
+        { name: 'Крипта упадёт на 50 %', life: '1 год', months: 12.4, until: 'до декабря 2027' },
         { name: 'Без крипты', life: '10,4 месяца', months: 10.5, until: 'до октября 2027' },
       ],
     },
@@ -163,10 +163,17 @@ window.DATA = {
       { name: 'Яблоко', g: 150, kcal: 52, p: 0.3, f: 0.2, c: 14 },
     ],
   },
+  // «Как вчера»: Tuesday of «Статистика», the same sums
+  yesterday: {
+    breakfast: [{ name: 'Омлет', amount: '180 г', kcal: 290, p: 19, f: 21.5, c: 4 }, { name: 'Хлеб ржаной', amount: '60 г', kcal: 140, p: 4.5, f: 1.2, c: 27.8 }],
+    lunch: [{ name: 'Суп куриный', amount: '350 г', kcal: 210, p: 17.5, f: 7, c: 19.3 }, { name: 'Гречка с говядиной', amount: '260 г', kcal: 390, p: 28, f: 13, c: 40 }],
+    snack: [{ name: 'Йогурт', amount: '200 г', kcal: 122, p: 9, f: 5, c: 10.3 }, { name: 'Яблоко', amount: '150 г', kcal: 78, p: 0.5, f: 0.3, c: 18 }],
+    dinner: [{ name: 'Паста с курицей', amount: '350 г', kcal: 600, p: 38, f: 18, c: 71.5 }, { name: 'Салат с фетой', amount: '200 г', kcal: 250, p: 7.5, f: 21, c: 7.8 }],
+  },
   portion: { meal: [40, 20, 70], snack: [20, 10, 35], from: 20, to: 50 }, // what the formula gives for the profile below
   // «Разбор трат»: design/ideas/spending-review.md. Always the same days of the months before
   review: {
-    months: 3, days: '1–22 декабря', base: 'сентября, октября и ноября',
+    months: 3, days: '1–22 декабря', until: '2026-12-22', full: false,
     much: [ // usual: the mean of the three months; top: the dearest of them
       { key: 'cafe', now: 11240, count: 9, usual: 3900, was: 4, top: 5900, why: 'чаще' },
       { key: 'transport', now: 6480, count: 12, usual: 3300, was: 11, top: 3900, why: 'дороже за раз' },
@@ -182,16 +189,17 @@ window.DATA = {
   // «Статистика». meals of a day: breakfast, lunch, snack, dinner
   stats: {
     weeks: [
-      { name: 'Эта неделя', macros: [121, 58, 187], days: [['Пн', 21, [405, 655, 170, 760]], ['Вт', 22, [430, 600, 200, 850]], ['Ср', 23, [414, 592, 182, 0]]] },
+      { name: '21–27 дек', macros: [121, 58, 187], days: [['Пн', 21, [405, 655, 170, 760]], ['Вт', 22, [430, 600, 200, 850]], ['Ср', 23, [414, 592, 182, 0]]] },
       { name: '14–20 дек', macros: [134, 72, 231], days: [['Пн', 14, [410, 640, 150, 780]], ['Вт', 15, [380, 720, 210, 690]], ['Ср', 16, [420, 610, 0, 830]], ['Чт', 17, [395, 690, 260, 905]], ['Пт', 18, [350, 780, 320, 1060]], ['Сб', 19, [520, 560, 180, 870]], ['Вс', 20, [560, 640, 240, 620]]] },
     ],
     foods: [['Куриная грудка запечённая', 18], ['Рис варёный', 11], ['Овсянка на молоке', 11], ['Хлеб ржаной', 8], ['Творог 5 %', 7]],
     weight: {
-      now: 87.5, trend: 87.6, pace: -0.1, plan: 'держать вес', goal: 86,
+      now: 87.5, trend: 87.5, pace: -0.2, plan: 'держать вес', goal: 86,
       list: [['23 дек', 87.5], ['20 дек', 87.4], ['16 дек', 87.8], ['13 дек', 87.6], ['9 дек', 87.9], ['5 дек', 87.7], ['1 дек', 88.1], ['27 ноя', 88], ['23 ноя', 88.2]],
     },
     burn: { formula: 2150, real: 2230, days: 24 },
-    totals: { waterAvg: 2.1, waterDays: 5, streak: 41, trendChange: -0.2 },
+    streak: 41,
+    totals: [{ waterAvg: 2, waterDays: 2, trend: 87.5, trendChange: -0.2 }, { waterAvg: 2.1, waterDays: 5, trend: 87.6, trendChange: -0.2 }], // of the two weeks above
   },
   // the real targets of src/lib/nutrition/constants.ts, the amounts are invented; null is «нет данных», `some` is «не меньше»
   micros: {

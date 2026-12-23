@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Tracker «Пульт»</title>
-<meta name="claude:search" content="Макет нового вида личного трекера для iPhone: экраны «Дневник», «Добавить», «Статистика», «Траты», «Бюджет», «Капитал», «Разбор трат» и «Профиль» утром, днём, вечером и при переборе. Данные выдуманы, они живые, кнопки нажимаются.">
+<meta name="claude:search" content="Макет нового вида личного трекера для iPhone: круг 5, меньше информации на экране. «Дневник», «Добавить», «Статистика», «Траты», «Бюджет», «Капитал», «Разбор трат» и «Профиль» утром, днём, вечером и при переборе. Данные выдуманы, они живые, кнопки нажимаются.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 /* The page around the mock-up: a phone shows one hour, a wide window shows all four side by side. */
@@ -23,6 +23,13 @@ header{padding:24px 28px 20px;display:flex;flex-wrap:wrap;align-items:center;gap
 figure{margin:0;flex:none;width:390px}
 figure.same{display:none}
 figcaption{padding:0 0 10px 4px;font-weight:600}
+#news{padding:4px 28px 48px}
+#news h2{margin:0;font-size:20px;line-height:1.25}
+#news>p{margin:6px 0 0;color:#b4b4bb;max-width:64ch}
+#news dl{margin:20px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:20px 28px}
+#news dt{font-weight:600}
+#news dd{margin:4px 0 0;color:#cfcfd6;font-size:15px;line-height:1.45}
+#more{display:none}
 iframe{display:block;width:100%;height:844px;border:0;border-radius:44px;background:#0a0a0b}
 @media(max-width:999px){
   body{background:#0a0a0b}
@@ -30,9 +37,14 @@ iframe{display:block;width:100%;height:844px;border:0;border-radius:44px;backgro
   h1,#screens{display:none}
   .pick,#hours{display:flex;background:none;border-radius:0;padding:0}
   .pick button{height:44px}
-  .pick button span{padding:0 6px}
+  .pick button{min-width:44px}
+  .pick button span{padding:0 5px}
   .pick b{padding:0 8px 0 10px}
   #stage{display:block;padding:calc(var(--bar) + env(safe-area-inset-top)) 0 0;overflow:visible}
+  #more{display:block;flex:none;height:44px;padding:0 10px;border:0;background:none;color:#8fbcff;font:500 15px/1 inherit;font-family:inherit;white-space:nowrap}
+  #news{display:none;position:fixed;z-index:1;inset:calc(var(--bar) + env(safe-area-inset-top)) 0 0;overflow:auto;padding:20px 20px calc(28px + env(safe-area-inset-bottom));background:#1b1b1f}
+  #news.on{display:block}
+  #news dl{gap:16px}
   figure,figure.same{width:100%;display:none}
   figure.on{display:block}
   figcaption{display:none}
@@ -45,34 +57,51 @@ iframe{display:block;width:100%;height:844px;border:0;border-radius:44px;backgro
 <body>
 <header>
   <h1>Tracker «Пульт»</h1>
-  <div class="pick" id="hours" role="group" aria-label="Время дня"></div>
+  <div class="pick" id="hours" role="group" aria-label="Время дня"><button type="button" id="more" aria-expanded="false" aria-controls="news">Что нового</button></div>
   <div class="pick" id="screens" role="group" aria-label="Экран"></div>
 </header>
 <main id="stage"></main>
+<section id="news" aria-label="Что нового">
+  <h2>Круг 5: меньше на экране</h2>
+  <p>Все функции остались. Стрелка вниз у названия открывает то, что нужно редко.</p>
+  <dl>
+    <div><dt>Дневник</dt><dd>Вода стала одной строкой под углеводами. «+250» в одно нажатие, стрелка слева от него отменяет. Своё количество открывает строка воды. Копировать, очистить, как вчера: стрелка у приёма. Съедено за день: строка «За день».</dd></div>
+    <div><dt>Добавить</dt><dd>Выбор приёма вдвое ниже, его калории остались в «Дневнике». Источники данных о продуктах: «Профиль», «О приложении».</dd></div>
+    <div><dt>Статистика</dt><dd>Слово стоит только у дня, который вышел из нормы. «Откуда калории», цель веса и настоящий расход под стрелками, баланс недели под стрелкой у «Неделя». «Итоги» уместились в один список и показывают ту же неделю, что «Питание».</dd></div>
+    <div><dt>Траты</dt><dd>Регулярные платежи: строка «Платежи». Доходы: строка под платежами. Неделя и месяцы: две строки внизу. Год и всё время: стрелка у месяца. Сравнение теперь с тем же числом прошлого месяца.</dd></div>
+    <div><dt>Разбор трат</dt><dd>Подписки без изменений собраны в одну строку. В первые дни месяца открывается прошлый месяц целиком.</dd></div>
+    <div><dt>Бюджет</dt><dd>У категории одно число: сколько осталось. Потраченное и лимит под её стрелкой. Лимит месяца и новые лимиты: «Настроить лимиты». «Убрать» теперь красная, и её можно отменить.</dd></div>
+    <div><dt>Капитал</dt><dd>Доли и время цен: «Из чего состоит». Своя сумма в месяц: стрелка у «На сколько хватит».</dd></div>
+    <div><dt>Профиль</dt><dd>Возраст, рост, вес и цель: «Обо мне». Формулы: «Как посчитана норма».</dd></div>
+  </dl>
+</section>
 <script>
 {
   const HOURS = [['morning', 'Утро'], ['', 'День'], ['evening', 'Вечер'], ['over', 'Перебор']];
-  // the last value: does the screen change during the day
+  // the last value: the moments worth showing and their names
   // a screen without a name is opened by a tap inside the mock-up
-  const SCREENS = [['diary', 'Дневник', 1], ['add', '', 1], ['stats', '', 0], ['spending', 'Траты', 1], ['budget', '', 1], ['review', 'Разбор', 0], ['capital', 'Капитал', 0], ['profile', 'Профиль', 0], ['portion', '', 0], ['micros', '', 1]];
+  const DAY = Object.fromEntries(HOURS), ONE = { '': 'Одинаково весь день' }, CASH = { morning: '1 января', '': '23 декабря', evening: 'Лимит почти потрачен', over: 'Сверх лимита' };
+  const SCREENS = [['diary', 'Дневник', DAY], ['add', 'Добавить', DAY], ['stats', 'Статистика', ONE], ['spending', 'Траты', CASH], ['review', 'Разбор', { morning: '1 января, весь декабрь', '': '23 декабря' }], ['budget', 'Бюджет', CASH], ['capital', 'Капитал', ONE], ['profile', 'Профиль', ONE], ['portion', '', ONE], ['micros', '', DAY]];
   const $ = (id) => document.getElementById(id), wide = matchMedia('(min-width:1000px)');
   let hour = '', screen = 'diary';
   const src = (h) => `mock.html#${screen}${h ? '-' + h : ''}`;
   const key = (v, text, label = '') => `<button type="button" data-v="${v}"${label ? ` aria-label="${label}"` : ''}><span>${text}</span></button>`;
   $('stage').innerHTML = HOURS.map(([h, n]) => `<figure data-h="${h}"><figcaption>${n}</figcaption><iframe title="Макет, ${n.toLowerCase()}"></iframe></figure>`).join('');
-  $('hours').innerHTML = HOURS.map(([h, n]) => key(h, n)).join('');
+  $('hours').insertAdjacentHTML('afterbegin', HOURS.map(([h, n]) => key(h, n)).join(''));
   $('screens').innerHTML = SCREENS.filter(([, n]) => n).map(([s, n]) => key(s, n)).join('');
   const show = () => {
-    const moves = SCREENS.find(([s]) => s === screen)[2];
+    const names = SCREENS.find(([s]) => s === screen)[2];
     for (const f of $('stage').children) {
-      const on = f.dataset.h === hour, i = f.querySelector('iframe'), u = src(f.dataset.h), same = !moves && f.dataset.h !== '';
+      const on = f.dataset.h === hour, i = f.querySelector('iframe'), u = src(f.dataset.h), same = !(f.dataset.h in names);
       f.classList.toggle('on', on); f.classList.toggle('same', same);
-      f.querySelector('figcaption').textContent = moves ? HOURS.find(([h]) => h === f.dataset.h)[1] : 'Одинаково весь день';
+      f.querySelector('figcaption').textContent = names[f.dataset.h] ?? '';
       if ((wide.matches ? !same : on) && i.dataset.at !== u) { i.dataset.at = u; i.src = u; }
     }
-    for (const [id, now] of [['hours', hour], ['screens', screen]]) for (const b of $(id).querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.v === now);
+    for (const [id, now] of [['hours', hour], ['screens', screen]]) for (const b of $(id).querySelectorAll('[data-v]')) b.setAttribute('aria-pressed', b.dataset.v === now);
   };
-  const on = (id, set) => $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { set(b.dataset.v); show(); } });
+  const on = (id, set) => $(id).addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) { set(b.dataset.v); news(false); show(); } });
+  const news = (open) => { $('news').classList.toggle('on', open); $('more').setAttribute('aria-expanded', open); };
+  $('more').addEventListener('click', () => news($('more').getAttribute('aria-expanded') !== 'true'));
   on('hours', (v) => { hour = v; });
   on('screens', (v) => { screen = v; for (const i of document.querySelectorAll('iframe')) i.dataset.at = ''; });
   // the mock-up says which screen was opened inside it, so that another hour opens on the same screen

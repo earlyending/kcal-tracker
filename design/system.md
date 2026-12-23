@@ -1,21 +1,24 @@
 # «Пульт»: the system
 
-Source of truth for the look until `DESIGN.md` is rewritten (after the owner's ok). Living example: `design/mock/`. True since 2026-12-23, round 4.
+Source of truth for the look until `DESIGN.md` is rewritten (after the owner's ok). Living example: `design/mock/`. True since 2026-12-23, round 5, all screens of the mock-up.
 
 ## The row of segments, the one way to draw a length
 
 1. **A row** is about 45 small rounded segments, 2 px apart, one line high. One segment is a round amount (50 kcal, 2 500 ₽), so rows under each other can be compared. Code: `segs()` and `count()` in `design/mock/pult.js`.
 2. **Three heights:** 18 px for the main row of a screen, 14 px for a row in a panel, 10 px in a list.
 3. **One colour is one thing** on every screen: segment, icon and cell share it. Colours stand side by side in whole segments. What is left is dark (`#393941`, 1.6:1 against the panel).
-4. **Under the main row stand equal cells**, its legend: icon, value, name. Four at most; on «Траты» the top three and a grey «Другое». Long names have short forms, the ellipsis is the last resort.
-5. **Past the goal:** every colour keeps its full length, a 4 px gap marks the goal, a 2 px red line runs under the excess. No line where more is fine (protein, up to 5 % of fat and carbs). In «Разбор трат» the line is white: nothing is red there.
+4. **Under the main row stand equal cells**, its legend, in one 44 px line: icon and number. The names stand in the list below. Four at most; on «Траты» the shares of the top three and a grey «Другое», the sums are in the list. «100 %» makes its cell wider, it never touches the border. On «Капитал» and «Профиль» no list names the groups, so the name stands under the number (58 px). The choice of a meal on «Добавить» is the same line with icon and name. On «Бюджет» the row is one grey, because it answers only how much is left.
+5. **Past the goal:** every colour keeps its full length, a 4 px gap marks the goal, a 2 px red line runs under the excess. No line where more is fine (protein, up to 5 % of fat and carbs). In «Разбор трат» the line is white: nothing is red there. The goal of its rows is the dearest of the three past months, and all numbers of a row use this one base.
 6. **Rounding:** whatever exists has at least one segment, zero has none; one stays dark while something is left; the list repeats the count of the main row; shares make exactly 100 %.
-7. **Protein, fat, carbs:** pink, lime, cyan, one row each, and words: «ещё 42 г», «норма есть, +4 г», «на 19 г больше».
-8. **Top of a screen:** the answer in large type, its row with cells, one wide action button. The top of the diary has one height in every hour.
+7. **Protein, fat, carbs:** pink, lime, cyan, one row each (in the food rows the letters Б Ж У are grey), and one answer in words: «ещё 42 г», «норма есть, +4 г», «на 19 г больше». Where a day is over (averages, vitamins, months) the answer is «**134** из 140 г», without a difference and without percent. Eaten grams of the diary: «За день» under the meals.
+8. **Top of a screen:** a title of 24 px with its date in second colour and arrows at the right («Сегодня 23 декабря», «Декабрь данные по 22 дек»; the year only if it is not this one), the answer in large type, its row with cells, one wide action button if there is a daily action. The answer is one phrase: «Осталось 962 из 2 150», «Потрачено 86 400 ₽ из 110 000 ₽», «Осталось 23 600 ₽ из 110 000 ₽», «В среднем за день 2 113 из 2 150», «Вес 87,5 кг, цель 86», «Калории в норме 5 из 7 дней». For money the change stands above it at the right edge. Over the limit «из 80 000 ₽» is red and the first low line says «Сверх лимита +6 400 ₽». A comparison names its days: «на 8 % меньше, чем к 22 ноября», for a finished month «чем в ноябре». The blocks of the diary stand at the same place in every hour.
 9. **The segments light up once,** when the app opens, not on every tab.
-10. **Places:** activity is one low row at the bottom of the diary; vitamins are in «В разработке» at the bottom of «Профиль»; the portion is a quiet line in a meal, on «Добавить», and a row in «Профиль». Food and money share no screen.
-11. **Not a segment row:** water (its panel fills up) and history over time (a 2 px line).
-12. **Banned:** tall thin ticks with a bracket or a ruler, cubes, circles that roll or fill, picture metaphors, macros coloured by meals, glow, decorative gradients, all-caps labels, middle dots between words.
+10. **Places:** activity is one low row at the bottom of the diary; vitamins are in «В разработке» at the bottom of «Профиль»; the portion is a quiet line in the tray of a meal, on «Добавить», and a row in «Профиль». The sources of the product data stand on «О приложении», the row in «Профиль» says «версия и источники». In the first days of a month «Разбор трат» opens the finished month against whole months. Food and money share no screen.
+11. **Water is one row, 56 px,** between the macros and the meals: droplet, «1 500 из 2 250 мл», segments (four per glass, 14 px), «+250» at the right edge. Goal met: a check. Not a segment row: only history over time (a 2 px line).
+12. **Low lines** (46 px, several in one panel): icon, name, answer at the right. An arrow right leads to another screen, an arrow down opens a tray. Records (foods, operations, accounts, weighings) have no arrow, so all sums end at one edge. If the answer belongs to something inside, a small word says so: «следующий 1 янв», «в среднем», «тренд».
+13. **Tray:** what is not needed at every opening hides under a name with a small arrow down (16 px, right after the name; the whole strip is the target). It opens under its own strip, on `#1e1e23`, with a line of text and equal pills, three in a row; deleting is red. Meals, «За день», water, the period of «Траты», the next payment, income, week, months, the sum of «На сколько хватит», the parts of the capital, the sources of calories, the goal weight, the real expenditure, the limits, the formulas of the norm and the own portion use it. Foods, categories with sums, operations, accounts, the seven days of a week and weighings never hide. For 600 ms after opening it takes no press, the page never slides a red button under the finger, no field gets focus by itself.
+14. **Said once:** a number stands in one place of a screen. «В норме» is never written, only what is not as usual has a word: «перебор», «недобор», «ещё идёт», «при таком темпе не хватит около 1 100 ₽». A category is told by its icon in the operations, its share and count are in its list when it opens. If prices are older than a day, the label of «Капитал» says so; otherwise their time is in the tray of its parts.
+15. **Banned:** tall thin ticks with a bracket or a ruler, cubes, circles that roll or fill, picture metaphors, macros coloured by meals, glow, decorative gradients, all-caps labels, middle dots between words.
 
 ## Tokens
 
@@ -25,17 +28,22 @@ Source of truth for the look until `DESIGN.md` is rewritten (after the owner's o
 - **Meals:** breakfast `#f5be33`, lunch `#f0623a`, snack `#34be82`, dinner `#8b87f5`. Watch `#f2557f`, vitamins `#c58bf2`.
 - **Categories:** home `#8b87f5`, food `#f2bc38`, cafe `#f0582e`, transport `#2f9bea`, health `#f2557f`, clothes `#1fc2a8`, gifts `#b45ceb`, subscriptions `#8fa3c0`.
 - **Assets:** rouble `#4680f0`, dollar `#9cc2ff`, USDT `#16b08e`, bitcoin `#f0902e`, ether `#9a7ff5`.
-- **Water** (size and place are being reworked in round 5, see `docs/REDESIGN.md`)**:** `#33b1f5` (icon, button), sea `#0f5688`, back wave `#0c3f63`, text on it `#dcefff`.
-- **Type, Golos Text, tabular figures:** answer 52–80 (money 40–58), side number 28 and 20, panel number 23, title 24, column answer 18, control 16, text 15, label 14, note 13, axis and tab bar 12. Weights 400, 500, 600.
+- **Water:** `#33b1f5` (icon, segments, the plus of «+250»). The sea and its waves are gone.
+- **Type, Golos Text, tabular figures:** answer 52–74 (money 40–58, from 100 000 smaller, so that the limit stays beside it), panel number 23, title 24, limit beside the answer 18, control and every sum 16, text 15, label 14, note 13, axis and tab bar 12. Weights 400, 500, 600.
 - **Radii:** panel 16; anything pressed or filled is fully round. **Lines:** 1 px panels, 2 px mark under the excess. Icons 1.6, tab bar 1.7.
-- **Space:** page 16, between panels 10, inside 14, target 44.
-- **Motion:** segments light up once per opening of the app, 200 ms each; water rises 620 ms and its total counts 420 ms on a press; states 150 ms. All off with reduced motion.
+- **Space:** page 16, between panels 10, inside 14, names 48 from the edge of a panel, target 44. Strip of a panel 44. Rows: 46 one line, 50 two lines, 52 with segments below the name, 44 a day of the week. Sums end 14 from the edge of a panel, 40 if an arrow right follows.
+- **Arrows:** right 18 at the edge, down 16 right after the name (18 after a title), back and forth in the head 22.
+- **320 px:** icons of tabs and of tight low lines («Траты», «Капитал») go, words stay; units («мл», «в день») stay before arrows; text of rows 14.
+- **Motion:** segments light up once per opening of the app, 200 ms each; new water segments 400 ms and the total counts 420 ms on a press; the arrow of a tray turns 150 ms; states 150 ms. All off with reduced motion.
 
 ## States
 
-- **Pressed:** one step lighter, nothing moves. **Focus:** 2 px `#5b9dff`, white on water. **Disabled:** 40 %.
-- **Empty:** dashed panel with the next action. **Goal met:** a check and words, no celebration.
-- **Undo** never stands where the first press was, and no message may cover the button that called it.
+- **Pressed:** one step lighter, nothing moves. **Focus:** 2 px `#5b9dff`, outside a button, inside in a panel, because a panel cuts what sticks out. **Disabled:** 40 %.
+- **Empty:** dashed panel, plain words and the next action if there is one. **Goal met:** a check and words, no celebration.
+- **Removing or changing a limit** is red or solid and always has «Отменить» in its message.
+- **Undo** never stands where the first press was, and no message may cover the button that called it. Water: the arrow back appears left of «+250» after a press and takes back only the presses of this visit; then it goes and its place is dead for a second. Older water is in the tray; after a removal the tray closes and the page returns.
+- **Ways to add food:** the wide button (next meal), the bar, a legend cell of an empty meal; for a meal with records its tray (the frequent three in the lower row). «Как вчера» is the first line on «Добавить», one press.
+- **Buttons** on a screen are grey `#25252b` with a coloured plus; filled blue is only the disc in the bar.
 
 ## Bottom bar
 

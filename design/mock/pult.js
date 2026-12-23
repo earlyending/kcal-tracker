@@ -91,8 +91,6 @@
   const strip = (icon, title, note, value, color = '') => `<header class="strip">${ic(icon, color, 20)}<h2>${title}</h2>${note ? `<span class="note">${note}</span>` : ''}${value ? `<b class="ans">${value}</b>` : ''}</header>`;
   const soon = (what) => `data-soon="${what}"`;
   const next = () => ic('chevron-right', 'dim', 18);
-  // Equal cells: icon or colour, value, name. Under a row they are its legend.
-  const cells = (list) => `<div class="cells">${list.map((x) => { const tag = x.attrs ? 'button type="button"' : 'div'; return `<${tag} class="cell"${x.attrs ? ` ${x.attrs}` : ''}>${x.icon ? ic(x.icon, x.color, 22) : `<i class="key" style="--c:var(--${x.color})"></i>`}${x.value ? `<b>${x.value}</b>` : ''}<span>${x.name}</span>${x.note ? `<small>${x.note}</small>` : ''}</${tag.split(' ')[0]}>`; }).join('')}</div>`;
   // ---- the row of segments ----------------------------------------------------------------------------------
   // One colour is one thing, the colours stand side by side, what is left is dark.
   const N = 45; // a full row
@@ -118,10 +116,14 @@
   const unit = (goal) => { for (let p = 1; ; p *= 10) for (const k of [1, 2, 2.5, 5]) if (goal / (p * k) <= 50) return p * k; };
   // Shares in whole percent that make exactly 100: the largest remainders are rounded up.
   const shares = (list) => {
-    const all = list.reduce((a, v) => a + v, 0), raw = list.map((v) => (v / all) * 100), out = raw.map(Math.floor), miss = 100 - out.reduce((a, v) => a + v, 0);
+    const all = list.reduce((a, v) => a + v, 0) || 1, raw = list.map((v) => (v / all) * 100), out = raw.map(Math.floor), miss = list.some(Boolean) ? 100 - out.reduce((a, v) => a + v, 0) : 0;
     raw.map((v, i) => [v - out[i], i]).sort((a, b) => b[0] - a[0]).slice(0, miss).forEach(([, i]) => { out[i] += 1; });
     return out;
   };
+  // The first line of a screen: its name, a date in second colour, arrows at the right. If the name has an arrow down, it opens the periods.
+  const titled = (name, sub = '', right = '', id = '') => `<header class="top one"><h1>${id ? `<button type="button" class="fold" data-fold aria-expanded="false" aria-controls="${id}">${name}<i class="dn">${ic('chevron-down', 'dim', 18)}</i></button>` : name}</h1>${sub ? `<p>${sub}</p>` : ''}${right ? `<div class="acts">${right}</div>` : ''}</header>`;
+  const turn = (before, after, a = soon(before), b = soon(after)) => `<button type="button" class="icon" ${a} aria-label="${before}">${ic('chevron-left', '', 22)}</button><button type="button" class="icon" ${b} aria-label="${after}">${ic('chevron-right', '', 22)}</button>`;
+  const periods = (id, list, say = '') => `<div class="tray alone2" id="${id}" role="group" aria-label="Период" hidden>${say ? `<p class="say">${say}</p>` : ''}${acts(list.map((t, i) => [t, i ? `aria-pressed="false" ${soon(t)}` : 'aria-pressed="true"']))}</div>`;
   const keys = (list) => `<p class="keys">${list.map(([c, t]) => `<span><i class="key" style="--c:var(--${c})"></i>${t}</span>`).join('')}</p>`;
 
   // The bottom bar: one set, drawn on a 24 grid. A line icon at rest, the same shape filled when the tab is open.
@@ -157,13 +159,13 @@
   // What to say about a meal without records.
   const words = (k) => { const late = parseInt(D.today.now, 10); return k === 'snack' ? 'по желанию' : late >= { breakfast: 11, lunch: 16, dinner: 24 }[k] ? 'не записан' : 'впереди'; };
   // The answer in large type, under it a panel with the row and the cells that explain its colours.
-  const hero = (label, over, numbers, row, list, cls = '') => `<section class="inst ${cls}${over ? ' over' : ''}" aria-label="${label}"><div class="read">${numbers}</div><div class="panel whole">${row}${list.length ? cells(list) : ''}</div></section>`;
+  const hero = (label, over, numbers, row, list = '', cls = '') => `<section class="inst ${cls}${over ? ' over' : ''}" aria-label="${label}"><div class="read">${numbers}</div><div class="panel whole">${row}${list}</div></section>`;
+  // The diary says one phrase: «осталось 962 из 2 150». Under the row stands its legend in one line, icon and kcal; the names are in the meals below.
   const dayHero = () => {
     const d = D.diary, over = d.left < 0, meals = ORDER.map((k) => d.meals.find((x) => x.key === k));
-    return hero('Калории за день', over, `<div class="side"><span class="lab">Съедено</span><b class="mid">${n(d.eaten)}</b><span class="lab">из ${n(d.target)}</span></div>
-      <div class="main end"><span class="lab">${over ? 'Перебор, ккал' : 'Осталось, ккал'}</span><b class="big">${over ? '+' : ''}${n(Math.abs(d.left))}</b></div>`,
+    return hero('Калории за день', over, `<div class="main${over ? ' end left' : ''}"><span class="lab">${over ? 'Перебор, ккал' : 'Осталось, ккал'}</span><p class="of"><b class="big">${over ? '+' : ''}${n(Math.abs(d.left))}</b><span>${over ? 'сверх' : 'из'} ${n(d.target)}</span></p></div>`,
     segs({ cls: 'tall', parts: meals.map((x) => ({ c: MEAL[x.key].c, v: x.kcal })), goal: d.target, n: Math.round(d.target / unit(d.target)), grow: true }),
-    meals.map((x) => { const say = words(x.key), full = x.items.length > 0; return { icon: MEAL[x.key].i, color: MEAL[x.key].c, name: x.name, value: full ? n(x.kcal) : '', note: full ? '' : say === 'впереди' ? say : 'пусто', attrs: full ? `data-jump="m-${x.key}" aria-label="${x.name}, ${x.kcal} ккал. Показать записи"` : `data-go="add" data-meal="${x.key}" aria-label="${x.name}, ${say}. Добавить"` }; }), 'hero');
+    `<div class="cells">${meals.map((x) => { const full = x.items.length > 0; return `<button type="button" class="cell" ${full ? `data-jump="m-${x.key}" aria-label="${x.name}, ${x.kcal} ккал. Показать записи"` : `data-go="add" data-meal="${x.key}" aria-label="${x.name}, записей нет. Добавить"`}>${ic(MEAL[x.key].i, MEAL[x.key].c, 20)}<b${full ? '' : ' class="nil"'}>${n(x.kcal)}</b></button>`; }).join('')}</div>`, 'hero');
   };
   // Names for a narrow cell; a name that is not here and does not fit ends with an ellipsis.
   const SHORT = { 'Кафе и рестораны': 'Кафе', 'Доставка еды': 'Доставка', 'Связь и интернет': 'Связь', 'Связь и подписки': 'Связь', 'Здоровье и оптика': 'Здоровье', 'Дом и быт': 'Дом', 'Техника и электроника': 'Техника', 'Развлечения': 'Отдых', 'Путешествия': 'Поездки', 'Образование': 'Учёба', 'Переводы людям': 'Переводы', 'Налоги и госплатежи': 'Налоги', 'Прочие покупки': 'Прочее', 'Без категории': 'Неясно' };
@@ -172,13 +174,17 @@
   const TOP = 3;
   const spendParts = () => { const c = D.spending.categories; return [...c.slice(0, TOP).map((x) => ({ c: `c-${x.key}`, v: x.sum })), { c: 'c-rest', v: c.slice(TOP).reduce((a, x) => a + x.sum, 0) }]; };
   const spendRow = () => { const goal = D.spending.budget.limit; return { parts: spendParts(), goal, n: Math.round(goal / unit(goal)), grow: true }; };
+  // The line above a large sum: what it is, and at the right edge how it changed. The same on «Траты» and «Капитал».
+  const above = (what, up, good, change) => `<p class="lab ends2"><span>${what}</span>${change ? `<span class="diff">${ic(up ? 'trending-up' : 'trending-down', good ? 'good' : 'warn', 18)}<span>${change}</span></span>` : ''}</p>`;
+  const big = (v) => `<b class="big money${m(v).length > 8 ? ' long' : ''}">${m(v)}</b>`;
+  // The same days are compared: «на 8 % меньше, чем к 22 ноября»; a finished month: «чем в ноябре».
+  const changed = (x) => glue(`на ${Math.abs(x.percent)} % ${x.percent < 0 ? 'меньше' : 'больше'}, чем ${x.than.replace(/ /g, NB)}`);
   const monthHero = () => {
-    const s = D.spending, b = s.budget, over = b.left < 0, days = `ещё ${b.daysLeft}${NB}${plural(b.daysLeft, 'день', 'дня', 'дней')}`, rest = spendParts().at(-1).v, part = shares(s.categories.map((c) => c.sum));
-    return hero('Траты за месяц', over, `<div class="main"><span class="lab">Потрачено по ${glue(s.coveredTo)}</span><b class="big money">${m(s.spent)}</b></div>
-      <div class="side end"><span class="lab">${over ? 'Перерасход' : 'До лимита'}</span><b class="mid">${over ? '+' : ''}${m(Math.abs(b.left))}</b><span class="lab">${days}</span>${over ? '' : `<span class="lab">по <b>${m(b.perDay)}</b></span>`}</div>`,
-    `${segs({ cls: 'tall', ...spendRow() })}<p class="ends"><span>доли от трат</span><span>лимит ${m(b.limit)}</span></p>`,
-    [...s.categories.slice(0, TOP).map((c, i) => ({ icon: CAT[c.key], color: `c-${c.key}`, name: brief(c.name), value: `${part[i]}${NB}%`, attrs: `data-show="${c.key}" aria-label="${c.name}, ${part[i]} % трат. Показать операции"` })),
-      { icon: 'ellipsis', color: 'c-rest', name: 'Другое', value: `${part.slice(TOP).reduce((a, v) => a + v, 0)}${NB}%`, attrs: `data-jump="c-${s.categories[TOP].key}" aria-label="Другое, ${m(rest)}. Показать эти категории"` }]);
+    const s = D.spending, b = s.budget, over = b.left < 0, rest = spendParts().at(-1).v, part = shares(s.categories.map((c) => c.sum));
+    const other = part.slice(TOP).reduce((a, v) => a + v, 0), cell = (icon, color, v, attrs) => `<button type="button" class="cell" ${attrs}>${ic(icon, color, 20)}<b${v ? '' : ' class="nil"'}>${v}${NB}%</b></button>`;
+    return hero('Траты за месяц', over, `<div class="main">${above('Потрачено', s.change?.percent > 0, s.change?.percent < 0, s.change && changed(s.change))}<p class="of">${big(s.spent)}<span${over ? ' class="no"' : ''}>из ${m(b.limit)}</span></p></div>`,
+      segs({ cls: 'tall', ...spendRow() }),
+      `<div class="cells">${s.categories.slice(0, TOP).map((c, i) => cell(CAT[c.key], `c-${c.key}`, part[i], `${c.sum ? `data-show="${c.key}"` : 'disabled'} aria-label="${c.name}, ${part[i]} % трат. Показать операции"`)).join('')}${cell('ellipsis', 'c-rest', other, `${rest ? `data-jump="c-${s.categories[TOP].key}"` : 'disabled'} aria-label="Другое, ${other} % трат, ${m(rest)}. Показать эти категории"`)}</div>`);
   };
 
   // ---- diary ----------------------------------------------------------------------------------------------
@@ -188,12 +194,12 @@
     const main = ['breakfast', 'lunch', 'dinner'].slice(from).find((k) => !D.diary.meals.find((x) => x.key === k).items.length);
     return h >= 4 && main ? main : 'snack';
   };
-  // One colour for each of the three, everywhere. The words say what is left; past the goal they say if that is fine.
+  // One colour for each of the three, everywhere. The words say what is left; past the goal they say if that is fine. How much is eaten: «За день» under the meals.
   // More protein is fine; fat and carbs are fine up to 5 % over.
   const macro = (x) => {
     const eaten = Math.round(x.eaten), left = x.target - eaten, fine = left <= 0 && (x.key === 'protein' || -left <= x.target * 0.05);
     const say = left > 0 ? `<b>ещё ${left}${NB}г</b>` : fine ? `<b class="yes">${ic('check', '', 18)}норма есть${left ? `, +${-left}${NB}г` : ''}</b>` : `<b class="no">на ${-left}${NB}г больше</b>`;
-    return `<div class="macro"><p><span><i class="key" style="--c:var(--${x.key})"></i>${x.name}</span><small>${eaten} из ${x.target}<span class="w">${NB}г</span></small>${say}</p>${segs({ parts: [{ c: x.key, v: eaten }], goal: x.target, mark: fine ? null : 'over' })}</div>`;
+    return `<div class="macro"><p><span><i class="key" style="--c:var(--${x.key})"></i>${x.name}</span>${say}</p>${segs({ parts: [{ c: x.key, v: eaten }], goal: x.target, mark: fine ? null : 'over' })}</div>`;
   };
   // ---- the portion for one meal: design/ideas/portion.md. An even share of the day; for protein also the range from the studies -------------
   const round5 = (v) => Math.max(5, Math.round(v / 5) * 5);
@@ -215,91 +221,94 @@
     for (const [k, l, t, least] of [['fat', 'f', 'Жиров', 10], ['carbs', 'c', 'Углеводов', 30]]) { const v = g(l), even = (snack ? P.small : P.meal)[k]; if (v > even * 1.5 && v - even >= least) out.push(`${t} ${v}${NB}г, ровная доля дня ${even}${NB}г`); }
     return out.length ? `<p class="say">${out.join('. ')}</p>` : '';
   };
+  // A name with a small arrow opens a tray right under itself: everything that is not needed at every opening. One detail for meals, the day and water.
+  const fold = (id, icon, color, name, note, value, say) => `<h2 class="hd"><button type="button" class="strip fold" data-fold aria-expanded="false" aria-controls="${id}">${icon ? ic(icon, color, 20) : ''}<b data-clip>${name}</b>${note ? `<span class="note">${note}</span>` : ''}<i class="dn">${ic('chevron-down', 'dim', 16)}</i>${value ? `<b class="ans"${say ? ` aria-label="${say}"` : ''}>${value}</b>` : ''}</button></h2>`;
+  const tray = (id, body) => `<div class="tray" id="${id}" hidden>${body}</div>`;
+  const acts = (list) => `<div class="acts3${list.length === 2 ? ' two' : ''}">${list.map(([t, a, label]) => `<button type="button" class="pill" ${a}${label ? ` aria-label="${label}"` : ''}>${t}</button>`).join('')}</div>`;
+  const INTO = { breakfast: 'в завтрак', lunch: 'в обед', dinner: 'в ужин', snack: 'в перекус' };
+  const yesterday = (k) => `data-save='${JSON.stringify({ meal: k, items: D.yesterday[k] })}' data-into="${INTO[k]}" data-go="diary"`; // the whole meal in one press, with «Отменить» in the message
+  const date = () => D.today.sub.replace(/^.*, /, '').replace(' ', NB);
+  const gr = (v) => (v > 0 && v < 1 ? n1(v) : n(Math.round(v))); // whole grams in the list, the exact number is in the record
   const diary = () => {
-    const d = D.diary, over = d.left < 0;
-    const meals = ORDER.map((k) => d.meals.find((x) => x.key === k)), by = Object.fromEntries(meals.map((x) => [x.key, x]));
-    const now = nextMeal();
-    const item = (it) => `<button type="button" class="food" ${soon('Запись')}><span class="nm">${it.name}</span><b class="kc">${it.kcal}</b>
-      <span class="am">${it.amount.replace(/ (?=\S+$)/, NB)}</span>${[['protein', 'Б', it.p], ['fat', 'Ж', it.f], ['carbs', 'У', it.c]].map(([k, l, v]) => `<span class="bju"><i style="color:var(--${k})">${l}</i>${n1(v)}</span>`).join('')}</button>`;
-    const menu = (x) => `<button type="button" class="icon" ${soon('Меню приёма пищи')} aria-label="${x.name}: повторить вчера, скопировать, сохранить как набор, очистить">${ic('ellipsis')}</button>`;
-    const full = (x) => `<section class="panel meal" data-at="m-${x.key}">${strip(MEAL[x.key].i, x.name, x.time, `${x.kcal}<small>ккал</small>`, MEAL[x.key].c)}
-        ${x.items.map(item).join('')}${mealSay(x.key, x.items)}
-        <div class="foot"><button type="button" class="link" data-go="add" data-meal="${x.key}">${ic('plus', '', 18)}Добавить</button>${menu(x)}</div></section>`;
-    const room = over || !d.left ? 'Цель на сегодня уже набрана'
-      : { breakfast: `Впереди весь день: <b>${n(d.left)}${NB}ккал</b>`, lunch: `До конца дня остаётся <b>${n(d.left)}${NB}ккал</b>`, dinner: `На ужин остаётся <b>${n(d.left)}${NB}ккал</b>`, snack: `Можно ещё <b>${n(d.left)}${NB}ккал</b>` }[now];
-    const first = (x) => `<section class="panel empty">${strip(MEAL[x.key].i, x.name, 'пока пусто', '', MEAL[x.key].c)}
-        <p>${room}</p>
-        <div class="pills"><button type="button" class="pill solid" data-go="add" data-meal="${x.key}">${ic('plus', '', 18)}Добавить</button><button type="button" class="pill" ${soon('Повторить вчера')}>Как вчера</button><button type="button" class="pill" ${soon('Наборы')}>Набор</button></div></section>`;
-    const small = (x) => `<div class="row bare">${ic(MEAL[x.key].i, MEAL[x.key].c, 22)}<span class="t"><b>${x.name}</b><small>${words(x.key)}</small></span>${menu(x)}<button type="button" class="icon plus" data-go="add" data-meal="${x.key}" aria-label="${x.name}: добавить">${ic('plus', '', 20)}</button></div>`;
-    // Empty meals that are not next stand together, one line each.
-    const rest = meals.filter((x) => !x.items.length && (x.key !== now || now === 'snack')), kcal = d.activity.kcal;
+    const d = D.diary, w = d.water, kcal = d.activity.kcal, now = nextMeal();
+    const meals = ORDER.map((k) => d.meals.find((x) => x.key === k)), by = Object.fromEntries(meals.map((x) => [x.key, x])), empty = meals.filter((x) => !x.items.length);
+    const bju = (p, f, c) => [['protein', 'Б', p], ['fat', 'Ж', f], ['carbs', 'У', c]].map(([k, l, v]) => `<span class="bju" data-c="${k}"><i>${l}</i>${gr(v)}</span>`).join('');
+    const item = (it) => `<button type="button" class="food" ${soon('Запись')}><span class="nm">${it.name}</span><b class="kc">${it.kcal}</b><span class="am">${it.amount.replace(/ (?=\S+$)/, NB)}</span>${bju(it.p, it.f, it.c)}</button>`;
+    const more = (x) => [['Добавить', `data-go="add" data-meal="${x.key}"`], ['Как вчера', yesterday(x.key), `Как вчера: ${D.yesterday[x.key].map((y) => y.name).join(', ')}`], ['Из набора', soon('Добавить набор')]];
+    const full = (x) => `<section class="panel meal" data-at="m-${x.key}">${fold(`t-${x.key}`, MEAL[x.key].i, MEAL[x.key].c, x.name, '', n(x.kcal), `${x.kcal} ккал`)}
+        ${tray(`t-${x.key}`, `<p class="say">${[`Записано в ${x.time}`, mealSay(x.key, x.items).replace(/<.*?>/g, '')].filter(Boolean).join('. ')}</p>${acts([['Копировать', soon('Копировать на дату'), 'Копировать на другую дату'], ['В набор', soon('Сохранить как набор'), 'Сохранить как набор'], ['Очистить', `${soon('Очистить всё')} data-red`], ...more(x)])}`)}
+        ${x.items.map(item).join('')}</section>`;
+    // Meals without records stand together, one low line each. «не записан»: its time has passed.
+    const none = (x) => `${fold(`t-${x.key}`, MEAL[x.key].i, MEAL[x.key].c, x.name, words(x.key) === 'не записан' ? 'не записан' : '')}${tray(`t-${x.key}`, acts(more(x)))}`;
     return `<div class="scr">
-      <header class="top"><div><h1>${D.today.title}</h1><p>${D.today.sub}</p></div>
-        <div class="acts"><button type="button" class="icon" ${soon('Вчера')} aria-label="Предыдущий день">${ic('chevron-left', '', 22)}</button><button type="button" class="icon" ${soon('Завтра')} aria-label="Следующий день">${ic('chevron-right', '', 22)}</button><button type="button" class="icon" ${soon('Меню дня')} aria-label="Меню дня">${ic('ellipsis', '', 22)}</button></div></header>
+      ${titled(D.today.title, date(), turn('Предыдущий день', 'Следующий день'))}
       ${dayHero()}
       <button type="button" class="wide" data-go="add" data-meal="${now}">${ic('plus', 'accent', 20)}Записать ${by[now].name.toLowerCase()}</button>
       <section class="panel macros" aria-label="Белки, жиры, углеводы">${d.macros.map(macro).join('')}</section>
-      <section class="panel water">${strip('droplet', 'Вода', '', `<span data-water></span><small>мл</small>`, 'water')}
-        <div class="vessel" data-vessel><span class="sea" aria-hidden="true">${['back', 'front'].map((x) => `<svg class="${x}" viewBox="0 0 400 12" preserveAspectRatio="none"><path d="M0 6C25 0 75 0 100 6S175 12 200 6S275 0 300 6S375 12 400 6V12H0Z"/></svg>`).join('')}</span>
-        <div class="line"><p data-norm aria-live="polite"></p><button type="button" class="pill undo" data-undo>${ic('undo-2', '', 20)}</button></div>
-        <div class="ctl"><button type="button" class="pill drink" data-w="250" aria-label="Добавить 250 мл воды">${ic('plus', '', 18)}250</button><button type="button" class="pill" data-own aria-expanded="false">Своё</button></div>
-        <form class="own" hidden novalidate><label><span class="vh">Сколько воды, мл</span><input inputmode="numeric" placeholder="например, 330" autocomplete="off" aria-describedby="own-err"></label><button class="pill drink">Добавить</button><p class="err" id="own-err" role="alert" hidden>${ic('info', '', 18)}Введите от 1 до 3${NB}000 мл</p></form></div></section>
+      <section class="panel water" aria-label="Вода"><div class="tap">
+        <button type="button" class="fold" data-fold aria-expanded="false" aria-controls="t-water"><span class="ln">${ic('droplet', 'water', 18)}<span data-norm aria-live="polite"></span><i class="dn">${ic('chevron-down', 'dim', 16)}</i></span><span data-row></span></button>
+        <button type="button" class="undo" data-undo hidden>${ic('undo-2', '', 20)}</button>
+        <button type="button" class="pill drink" data-w aria-label="Добавить ${w.glass} мл воды">${ic('plus', '', 18)}${w.glass}</button></div>
+        ${tray('t-water', `<form class="own" novalidate><label><span class="vh">Своё количество воды, мл</span><input inputmode="numeric" placeholder="Своё, мл" autocomplete="off" aria-describedby="own-err"></label><button class="pill solid">Добавить</button><p class="err" id="own-err" role="alert" hidden>${ic('info', '', 18)}Введите от 1 до 3${NB}000 мл</p></form><button type="button" class="pill last" data-last hidden></button>`)}</section>
       ${meals.filter((x) => x.items.length).map(full).join('')}
-      ${by[now].items.length || now === 'snack' ? '' : first(by[now])}
-      ${rest.length ? `<section class="panel empty">${rest.map(small).join('')}</section>` : ''}
-      <section class="panel"><button type="button" class="row quiet" ${soon('Apple Watch и Здоровье')}>${ic('watch', 'move', 22)}<span class="t"><b>Активность</b><small>${kcal ? 'уже в цели дня' : 'с часов пока пусто'}</small></span>${kcal ? `<b class="sum">${kcal}<small>ккал</small></b>` : ''}${next()}</button></section>
+      ${empty.length ? `<section class="panel empty">${empty.map(none).join('')}</section>` : ''}
+      ${d.eaten ? `<section class="panel total">${fold('t-day', 'calendar-days', 'mute', 'За день', '', n(d.eaten), `${d.eaten} ккал`)}
+        ${tray('t-day', `<p class="say">Норма: белки ${d.macros[0].target}${NB}г, жиры ${d.macros[1].target}${NB}г, углеводы ${d.macros[2].target}${NB}г</p><button type="button" class="pill" ${soon('Копировать день')}>Копировать день</button>`)}
+        <p class="food"><span class="am">из ${n(d.target)}</span>${bju(...d.macros.map((x) => x.eaten))}</p></section>` : ''}
+      <section class="panel"><button type="button" class="row quiet" ${soon('Apple Watch и Здоровье')}>${ic('watch', 'move', 20)}<span class="t"><b>Активность</b></span>${kcal ? `<b class="sum">${kcal}<small>ккал</small></b>` : '<small>пока пусто</small>'}${next()}</button></section>
       ${nav('diary')}</div>`;
   };
 
   // ---- spending -------------------------------------------------------------------------------------------
   const catOf = (name) => D.spending.categories.find((c) => c.name === name).key;
-  const opRow = (o, withCat = true) => `<li><button type="button" class="op" ${soon('Операция')}>${withCat ? ic(CAT[catOf(o.category)], `c-${catOf(o.category)}`, 22) : ''}<span class="t"><b>${o.name}</b><small>${withCat ? `${o.category}, ` : ''}${o.date.replace(' ', NB)}</small></span><b class="sum">${m(o.sum)}</b>${next()}</button></li>`;
+  // A record: icon of its category, name, date, sum. No arrow at the end, as in the foods of the diary: arrows lead to other screens.
+  const opRow = (o, withCat = true) => `<li><button type="button" class="op" ${soon('Операция')}>${withCat ? ic(CAT[catOf(o.category)], `c-${catOf(o.category)}`, 20) : ''}<span class="t"><b>${o.name}</b><small>${withCat ? `<span class="vh">${o.category}, </span>` : ''}${o.date.replace(' ', NB)}</small></span><b class="sum">${m(o.sum)}</b></button></li>`;
+  // One low line: icon, name, answer at the right, an arrow to another screen.
+  const lead = (icon, color, name, answer, attrs, cls = '') => `<button type="button" class="row quiet${cls}" ${attrs}>${ic(icon, color, 20)}<span class="t"><b>${name}</b></span>${answer}${next()}</button>`;
   // The money block that used to stand in «Статистика → Итоги», among food and weight.
   const week = () => {
     const all = D.spending.weeks, i = Math.min(S.week, all.length - 1), x = all[i];
-    return `${strip('calendar-days', i ? `${x.from}${NB}\u2060–\u2060${NB}${glue(x.to)}` : 'Эта неделя', '', `<span class="arrows"><button type="button" class="icon" data-week="1" aria-label="Предыдущая неделя"${i === all.length - 1 ? ' disabled' : ''}>${ic('chevron-left', '', 20)}</button><button type="button" class="icon" data-week="-1" aria-label="Следующая неделя"${i ? '' : ' disabled'}>${ic('chevron-right', '', 20)}</button></span>`)}
-      <div class="body wk"><b class="num">${m(x.spent)}</b><p class="cap">${x.before ? `неделей раньше <b>${m(x.before)}</b>` : `данные по ${glue(x.coveredTo)}`}</p><p class="cap">из них продукты и кафе <b>${m(x.food)}</b></p></div>`;
+    return `<div class="weeks"><button type="button" class="icon" data-week="1" aria-label="Предыдущая неделя"${i === all.length - 1 ? ' disabled' : ''}>${ic('chevron-left', '', 20)}</button><b>${/^\d+$/.test(x.from) ? `${x.from}\u2060–\u2060` : `${glue(x.from)}${NB}\u2060–\u2060${NB}`}${glue(x.to)}</b><button type="button" class="icon" data-week="-1" aria-label="Следующая неделя"${i ? '' : ' disabled'}>${ic('chevron-right', '', 20)}</button></div>
+      <dl class="facts"><div><dt>Потрачено</dt><dd>${m(x.spent)}</dd></div><div><dt>Продукты и кафе</dt><dd>${m(x.food)}</dd></div>${x.before ? `<div><dt>Неделей раньше</dt><dd>${m(x.before)}</dd></div>` : ''}</dl>`;
   };
   const spending = () => {
-    const s = D.spending;
+    const s = D.spending, b = s.budget, over = b.left < 0, any = s.spent > 0, [year] = /20\d\d$/.exec(s.period), title = year === s.year ? s.period.slice(0, -5) : s.period;
     // One segment is the same sum here and in the large row; a very large first category is squeezed to fit its line.
-    const row = spendRow(), size = row.goal / row.n, k = Math.min(1, 19 / (s.categories[0].sum / size)), large = count(row.parts, row.goal, row.n, true).each, part = shares(s.categories.map((c) => c.sum));
-    const [pay, then] = s.recurring.items, less = s.change.percent < 0;
-    const top = Math.max(...s.months.map((x) => Math.max(x.spent, x.earned)));
+    const cats = s.categories.filter((c) => c.sum > 0), row = spendRow(), size = row.goal / row.n, k = any ? Math.min(1, 24 / (cats[0].sum / size)) : 1, large = count(row.parts, row.goal, row.n, true).each, part = shares(s.categories.map((c) => c.sum));
+    const [pay] = s.recurring.items, mo = NAMES.indexOf(s.period.split(' ')[0]), ahead = s.recurring.items.filter((x) => x.next.endsWith(SH[mo])).reduce((a, x) => a + x.sum, 0), much = D.review.much.map((x) => brief(s.categories.find((c) => c.key === x.key).name).toLowerCase());
+    const months = s.months.filter((x) => x.spent || x.earned), top = Math.max(...months.map((x) => Math.max(x.spent, x.earned)));
     // A month is as long as what came in: spent, then what stayed. Spent more than came in: a gap and red.
-    const monthRow = (t, x, attrs) => { const tag = attrs ? 'button' : 'div'; return `<${tag} class="run"${attrs ? ` type="button" ${attrs}` : ''}><span class="t"><b>${t}</b><small>заработано ${m(x.earned)}</small></span><b class="sum">${m(x.spent)}</b>${segs(x.spent > x.earned
-      ? { parts: [{ c: 'spent', v: x.spent }], goal: x.earned, n: Math.round((x.spent / top) * N), total: N, cls: 'open' } : { parts: [{ c: 'spent', v: x.spent }, { c: 'good', v: x.earned - x.spent }], goal: top, cls: 'open' })}</${tag}>`; };
+    const monthRow = (t, x, attrs) => { const tag = attrs ? 'button' : 'div'; return `<${tag} class="run"${attrs ? ` type="button" ${attrs}` : ''}><span class="t"><b>${t}</b></span><span class="of2"><b class="sum">${n(conv(x.spent))}</b> из ${m(x.earned)}</span>${segs(x.spent > x.earned
+      ? { parts: [{ c: 'spent', v: x.spent }], goal: x.earned, n: Math.round((x.spent / top) * N), total: N, cls: 'low open' } : { parts: [{ c: 'spent', v: x.spent }, { c: 'good', v: x.earned - x.spent }], goal: top, cls: 'low open' })}</${tag}>`; };
     const all = [...s.recent, ...s.largest].filter((o, i, a) => a.findIndex((x) => x.name === o.name && x.date === o.date) === i);
-    const cat = (c, i) => {
-      const list = all.filter((o) => o.category === c.name);
-      return `<div class="cat" data-k="${c.key}" data-at="c-${c.key}" style="--c:var(--c-${c.key})"><button type="button" class="row" data-open="${c.key}" aria-expanded="false">${ic(CAT[c.key], `c-${c.key}`, 22)}<span class="t"><b>${c.name}</b>${few(`c-${c.key}`, (i < TOP ? large[i] : c.sum / size) * k)}</span><span class="v"><b class="sum">${m(c.sum)}</b><small>${part[i]}${NB}%<span class="w">, ${ops(c.count)}</span></small></span>${ic('chevron-down', 'dim', 18)}</button>
-        <div class="sub" hidden><ul>${list.map((o) => opRow(o, false)).join('') || '<li class="op"><span class="t"><small>Операции этой категории откроются списком</small></span></li>'}</ul>${c.count > list.length ? `<button type="button" class="link" ${soon('Операции')}>Все ${ops(c.count)}</button>` : ''}</div></div>`;
+    const cat = (c) => {
+      const list = all.filter((o) => o.category === c.name), i = s.categories.indexOf(c);
+      return `<div class="cat" data-k="${c.key}" data-at="c-${c.key}" style="--c:var(--c-${c.key})"><button type="button" class="row" data-open="${c.key}" aria-expanded="false">${ic(CAT[c.key], `c-${c.key}`, 20)}<span class="t"><b class="nm2"><span>${c.name}</span><i class="dn">${ic('chevron-down', 'dim', 16)}</i></b>${few(`c-${c.key}`, (i < TOP ? large[i] : c.sum / size) * k)}</span><b class="sum">${m(c.sum)}</b></button>
+        <div class="sub" hidden><p class="say">${part[i]}${NB}% трат, ${ops(c.count)}</p><ul>${list.map((o) => opRow(o, false)).join('')}</ul>${c.count > list.length ? `<button type="button" class="link" ${soon('Операции')}>Все ${ops(c.count)}</button>` : ''}</div></div>`;
     };
-    return `<div class="scr">${moneyTabs('spending')}<h1 class="vh">Траты</h1>
-      <div class="period"><button type="button" class="icon" ${soon('Предыдущий месяц')} aria-label="Предыдущий месяц">${ic('chevron-left', '', 22)}</button><b><span class="full">${s.period}</span><span class="cut">Дек 2026</span></b><button type="button" class="icon" ${soon('Следующий месяц')} aria-label="Следующий месяц">${ic('chevron-right', '', 22)}</button>
-        <div class="seg text" role="group" aria-label="Период"><button type="button" aria-pressed="true">Месяц</button><button type="button" aria-pressed="false" ${soon('Год')}>Год</button><button type="button" aria-pressed="false" ${soon('Всё время')} aria-label="Всё время">Всё</button></div></div>
+    return `<div class="scr">${moneyTabs('spending')}
+      ${titled(title, any ? `<span class="w">данные </span>по ${glue(s.coveredTo)}` : 'данных нет', turn('Предыдущий месяц', 'Следующий месяц'), 't-period')}
+      ${periods('t-period', ['Месяц', 'Год', 'Всё время'])}
       ${monthHero()}
-      <section class="panel" aria-label="Сравнение"><p class="delta${less ? '' : ' warn'}">${ic(less ? 'trending-down' : 'trending-up', less ? 'good' : 'warn', 22)}<span>${glue(s.change.text.replace(/^н/, 'Н'))}<small>обычно <b>${m(s.average.spent)}</b> за месяц</small></span></p>
-        <button type="button" class="row line" data-go="review">${ic('search', 'accent', 22)}<span class="t"><b>Разбор трат</b><small>где можно было потратить меньше</small></span>${next()}</button></section>
       <button type="button" class="wide" ${soon('Записать трату или доход')}>${ic('plus', 'accent', 20)}Записать трату или доход</button>
-      <div class="two">
-        <section class="panel">${strip('arrow-down-left', 'Заработано', '', '', 'good')}<div class="body"><b class="num">${m(s.earned)}</b><p class="cap">разница <b>+${m(s.net)}</b></p><p class="cap">сбережения <b>${s.savings}${NB}%</b></p></div></section>
-        <button type="button" class="panel" data-jump="regular" aria-label="Следующий платёж ${pay.next}: ${pay.name}, ${m(pay.sum)}. Показать все">${strip('repeat', 'Платёж', '', pay.next.replace(' ', NB), 'c-subs').replace(/h2/g, 'b')}<span class="body"><b class="num">${m(pay.sum)}</b><span class="cap">${pay.name}</span><span class="cap">потом ${then.next.replace(' ', NB)}, ${m(then.sum)}</span></span></button>
-      </div>
-      <section class="panel cats" data-at="cats">${strip('shapes', 'Категории', '', '<small>доля от трат</small>')}${s.categories.map(cat).join('')}</section>
-      <section class="panel" data-weekbox aria-label="Траты за неделю">${week()}</section>
-      <section class="panel">${strip('receipt-text', 'Операции', '', String(s.opsCount))}
-        <div class="pills tight" role="group" aria-label="Какие операции показать"><button type="button" class="pill" data-ops="recent" aria-pressed="${S.ops === 'recent'}">Последние</button><button type="button" class="pill" data-ops="largest" aria-pressed="${S.ops === 'largest'}">Самые крупные</button></div>
+      <section class="panel lines tight" aria-label="Коротко о месяце">
+        ${over ? lead('flag', 'over', 'Сверх лимита', `<b class="sum no">+${m(-b.left)}</b>`, 'data-go="budget"') : lead('flag', 'accent', 'Можно<span class="w"> тратить</span>', `<b class="sum">${m(b.perDay)}<small>в день</small></b>`, 'data-go="budget"')}
+        ${lead('search', 'accent', 'Разбор трат', `<small>${s.change ? (much.length > 2 ? `${much[0]} и ещё ${much.length - 1}` : much.join(', ')) : 'за декабрь'}</small>`, 'data-go="review"')}
+        ${fold('t-regular', 'repeat', 'c-subs', 'Платежи', '', `<small class="pre"><span class="w">следующий </span>${pay.next.replace(' ', NB)}</small>${m(pay.sum)}`, `Регулярные платежи. Следующий ${pay.next}, ${pay.sum} ₽`)}
+        ${tray('t-regular', `<p class="say">До конца ${GEN[mo]} ${ahead ? `ещё ${m(ahead)}` : 'регулярных платежей больше нет'}. В месяц ${m(s.recurring.perMonth)}, за год ${m(s.recurring.perYear)}</p><ul class="sched">${s.recurring.items.map((x) => `<li><button type="button" ${soon('Регулярный платёж')}><span class="day">${x.next.replace(' ', NB)}</span><span>${x.name}</span><b class="sum">${m(x.sum)}</b></button></li>`).join('')}</ul>`)}
+        ${fold('t-income', 'arrow-down-left', 'good', 'Заработано', '', m(s.earned))}
+        ${tray('t-income', s.income.length ? `<p class="say">Не потрачено ${m(s.net)}, это ${s.savings}${NB}% дохода</p><ul>${s.income.map((x) => `<li><button type="button" class="op" ${soon('Операция')}>${ic(x.name === 'Зарплата' ? 'banknote' : 'hand-coins', 'good', 20)}<span class="t"><b>${x.name}</b><small>${x.date.replace(' ', NB)}, ${x.share}${NB}%</small></span><b class="sum">${m(x.sum)}</b></button></li>`).join('')}</ul>` : '<p class="say">Поступлений в этом месяце ещё не было</p>')}</section>
+      ${any ? `<section class="panel cats" data-at="cats">${strip('shapes', 'Категории')}${cats.map(cat).join('')}</section>
+      <section class="panel">${strip('receipt-text', 'Операции').replace('</header>', `<div class="seg text" role="group" aria-label="Какие операции показать"><button type="button" data-ops="recent" aria-pressed="${S.ops === 'recent'}">Последние</button><button type="button" data-ops="largest" aria-pressed="${S.ops === 'largest'}">Крупные</button></div></header>`)}
         <ul data-oplist>${s[S.ops].map((o) => opRow(o)).join('')}</ul>
-        <div class="foot"><button type="button" class="link" ${soon('Все операции')}>Все ${ops(s.opsCount)}</button></div></section>
-      <section class="panel" data-at="regular">${strip('repeat', 'Регулярные', 'в месяц', m(s.recurring.perMonth), 'c-subs')}
-        <ul class="sched">${s.recurring.items.map((x) => `<li><button type="button" ${soon('Регулярный платёж')}><span class="day">${x.next.replace(' ', NB)}</span><span>${x.name}</span><b class="sum">${m(x.sum)}</b>${next()}</button></li>`).join('')}</ul>
-        <p class="foot cap">За год выйдет ${m(s.recurring.perYear)}</p></section>
-      <section class="panel">${strip('chart-no-axes-column', 'По месяцам', '', '<small>потрачено</small>')}
-        <div class="runs">${[...s.months].reverse().map((x) => { const name = NAMES[SH.indexOf(x.name)]; return monthRow(name, x, `${soon('Месяц')} aria-label="${name}: потрачено ${m(x.spent)}, заработано ${m(x.earned)}. Открыть этот месяц"`); }).join('')}
-        ${monthRow(`В среднем за ${s.average.months}${NB}месяца`, s.average)}</div>
-        ${keys([['spent', 'Потрачено'], ['good', 'Не потрачено']])}</section>
-      <section class="panel">${strip('arrow-down-left', 'Доходы', '', `<small>${s.income.length} ${plural(s.income.length, 'поступление', 'поступления', 'поступлений')}</small>`, 'good')}<ul>${s.income.map((x) => `<li><button type="button" class="op" ${soon('Операция')}>${ic(x.name === 'Зарплата' ? 'banknote' : 'hand-coins', 'good', 22)}<span class="t"><b>${x.name}</b><small>${x.share}${NB}%, ${x.date.replace(' ', NB)}</small></span><b class="sum">${m(x.sum)}</b>${next()}</button></li>`).join('')}</ul></section>
+        <div class="foot"><button type="button" class="link" ${soon('Все операции')}>Все ${s.opsCount > 5 ? ops(s.opsCount) : 'операции'}</button></div></section>`
+      : `<section class="panel empty none"><p>Операций за этот месяц ещё нет. Загрузите файл с выпиской или запишите трату.</p><button type="button" class="pill solid" ${soon('Загрузить файл')}>${ic('file-up', '', 18)}Загрузить файл</button></section>`}
+      <section class="panel lines tight" aria-label="Неделя, месяцы">
+        ${fold('t-week', 'calendar-days', 'mute', 'Эта неделя', '', m(s.weeks[0].spent))}
+        ${tray('t-week', `<div data-weekbox aria-live="polite">${week()}</div>`)}
+        ${fold('t-months', 'chart-no-axes-column', 'mute', 'По месяцам', '', `<small class="pre">в среднем</small>${m(s.average.spent)}`)}
+        ${tray('t-months', `<div class="runs">${[...months].reverse().map((x) => { const name = NAMES[SH.indexOf(x.name)]; return monthRow(name, x, `${soon('Месяц')} aria-label="${name}: потрачено ${m(x.spent)}, заработано ${m(x.earned)}. Открыть этот месяц"`); }).join('')}
+          ${monthRow(`В среднем<span class="w"> за ${s.average.months}${NB}${plural(s.average.months, 'месяц', 'месяца', 'месяцев')}</span>`, s.average)}</div>${keys([['spent', 'Потрачено'], ['good', 'Не потрачено']])}`)}</section>
       ${nav('money')}</div>`;
   };
 
@@ -317,7 +326,6 @@
   const GROUP = { fiat: ['a-rub', 'russian-ruble'], stable: ['a-usdt', 'tether'], crypto: ['a-btc', 'bitcoin'] };
   const past = () => D.spending.months.filter((x) => !x.current);
   const mean = (k) => { const list = past().slice(-k); return list.reduce((a, x) => a + x.spent, 0) / list.length; };
-  const enough = () => { const c = D.capital; return life((c.total + (S.debt ? c.debt : 0)) / (S.basis ? mean(S.basis) : plan())); };
   // Four rows on one axis of months. Dark is the time the money does not reach.
   const runway = () => {
     const c = D.capital, per = S.basis ? mean(S.basis) : plan(), g = Object.fromEntries(c.groups.map((x) => [x.key, x.sum]));
@@ -325,10 +333,11 @@
     const each = Math.max(1, Math.ceil(sum(lives[0]) / 5)), max = each * 5, when = (k) => { const t = 11 + k; return [t % 12, 2026 + Math.floor(t / 12)]; };
     return `${c.runway.rows.map((x, i) => {
       const [mo, y] = when(Math.floor(sum(lives[i])));
-      return `<div class="run"><span class="t"><b>${x.name.replace(' %', `${NB}%`)}</b><small>до ${GEN[mo]} ${y}</small></span><b class="sum">${life(sum(lives[i]))}</b>${segs({ parts: lives[i].map((v, k) => ({ c: Object.values(GROUP)[k][0], v })), goal: max })}</div>`;
+      return `<div class="run"><span class="t"><b>${x.name.replace(' %', `${NB}%`)}</b><span class="vh">, до ${GEN[mo]} ${y}</span></span><b class="sum">${life(sum(lives[i]))}</b>${segs({ parts: lives[i].map((v, k) => ({ c: Object.values(GROUP)[k][0], v })), goal: max })}</div>`;
     }).join('')}
       <div class="runax" aria-hidden="true">${[1, 2, 3, 4].map((k) => { const [mo, y] = when(k * each); return `<span style="left:${k * 20}%">${each >= 12 ? y : `${SH[mo]}${mo < each ? `${NB}${y}` : ''}`}</span>`; }).join('')}</div>`;
   };
+  const ends = () => { const c = D.capital, per = S.basis ? mean(S.basis) : plan(), g = Object.fromEntries(c.groups.map((x) => [x.key, x.sum])), all = c.total + (S.debt ? c.debt : 0), at = (v) => { const t = 11 + Math.floor(v / per); return `до${NB}${GEN[t % 12]} ${2026 + Math.floor(t / 12)}`; }; return `Всего капитала хватит ${at(all)}, без крипты ${at(all - g.crypto)}`; };
   const capital = () => {
     const c = D.capital;
     const total = c.total + (S.debt ? c.debt : 0);
@@ -342,21 +351,19 @@
     const X = (t) => ((t - x0) / (x1 - x0)) * 100, Y = (v) => (1 - (v - y0) / (y1 - y0)) * 100;
     const line = h.map(([t, v]) => `${X(t).toFixed(2)},${Y(v).toFixed(2)}`).join(' ');
     return `<div class="scr">${moneyTabs('capital')}<h1 class="vh">Капитал</h1>
-      ${hero('Капитал', false, `<div class="main"><span class="lab">Капитал, остатки на ${glue(c.balancesAt)}</span><b class="big cap-sum">${m(total)}</b></div>`,
+      ${hero('Капитал', false, `<div class="main">${above(`${S.debt ? 'С долгом вам' : 'Остатки'} на ${glue(c.balancesAt)}`, c.change.delta >= 0, c.change.delta >= 0, `${c.change.delta < 0 ? '−' : '+'}${m(Math.abs(c.change.delta))}<span class="w">, ${c.change.percent}${NB}%</span> за месяц`)}<p class="of">${big(total)}<button type="button" class="icon" data-refresh data-say="Цены обновлены" aria-label="Обновить цены, сейчас на ${c.pricesAt}">${ic('refresh-cw', '', 22)}</button></p></div>`,
         segs({ cls: 'tall', parts: groups.map((g) => ({ c: GROUP[g.key][0], v: g.sum })), goal: total }),
-        groups.map((g, i) => ({ icon: GROUP[g.key][1], color: GROUP[g.key][0], value: `${gs[i]}${NB}%`, name: g.name, note: m(g.sum) })))}
-      <section class="panel" aria-label="Коротко"><p class="delta">${ic('trending-up', 'good', 22)}<span><b>+${m(c.change.delta)}</b>, или ${c.change.percent}${NB}%, с ${c.change.since.replace(' ', NB)}</span></p>
-        <button type="button" class="row line" data-jump="runway">${ic('hourglass', 'mute', 22)}<span class="t"><b data-life></b></span>${ic('chevron-down', 'dim', 18)}</button></section>
-      <button type="button" class="wide thin" data-refresh><span>Цены на ${c.pricesAt.replace(/ /g, NB)}</span><span class="r">${ic('refresh-cw', 'accent', 18)}Обновить</span></button>
-      <section class="panel">${strip('wallet', 'Счета и кошельки', '', String(c.accounts.length))}
-        ${c.accounts.map((a, i) => `<button type="button" class="row line" ${soon('Операции счёта')}>${ic(ACC[i][0], ACC[i][1], 22)}<span class="t"><b>${a.name}</b><small>${/₽/.test(a.holds) ? a.kind : a.holds.replace(/ (?=\D*$)/, NB)}</small></span><b class="sum">${m(a.sum)}</b>${next()}</button>`).join('')}</section>
-      <section class="panel cats">${strip('layers', 'Из чего состоит', '', '<small>доля</small>')}
-        ${order.map((a, i) => `<div class="row line">${ic(AST[a.key], `a-${a.key}`, 22)}<span class="t"><span class="nm"><b>${a.name}</b>${a.key === 'rub' && S.cur === '₽' ? '' : ` <small>${a.amount.replace(/ /g, NB)}</small>`}</span>${few(`a-${a.key}`, a.sum / size)}</span><span class="v"><b class="sum">${m(a.sum)}</b><small>${as[i]}${NB}%</small></span></div>`).join('')}
-        <label class="row switch">${ic('hand-coins', '', 22)}<span class="t"><b>Считать долг вам</b><small>${m(c.debt)}, ${S.debt ? 'уже в сумме' : 'сейчас не в сумме'}</small></span><input type="checkbox" role="switch" data-debt${S.debt ? ' checked' : ''} aria-label="Считать долг вам"><i class="track" aria-hidden="true"></i></label></section>
-      <section class="panel" data-at="runway">${strip('hourglass', 'На сколько хватит без доходов', '', '')}
-        <div class="pills" role="group" aria-label="Сколько уходит в месяц">${basis.map((k) => `<button type="button" class="pill" data-basis="${k}" aria-pressed="${S.basis === k}">${k ? `Среднее за ${k}${NB}мес` : 'Своя сумма'}</button>`).join('')}</div>
-        <div class="field"><span class="t"><b>Трачу в месяц</b><small data-basis-note></small><button type="button" class="link" data-back hidden>${ic('undo-2', '', 18)}<span></span></button></span><label class="box"><input inputmode="numeric" enterkeyhint="done" autocomplete="off" data-plan aria-label="Трачу в месяц, ${S.cur}"><span>${S.cur}</span></label></div>
-        <div class="runs" data-runway aria-live="polite">${runway()}</div>${keys([['a-rub', 'Деньги'], ['a-usdt', 'Стейблкоины'], ['a-btc', 'Крипта']])}</section>
+        `<div class="cells duo">${groups.map((g, i) => `<div class="cell">${ic(GROUP[g.key][1], GROUP[g.key][0], 20)}<b>${gs[i]}${NB}%</b><span>${g.name}</span></div>`).join('')}</div>`)}
+      <section class="panel accs">${strip('wallet', 'Счета и кошельки')}
+        ${c.accounts.map((a, i) => `<button type="button" class="row line" ${soon('Операции счёта')}>${ic(ACC[i][0], ACC[i][1], 20)}<span class="t"><b>${a.name}</b>${/₽/.test(a.holds) ? '' : `<small>${a.holds.replace(/ (?=\D*$)/, NB)}</small>`}</span><b class="sum">${m(a.sum)}</b></button>`).join('')}</section>
+      <section class="panel tight" data-at="runway">${fold('t-plan', 'hourglass', 'mute', 'На сколько хватит', '', '<span data-per></span>')}
+        ${tray('t-plan', `<p class="say" data-ends></p><div class="field"><span class="t"><b>Трачу в месяц</b><small data-basis-note></small><button type="button" class="link" data-back hidden>${ic('undo-2', '', 18)}<span></span></button></span><label class="box"><input inputmode="numeric" enterkeyhint="done" autocomplete="off" data-plan aria-label="Трачу в месяц, ${S.cur}"><span>${S.cur}</span></label></div>
+        <div class="pills bare" role="group" aria-label="Сколько уходит в месяц">${basis.map((k) => `<button type="button" class="pill" data-basis="${k}" aria-pressed="${S.basis === k}">${k ? `Среднее за ${k}${NB}мес` : 'Своя сумма'}</button>`).join('')}</div>`)}
+        <div class="runs" data-runway aria-live="polite">${runway()}</div></section>
+      <section class="panel lines tight" aria-label="Состав и долг">
+        ${fold('t-assets', 'layers', 'mute', 'Из чего состоит')}
+        ${tray('t-assets', `<p class="say">Цены на ${glue(c.pricesAt)}</p><div class="assets">${order.map((a, i) => `<div class="row line">${ic(AST[a.key], `a-${a.key}`, 20)}<span class="t"><span class="nm"><b>${a.name}</b>${a.key === 'rub' && S.cur === '₽' ? '' : ` <small>${a.amount.replace(/ /g, NB)}</small>`}</span>${few(`a-${a.key}`, a.sum / size)}</span><span class="v"><b class="sum">${m(a.sum)}</b><small>${as[i]}${NB}%</small></span></div>`).join('')}</div>`)}
+        <label class="row switch quiet">${ic('hand-coins', 'mute', 20)}<span class="t"><b>Считать долг<span class="w"> вам</span></b></span><small>${m(c.debt)}</small><input type="checkbox" role="switch" data-debt${S.debt ? ' checked' : ''} aria-label="Считать долг вам, ${m(c.debt)}"><i class="track" aria-hidden="true"></i></label></section>
       <section class="panel">${strip('trending-up', 'История', `<span data-hnote>с августа</span>`, `<span data-hval>+${m(c.total - c.history[0][1])}</span>`)}
         <div class="hist" data-hist><div class="plot">${[1000000, 1100000, 1200000, 1300000].map((v) => `<span class="gl" style="top:${Y(v)}%"><i>${short(v)}</i></span>`).join('')}
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${line}" fill="none" stroke="var(--text)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
@@ -367,43 +374,37 @@
 
   // ---- profile --------------------------------------------------------------------------------------------
   const TONE = { protein: 'protein', fat: 'fat', carbs: 'carbs', fiber: 'mute' };
-  const link = (icon, color, title, note, attrs) => `<button type="button" class="row line" ${attrs}>${ic(icon, color, 22)}<span class="t"><b>${title}</b>${note ? `<small>${note}</small>` : ''}</span>${next()}</button>`;
   const profile = () => {
     const p = D.profile, kcal = p.norms[0], why = (x) => `<li><p><span>${x.name}</span><b>${n(x.value)}${NB}${x.unit ?? 'ккал'}</b></p><small>${glue(x.line).replace(/(\d) (?=\d{3}\b)/g, `$1${NB}`).replace(/ × /g, `${NB}×${NB}`)}</small></li>`;
-    return `<div class="scr"><header class="top"><div><h1>Профиль</h1></div></header>
-      <section class="inst" aria-label="Норма на день">
-        <div class="read"><div class="main"><span class="lab">Норма на день, ккал</span><b class="big">${n(kcal.value)}</b></div></div>
-        ${cells(p.norms.slice(1).map((x) => ({ color: TONE[x.key], value: `${x.value}${NB}г`, name: x.name })))}
+    return `<div class="scr">${titled('Профиль')}
+      <section class="inst hero" aria-label="Норма на день">
+        <div class="read"><div class="main"><span class="lab">Норма на день, ккал</span><p class="of"><b class="big">${n(kcal.value)}</b></p></div></div>
+        <div class="cells duo">${p.norms.slice(1).map((x) => `<div class="cell"><i class="key" style="--c:var(--${TONE[x.key]})"></i><b>${x.value}${NB}г</b><span>${x.name}</span></div>`).join('')}</div>
       </section>
-      <section class="panel">${strip('user-round', 'Обо мне', '', '')}
-        <dl class="facts"><div><dt>${p.sex}</dt><dd>${p.age}${NB}${plural(p.age, 'год', 'года', 'лет')}</dd></div><div><dt>Рост и вес</dt><dd>${p.height}${NB}см, ${n(p.weight)}${NB}кг</dd></div><div><dt>Цель</dt><dd>${p.goal}</dd></div><div><dt>Активность</dt><dd>${p.activity}${p.watch ? ', с Apple Watch' : ''}</dd></div></dl>
-        ${link('user-pen', 'accent', 'Изменить данные', '', soon('Изменить данные'))}</section>
-      <nav class="panel" aria-label="Настройки">
-        ${link('sliders-horizontal', 'breakfast', 'Настроить норму вручную', '', soon('Настроить норму вручную'))}
-        ${link('utensils', 'protein', 'Порция за один раз', (({ meal }) => `белки ${meal.protein}${NB}г, жиры ${meal.fat}${NB}г, углеводы ${meal.carbs}${NB}г`)(portion()), 'data-go="portion"')}
-        ${link('watch', 'move', 'Apple Watch и Здоровье', '', soon('Apple Watch и Здоровье'))}
-        ${link('database-backup', 'good', 'Данные и резервная копия', '', soon('Данные и резервная копия'))}
-        ${link('info', 'dinner', 'О приложении', `версия ${p.version}`, soon('О приложении'))}</nav>
-      <section class="panel">${strip('calculator', 'Как посчитана норма', '', '')}<ul class="why">${[...p.base, ...p.norms].map(why).join('')}</ul></section>
-      <section class="panel">${strip('flask-conical', 'В разработке', '', '')}${link('pill', 'vitamin', 'Витамины и минералы', 'сколько набралось из еды за день', 'data-go="micros"')}</section>
+      <section class="panel lines" aria-label="Норма">
+        ${lead('user-round', 'accent', 'Обо мне', `<small><span class="w">${p.age}${NB}${plural(p.age, 'год', 'года', 'лет')}, </span>${p.height}${NB}см, ${n(p.weight)}${NB}кг</small>`, soon('Изменить данные'))}
+        ${lead('sliders-horizontal', 'breakfast', 'Настроить норму вручную', '', soon('Настроить норму вручную'))}
+        ${lead('utensils', 'protein', 'Порция за один раз', '', 'data-go="portion"')}
+        ${fold('t-why', 'calculator', 'mute', 'Как посчитана норма')}
+        ${tray('t-why', `<ul class="why">${[...p.base, ...p.norms].map(why).join('')}</ul>`)}</section>
+      <nav class="panel lines" aria-label="Настройки">
+        ${lead('watch', 'move', 'Apple Watch и Здоровье', '', soon('Apple Watch и Здоровье'))}
+        ${lead('database-backup', 'good', 'Данные и резервная копия', '', soon('Данные и резервная копия'))}
+        ${lead('info', 'dinner', 'О приложении', '<small><span class="w">версия и </span>источники</small>', soon('О приложении'))}</nav>
+      <section class="panel lines one">${strip('flask-conical', 'В разработке')}${lead('pill', 'vitamin', 'Витамины и минералы', '', 'data-go="micros"')}</section>
       ${nav('profile')}</div>`;
   };
 
   // ---- vitamins and minerals: the present screen, only the look is new ----------------------------------------
   const micros = () => {
     const x = D.micros, few = (v) => n(Math.round(v * (v < 10 ? 10 : 1)) / (v < 10 ? 10 : 1));
-    const row = (r, limit) => {
-      if (r.amount === null) return `<li><p><span>${r.name}</span><small>нет данных</small></p></li>`;
-      const pct = Math.round((r.amount / r.target) * 100), over = limit && pct > 100;
-      return `<li><p><span>${r.name}</span><small>${few(r.amount)} из ${n(r.target)}${NB}${r.unit}</small><b${over ? ' class="no"' : ''}>${r.some ? `≥${NB}` : ''}${pct}${NB}%</b></p>${segs({ cls: 'low', parts: [{ c: limit ? 'time' : 'vitamin', v: limit ? r.amount : Math.min(r.amount, r.target) }], goal: r.target })}</li>`;
-    };
-    const empty = x.coverage === null;
-    return `<div class="scr"><header class="top back"><button type="button" class="link" data-go="profile">${ic('chevron-left', '', 22)}Профиль</button>
-        <div class="acts"><button type="button" class="icon" ${soon('Вчера')} aria-label="Предыдущий день">${ic('chevron-left', '', 22)}</button><button type="button" class="icon" ${soon('Завтра')} aria-label="Следующий день">${ic('chevron-right', '', 22)}</button></div></header>
-      <div class="title"><h1>Витамины и минералы</h1><p>${D.today.title}, ${D.today.sub.replace(/^.*, /, '').replace(' ', NB)}</p></div>
-      ${empty ? '<section class="panel empty"><p class="alone">В этот день записей ещё нет</p></section>' : `<section class="panel cover"><b class="num">${x.coverage}${NB}%</b><p>калорий с данными о витаминах. Где стоит «≥», на деле может быть больше: у части записей данных нет.</p></section>
+    // The row shows the share, the words the amount: «18 из 30 г». «≥»: a part of the records has no data.
+    const row = (r, limit) => `<li><p><span>${r.name}</span>${r.amount === null ? '<small>нет данных</small></p>' : `<span class="of2"><b class="sum${limit && r.amount > r.target ? ' no' : ''}">${r.some ? `≥${NB}` : ''}${few(r.amount)}</b> из ${n(r.target)}${NB}${r.unit}</span></p>${segs({ cls: 'low', parts: [{ c: limit ? 'time' : 'vitamin', v: limit ? r.amount : Math.min(r.amount, r.target) }], goal: r.target })}`}</li>`;
+    return `<div class="scr"><header class="top back"><button type="button" class="link" data-go="profile">${ic('chevron-left', '', 22)}Профиль</button><div class="acts">${turn('Предыдущий день', 'Следующий день')}</div></header>
+      <div class="title one"><h1>Витамины и минералы</h1><p>${date()}</p></div>
+      ${x.coverage === null ? '<section class="panel empty none"><p>В этот день записей ещё нет</p></section>' : `<section class="panel cover"><b class="num">${x.coverage}${NB}%</b><p>калорий с данными о витаминах. Где «≥», может быть больше.</p></section>
       <section class="panel">${strip('pill', 'Норма за день', '', '', 'vitamin')}<ul class="micro">${x.goals.map((r) => row(r)).join('')}</ul></section>
-      <section class="panel">${strip('flag', 'Что ограничивать', 'от максимума', '')}<ul class="micro">${x.limits.map((r) => row(r, true)).join('')}</ul></section>`}
+      <section class="panel">${strip('flag', 'Что ограничивать', 'не больше, чем')}<ul class="micro">${x.limits.map((r) => row(r, true)).join('')}</ul></section>`}
       <p class="cap src">Нормы: справочные значения ЕС для взрослых (Регламент 1169/2011), клетчатка из вашего профиля. Это ориентир, а не медицинская рекомендация.</p>
       ${nav('profile')}</div>`;
   };
@@ -414,7 +415,9 @@
     D = window.DATA;
     const el = root.querySelector('.scr');
     const $ = (q) => el.querySelector(q), $$ = (q) => [...el.querySelectorAll(q)];
-    const again = (q) => { const y = scrollY; root.innerHTML = window.DIRECTIONS.pult.screens[screen](); root.querySelector('.scr').toggleAttribute('data-still', true); mount(root, screen); scrollTo(0, y); root.querySelector(q)?.focus({ preventScroll: true }); };
+    const again = (q) => { const y = scrollY, stay = $$('[data-fold][aria-expanded=true]').map((b) => b.getAttribute('aria-controls')); root.innerHTML = window.DIRECTIONS.pult.screens[screen](); root.querySelector('.scr').toggleAttribute('data-still', true); mount(root, screen);
+      for (const id of stay) { const box = root.querySelector(`#${id}`); if (box) { box.hidden = false; root.querySelector(`[aria-controls="${id}"]`).setAttribute('aria-expanded', 'true'); } } // open trays stay open
+      scrollTo(0, y); root.querySelector(q)?.focus({ preventScroll: true }); };
     // The segments light up once, when the app opens, not on every tab: .scr:not([data-still])
     if (S.lit) el.toggleAttribute('data-still', true); else setTimeout(() => el.toggleAttribute('data-still', true), 900);
     S.lit = true;
@@ -426,9 +429,17 @@
       sub.hidden = yes === undefined ? !sub.hidden : !yes; b.setAttribute('aria-expanded', String(!sub.hidden)); box.classList.toggle('on', !sub.hidden);
       return sub.hidden ? null : box;
     };
-    const reveal = (box, end = box, low = $('.bar').getBoundingClientRect().top - 10) => { const by = Math.min(end.getBoundingClientRect().bottom - low, box.getBoundingClientRect().top - 10); if (by > 0) scrollBy({ top: by, behavior: glide() }); };
+    const reveal = (box, end = box, low = $('.bar').getBoundingClientRect().top - 10, finger = 0) => {
+      let by = Math.min(end.getBoundingClientRect().bottom - low, box.getBoundingClientRect().top - 10); if (by <= 0) return;
+      const red = finger && end.querySelector('[data-red]')?.getBoundingClientRect(); // a deleting button never comes to rest under the finger: the page slides a little further
+      if (red && finger > red.top - by - 8 && finger < red.bottom - by + 8) by = red.bottom + 8 - finger;
+      scrollBy({ top: by, behavior: glide() });
+    };
     const twoOps = (box) => { const list = box.querySelectorAll('.op'); return list[1] ?? list[0] ?? box; }; // enough to see that the list has opened
     const aboveKeys = () => Math.min($('.bar').getBoundingClientRect().top - 10, innerHeight - 394); // the keyboard of the iPhone takes the lower 340 px
+    // A tray that opens near the bar slides up under the finger: for 600 ms it takes no press, so a double press opens it and does nothing else.
+    let opened = -1e9;
+    el.addEventListener('click', (e) => { if (performance.now() - opened < 600 && e.target.closest('.tray')) { e.stopPropagation(); e.preventDefault(); } }, true);
     el.addEventListener('click', (e) => {
       const at = (q) => e.target.closest(q);
       const menu = $('.menu');
@@ -436,6 +447,7 @@
       const to = at('[data-meal]'); if (to) S.meal = to.dataset.meal; // the page opens «Добавить», here only the meal is chosen
       const j = at('[data-jump]'); if (j) return go($(`[data-at="${j.dataset.jump}"]`));
       const s = at('[data-show]'); if (s) return go(open(s.dataset.show, true));
+      const f = at('[data-fold]'); if (f) { const box = $(`#${f.getAttribute('aria-controls')}`); box.hidden = !box.hidden; f.setAttribute('aria-expanded', String(!box.hidden)); if (box.hidden) return; opened = performance.now(); return reveal(f, box, undefined, e.clientY); }
       const o = at('[data-open]'); if (o) { const box = open(o.dataset.open); return box && reveal(box, twoOps(box)); }
       const cur = at('[data-cur]'); if (cur) { S.cur = cur.dataset.cur; return again('[data-cur]'); }
     });
@@ -443,35 +455,40 @@
 
     on[screen]?.({ el, $, $$, again, reveal, open });
     if (screen === 'diary') {
-      const w = D.diary.water, log = Array.from({ length: w.ml / w.glass + 1 }, (_, i) => i * w.glass);
-      const vessel = $('[data-vessel]'), sum = $('[data-water]');
-      let shown = w.ml, frame = 0;
+      const w = D.diary.water, log = Array.from({ length: w.ml / w.glass + 1 }, (_, i) => i * w.glass), size = Math.round((w.goal / w.glass) * 4); // a glass is four segments
+      const undo = $('[data-undo]'), last = $('[data-last]'), norm = $('[data-norm]'), tray = $('#t-water'), before = log.length;
+      let shown = w.ml, frame = 0, lit = 0, touched = false, from = 0, dead = 0;
+      const say = () => { norm.innerHTML = `<b>${n(shown)}</b> из ${n(w.goal)}${NB}мл${log.at(-1) >= w.goal ? `<span class="vh">, норма есть</span>${ic('check', 'good', 18)}` : ''}`; };
       const draw = () => {
-        const ml = log[log.length - 1], last = log.length > 1 ? ml - log[log.length - 2] : 0;
-        vessel.style.setProperty('--level', Math.min(1, ml / w.goal)); // the height of the water is the share of the goal
-        vessel.toggleAttribute('data-dry', !ml);
-        sum.textContent = n(shown);
-        const undo = $('[data-undo]'); undo.disabled = !last; undo.setAttribute('aria-label', last ? `Убрать последние ${last} мл` : 'Убирать пока нечего');
-        $('[data-norm]').innerHTML = ml < w.goal ? `ещё <b>${n(w.goal - ml)}</b><small>из ${n(w.goal)}${NB}мл</small>` : `<b>${ic('check', '', 18)}Норма есть</b><small>${n(w.goal)}${NB}мл</small>`;
+        const ml = log.at(-1), back = log.length > 1 ? ml - log.at(-2) : 0, row = $('[data-row]');
+        row.innerHTML = segs({ parts: [{ c: 'water', v: ml }], goal: w.goal, n: size, mark: null });
+        const on = [...row.querySelectorAll('.on')]; if (touched) on.slice(lit).forEach((x) => x.classList.add('new')); lit = on.length;
+        // The arrow takes back only the presses of this visit, then it goes; its place stays dead for a second. Older water is taken back in the tray.
+        const mine = log.length > before; clearTimeout(dead);
+        if (mine) { undo.hidden = false; undo.classList.remove('gone'); undo.setAttribute('aria-label', `Убрать последние ${back} мл`); }
+        else if (!undo.hidden) { undo.classList.add('gone'); dead = setTimeout(() => { undo.hidden = true; }, 1000); }
+        last.hidden = !back || mine; last.textContent = `Убрать последние ${back} мл`; say();
       };
-      // The answer to a press is on the panel itself: the water rises, a wave runs over it, the total counts to its new value.
-      const count = (to) => {
-        cancelAnimationFrame(frame); const from = shown, t0 = performance.now(), box = sum.parentElement, still = calm();
-        box.classList.add('moved');
-        const tick = (t) => { const k = still ? 1 : Math.min(1, Math.max(0, (t - t0) / 420)); shown = Math.round((from + (to - from) * k) / 10) * 10; if (k === 1) shown = to; sum.textContent = n(shown); if (k < 1) frame = requestAnimationFrame(tick); else box.classList.remove('moved'); };
+      // The answer to a press is in the row itself: four more segments and the total counts to its new value.
+      const roll = (to) => {
+        cancelAnimationFrame(frame); const from = shown, t0 = performance.now(), still = calm();
+        const tick = (t) => { const k = still ? 1 : Math.min(1, Math.max(0, (t - t0) / 420)); shown = k === 1 ? to : Math.round((from + (to - from) * k) / 10) * 10; say(); if (k < 1) frame = requestAnimationFrame(tick); };
         tick(t0);
       };
-      const stir = () => { count(log[log.length - 1]); vessel.classList.remove('stir'); void vessel.offsetWidth; vessel.classList.add('stir'); };
-      const add = (v) => { log.push(log[log.length - 1] + v); draw(); stir(); };
-      $('[data-w]').onclick = () => add(250);
-      $('[data-undo]').onclick = () => { if (log.length > 1) { log.pop(); draw(); stir(); } };
+      const add = (v) => { touched = true; log.push(log.at(-1) + v); draw(); roll(log.at(-1)); };
+      const pop = () => { if (log.length > 1) { log.pop(); draw(); roll(log.at(-1)); } };
+      $('[data-w]').onclick = () => add(w.glass);
+      undo.onclick = () => { if (log.length > before) pop(); };
       // «Своё»: an empty field with a hint; a sum outside 1–3 000 is refused with words, never cut.
-      const own = $('.own'), field = own.querySelector('input'), err = own.querySelector('.err'), key = $('[data-own]');
+      const own = $('.own'), field = own.querySelector('input'), err = own.querySelector('.err'), key = $('[aria-controls="t-water"]');
       const wrong = (yes) => { err.hidden = !yes; field.setAttribute('aria-invalid', String(yes)); };
-      const shut = (yes) => { own.hidden = yes; key.setAttribute('aria-expanded', String(!yes)); field.value = ''; wrong(false); if (!yes) { field.focus({ preventScroll: true }); reveal(vessel, own, aboveKeys()); } };
-      key.onclick = () => shut(!own.hidden);
+      key.addEventListener('click', () => { if (tray.hidden) from = scrollY; field.value = ''; wrong(false); });
+      field.onfocus = () => reveal($('.water'), tray, aboveKeys());
       field.oninput = () => wrong(false);
-      own.onsubmit = (e) => { e.preventDefault(); const text = field.value.replace(/\s/g, ''), v = /^\d+$/.test(text) ? +text : 0; if (v < 1 || v > 3000) { wrong(true); field.focus({ preventScroll: true }); return reveal(vessel, own, aboveKeys()); } add(v); shut(true); };
+      own.onsubmit = (e) => { e.preventDefault(); const text = field.value.replace(/\s/g, ''), v = /^\d+$/.test(text) ? +text : 0; if (v < 1 || v > 3000) { wrong(true); field.focus({ preventScroll: true }); return reveal($('.water'), tray, aboveKeys()); } add(v); field.blur(); shut(); };
+      // After a sum or a removal the tray closes and the page returns to where it stood.
+      const shut = () => { key.click(); key.focus({ preventScroll: true }); scrollTo({ top: from, behavior: glide() }); };
+      last.onclick = () => { touched = true; pop(); shut(); };
       draw();
     }
 
@@ -481,7 +498,7 @@
       $('[data-weekbox]').onclick = (e) => { const b = e.target.closest('[data-week]'); if (b) { S.week += +b.dataset.week; $('[data-weekbox]').innerHTML = week(); ($(`[data-week="${b.dataset.week}"]:not(:disabled)`) ?? $('[data-week]:not(:disabled)')).focus({ preventScroll: true }); } };
     }
 
-    if (screen === 'capital') {
+    if (screen === 'capital') { // the sum of the plan stands in the strip of the panel, the field and the average hide in its tray
       const c = D.capital, input = $('[data-plan]'), note = $('[data-basis-note]'), back = $('[data-back]'), first = c.runway.plan;
       let timer = 0;
       const run = () => {
@@ -489,9 +506,9 @@
         input.readOnly = S.basis !== 0;
         const tried = !S.basis && plan() !== first; // the sum from before the trial is one tap away
         note.hidden = tried; back.hidden = !tried; back.querySelector('span').textContent = `вернуть ${m(first)}`;
-        note.textContent = S.basis ? `в среднем за ${S.basis} ${plural(S.basis, 'месяц', 'месяца', 'месяцев')}` : `обычно уходит ${m(c.runway.usual)}`;
+        note.textContent = S.basis ? `в среднем за ${S.basis} ${plural(S.basis, 'месяц', 'месяца', 'месяцев')}` : `в среднем ${m(c.runway.usual)}`;
         $('[data-runway]').innerHTML = runway();
-        $('[data-life]').textContent = `Без доходов хватит на ${enough()}`;
+        $('[data-per]').textContent = `по ${m(S.basis ? Math.round(mean(S.basis)) : plan())}`; $('[data-ends]').textContent = ends();
         $$('[data-basis]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.basis === S.basis)));
       };
       // The field clears on a tap (the old sum stays as a hint) and the rows change when the typing ends, not after every digit.
@@ -521,7 +538,7 @@
   };
 
   // The parts for the screens in more.js
-  window.PULT = { ICON, NB, N, S, CAT, MEAL, ORDER, SH, TOP, ic, n, n1, m, conv, plural, ops, glue, calm, strip, soon, next, link, cells, count, segs, few, unit, shares, brief, keys, nav, moneyTabs, hero, spendRow, nextMeal, portion, mealSay, on };
+  window.PULT = { ICON, NB, N, S, CAT, MEAL, ORDER, SH, TOP, ic, n, n1, m, conv, plural, ops, glue, calm, strip, soon, next, lead, fold, tray, acts, titled, turn, periods, date, changed, above, big, count, segs, few, unit, shares, brief, keys, nav, moneyTabs, hero, spendRow, nextMeal, portion, mealSay, on };
   window.DIRECTIONS.pult = {
     page: '#0a0a0b', scheme: 'dark',
     fonts: 'https://fonts.googleapis.com/css2?family=Golos+Text:wght@400..700&display=swap',

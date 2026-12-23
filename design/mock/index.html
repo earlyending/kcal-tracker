@@ -43,9 +43,10 @@ body{margin:0;font:16px/normal sans-serif;-webkit-font-smoothing:antialiased;-we
     if (parent !== self) parent.postMessage({ screen }, '*'); // design/page: the frame opens other hours on the same screen
   };
   document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-undone]')) return say('Вернули, как было');
     if (e.target.closest('#toast button')) { window.ADDED.pop(); note.classList.remove('on'); return route(); }
     const t = e.target.closest('[data-go],[data-soon],[data-say]'); if (!t) return;
-    if (t.dataset.say) return say(t.dataset.say);
+    if (t.dataset.say) return t.hasAttribute('data-back') ? say(`${t.dataset.say}<button type="button" data-undone>Отменить</button>`, 6000) : say(t.dataset.say);
     if (t.hasAttribute('data-save')) { window.ADDED.push({ state, ...JSON.parse(t.dataset.save) }); keep = true; say(`Записано ${t.dataset.into}<button type="button">Отменить</button>`, 6000); }
     if (d.screens[t.dataset.go]) { const h = `#${t.dataset.go}${state ? '-' + state : ''}`; if (location.hash === h) route(); else location.hash = h; return; }
     e.preventDefault(); say('Этого экрана на макете ещё нет');
