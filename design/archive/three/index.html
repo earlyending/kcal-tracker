@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Три вида Tracker</title>
+<meta name="claude:search" content="Макеты нового вида личного трекера еды и денег для iPhone: три направления, в каждом экраны «Дневник», «Траты» и «Капитал» с выдуманными данными. Экраны живые, между направлениями можно переключаться и сравнивать их с нынешним видом.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="directions/a.css">
+<link rel="stylesheet" href="directions/b.css">
+<link rel="stylesheet" href="directions/c.css">
+<link rel="stylesheet" href="shell.css">
+</head>
+<body>
+<main id="home">
+  <header>
+    <h1>Три вида Tracker</h1>
+    <p>Нажмите на любой экран: он откроется в полный размер и будет работать. Внутри нажимаются «Дневник» и «Деньги» внизу, «Траты» и «Капитал» вверху. Листайте картинки вбок: там же утро, вечер и день с перебором. Все данные выдуманы.</p>
+  </header>
+  <div id="list"></div>
+</main>
+<div id="viewer" hidden>
+  <nav id="bar" aria-label="Выбор направления">
+    <button id="back" type="button" aria-label="Ко всем направлениям"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+    <div id="dirs" role="group" aria-label="Направление"></div>
+    <div id="scr" role="group" aria-label="Экран"></div>
+  </nav>
+  <div id="stage"></div>
+</div>
+<div id="toast" role="status"></div>
+<script src="data.js"></script>
+<script src="states.js"></script>
+<script src="directions/a.js"></script>
+<script src="directions/b.js"></script>
+<script src="directions/c.js"></script>
+<script src="texts.js"></script>
+<script src="shell.js"></script>
+</body>
+</html>

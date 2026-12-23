@@ -9,7 +9,7 @@ There is one design, «Пульт». `designer` owns the look, `builder` owns th
 
 ## What the owner said last
 
-Read «Что сказал владелец» in `docs/REDESIGN.md` first. When several variants of the main picture exist, walk tasks 1, 2, 7 and 8 on each of them in every hour with the same measure, and give facts only: the owner picks. Vitamins are now in «Профиль» → «В разработке», activity is the last row of the diary: add «find the vitamins of today» and «how much did I burn» to the tasks. New: «is this portion good for one meal?» and «where could I have spent less this month?».
+Read «Где мы сейчас: круг 5» in `docs/REDESIGN.md` first. Now (round 5): the water block gets much smaller and the screens carry less information. Say for each element of the diary how often it is needed and what is said twice; measure the new water against the old one (taps, thumb reach, undo, mistakes). Vitamins are now in «Профиль» → «В разработке», activity is the last row of the diary: add «find the vitamins of today» and «how much did I burn» to the tasks. New: «is this portion good for one meal?» and «where could I have spent less this month?».
 
 ## How you check
 

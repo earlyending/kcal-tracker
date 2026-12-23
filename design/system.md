@@ -25,7 +25,7 @@ Source of truth for the look until `DESIGN.md` is rewritten (after the owner's o
 - **Meals:** breakfast `#f5be33`, lunch `#f0623a`, snack `#34be82`, dinner `#8b87f5`. Watch `#f2557f`, vitamins `#c58bf2`.
 - **Categories:** home `#8b87f5`, food `#f2bc38`, cafe `#f0582e`, transport `#2f9bea`, health `#f2557f`, clothes `#1fc2a8`, gifts `#b45ceb`, subscriptions `#8fa3c0`.
 - **Assets:** rouble `#4680f0`, dollar `#9cc2ff`, USDT `#16b08e`, bitcoin `#f0902e`, ether `#9a7ff5`.
-- **Water:** `#33b1f5` (icon, button), sea `#0f5688`, back wave `#0c3f63`, text on it `#dcefff`.
+- **Water** (size and place are being reworked in round 5, see `docs/REDESIGN.md`)**:** `#33b1f5` (icon, button), sea `#0f5688`, back wave `#0c3f63`, text on it `#dcefff`.
 - **Type, Golos Text, tabular figures:** answer 52–80 (money 40–58), side number 28 and 20, panel number 23, title 24, column answer 18, control 16, text 15, label 14, note 13, axis and tab bar 12. Weights 400, 500, 600.
 - **Radii:** panel 16; anything pressed or filled is fully round. **Lines:** 1 px panels, 2 px mark under the excess. Icons 1.6, tab bar 1.7.
 - **Space:** page 16, between panels 10, inside 14, target 44.

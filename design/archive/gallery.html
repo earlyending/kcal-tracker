@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Все дизайны Tracker</title>
+<meta name="claude:search" content="Галерея всех дизайнов личного трекера еды и денег для iPhone: тринадцать видов по порядку, от первого синего экрана до макета из сегментов. У каждого номер, картинки экранов и короткий отзыв, часть макетов можно открыть и понажимать. Данные выдуманы.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400..700&display=swap">
+<style>
+:root{color-scheme:dark;--side:max(16px,calc((100vw - 1240px)/2))}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:calc(64px + env(safe-area-inset-top))}
+body{margin:0;background:#0a0a0b;color:#f3f3f5;font:16px/1.45 "Golos Text",system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;overflow-x:clip;padding-bottom:calc(48px + env(safe-area-inset-bottom))}
+header{padding:calc(28px + env(safe-area-inset-top)) var(--side) 18px}
+h1{margin:0 0 6px;font-size:32px;line-height:1.1;letter-spacing:-.01em}
+header p{margin:0;color:#a6a6b0;max-width:56ch}
+nav{position:sticky;top:0;z-index:2;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:calc(8px + env(safe-area-inset-top)) var(--side) 8px;background:#0a0a0b;border-bottom:1px solid #29292f}
+nav a{flex:none;display:grid;place-items:center;min-width:44px;height:44px;border-radius:99px;background:#1e1e23;color:#f3f3f5;font-weight:600;text-decoration:none}
+nav a:active{background:#3a3a42}
+section{padding-top:36px}
+.top{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:start;padding:0 var(--side) 14px}
+.num{font-size:44px;line-height:1;font-weight:600;color:#5b9dff;min-width:36px}
+h2{margin:0;font-size:22px;line-height:1.2}
+.top p{margin:3px 0 0;color:#a6a6b0}
+.top a{color:#8db9ff}
+.top q{color:#f3f3f5;quotes:"«" "»"}
+.live{grid-column:1/-1;justify-self:start;margin-top:12px;height:46px;padding:0 20px;border:0;border-radius:99px;background:#5b9dff;color:#0a0a0b;font-family:inherit;font-size:16px;font-weight:600;line-height:1;cursor:pointer}
+.row{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding:var(--side);padding:0 var(--side) 6px;scrollbar-width:none}
+.row button{flex:none;width:min(58vw,250px);padding:0;border:1px solid #29292f;border-radius:22px;overflow:hidden;background:#131316;scroll-snap-align:start;cursor:zoom-in}
+.row button.wide{width:min(150vw,900px)}
+.row img{display:block;width:100%;height:auto}
+:focus-visible{outline:3px solid #f3f3f5;outline-offset:2px}
+dialog{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#0a0a0b;color:#f3f3f5}
+dialog[open]{display:grid;grid-template-rows:auto 1fr}
+.bar{display:flex;align-items:center;gap:12px;padding:calc(6px + env(safe-area-inset-top)) 16px 6px;border-bottom:1px solid #29292f}
+.bar b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar button{height:44px;padding:0 18px;border:0;border-radius:99px;background:#25252b;color:#f3f3f5;font-family:inherit;font-size:16px;font-weight:600;line-height:1;cursor:pointer}
+.body{overflow:auto;-webkit-overflow-scrolling:touch}
+.body img{display:block;margin:0 auto;width:min(100%,430px)}
+.body img.wide{width:auto;max-width:none;height:auto;min-width:1100px}
+.body iframe{display:block;width:min(100%,430px);height:100%;margin:0 auto;border:0}
+</style>
+</head>
+<body>
+<header><h1>Все дизайны Tracker</h1><p>По порядку, от первого до последнего. Нажмите на экран, чтобы рассмотреть. Данные выдуманы.</p></header>
+<nav aria-label="Номера дизайнов"></nav>
+<main></main>
+<dialog aria-label="Просмотр"><div class="bar"><b></b><button type="button">Закрыть</button></div><div class="body"></div></dialog>
+<script>
+{
+  const S = { diary: 'Дневник', stats: 'Статистика', add: 'Добавить', profile: 'Профиль', over: 'Перебор', spending: 'Траты', capital: 'Капитал', capital2: 'На сколько хватит', review: 'Разбор трат' };
+  const app = ['diary', 'stats', 'add', 'profile'];
+  const LIST = [
+    ['Первый, синий', 'Версия 0.6.2, 16–17 декабря.', '0.6.4', app],
+    ['Серый', 'Версия 0.6.5. Вы сказали: <q>простенько, сыро</q>.', '0.6.5', app],
+    ['Стекло', 'Версия 0.6.6: свечение и плавающая панель. Потом вы попросили <q>без нейрослопа</q>.', '0.6.6', app],
+    ['Почти без цвета', 'Версия 0.8.0. Вы сказали: <q>слишком всё тёмное, ничего не выделяется</q>.', '0.8.0', app],
+    ['Цвет у каждого раздела', 'Версия 0.8.1.', '0.8.1', app],
+    ['Круглее, как на iOS', 'Версия 0.8.3, капсулы.', '0.8.3', app],
+    ['Сейчас на телефоне', 'Версия 0.12.2: прошлый вид и «Деньги».', 'now', ['diary', 'spending', 'capital']],
+    ['«Блоки»', 'Одно из трёх направлений. Чем больше сумма, тем больше блок.', 'b', ['diary', 'over', 'spending', 'capital'], 'three/index.html#b-diary'],
+    ['«Линия»', 'Светлое направление: сверху то, что было, снизу то, что впереди.', 'c', ['diary', 'over', 'spending', 'capital'], 'three/index.html#c-diary'],
+    ['«Пульт», первая версия', 'Отсюда ваш скриншот. Вы сказали: <q>мне очень нравятся</q>.', 'v1', ['capital2', 'diary', 'over', 'spending', 'capital'], 'v1/index.html#diary'],
+    ['«Пульт» с кругами', 'Круги вам не понравились, вода и нижняя панель остались.', 'v2', ['diary', 'over', 'spending', 'capital'], 'v2/index.html#diary'],
+    ['Пять образов вместо кругов', 'Склон, меню, верёвка, плитка, развилка. Вы их отклонили.', 'hero', null],
+    ['«Пульт» из сегментов', 'Последний макет, ждёт вашего «ок». Целиком он на <a href="https://claude.ai/artifact/Rv37ixHXGuMpzaX1Enoxxb">своей странице</a>.', 'v4', ['diary', 'over', 'spending', 'review', 'capital']],
+  ];
+  const $ = (q) => document.querySelector(q), dlg = $('dialog'), body = $('.body'), plain = (s) => s.replace(/<[^>]+>/g, '');
+  $('nav').innerHTML = LIST.map(([t], i) => `<a href="#d${i + 1}" aria-label="${i + 1}, ${t}">${i + 1}</a>`).join('');
+  $('main').innerHTML = LIST.map(([t, p, k, s, live], i) => `<section id="d${i + 1}"><div class="top"><span class="num">${i + 1}</span><div><h2>${t}</h2><p>${p}</p></div>${live ? `<button class="live" type="button" data-live="${live}" data-t="${i + 1}. ${t}">Открыть и понажимать</button>` : ''}</div><div class="row">${s
+    ? s.map((x) => `<button type="button" data-img="img/${k}-${x}.jpg" data-t="${i + 1}. ${t}, ${S[x]}" aria-label="${S[x]}"><img loading="lazy" width="624" height="1350" src="img/${k}-${x}.jpg" alt="${plain(t)}, ${S[x]}"></button>`).join('')
+    : `<button type="button" class="wide" data-img="img/${k}.jpg" data-wide data-t="${i + 1}. ${t}" aria-label="${t}"><img loading="lazy" width="1976" height="1795" src="img/${k}.jpg" alt="${t}"></button>`}</div></section>`).join('');
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-img],[data-live]'); if (!b) return;
+    $('.bar b').textContent = b.dataset.t;
+    body.innerHTML = b.dataset.live ? `<iframe title="Живой макет" src="${b.dataset.live}"></iframe>` : `<img ${b.hasAttribute('data-wide') ? 'class="wide"' : ''} src="${b.dataset.img}" alt="">`;
+    dlg.showModal(); body.scrollTo(0, 0);
+  });
+  $('.bar button').addEventListener('click', () => dlg.close());
+  dlg.addEventListener('close', () => { if (!dlg.open) body.innerHTML = ''; });
+}
+</script>
+</body>
+</html>

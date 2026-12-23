@@ -10,7 +10,7 @@ Three others work with you: `designer` draws what the owner chose, `usability` c
 
 ## Read first
 
-The section «Решения владельца» in `design/ideas/metrics.md` and «Что сказал владелец» in `docs/REDESIGN.md`: they overrule everything below. Then `docs/SPEC.md` (what exists), `docs/ARCHITECTURE.md` (what data is stored), `docs/NUTRITION_MATH.md`, `docs/FINANCE_MATH.md`, `docs/PLAN.md`, `src/lib` and `src/features`. Never propose what the app already shows: check it in the code first.
+The section «Решения владельца» in `design/ideas/metrics.md` and «Где мы сейчас» in `docs/REDESIGN.md`: they overrule everything below. Then `docs/SPEC.md` (what exists), `docs/ARCHITECTURE.md` (what data is stored), `docs/NUTRITION_MATH.md`, `docs/FINANCE_MATH.md`, `docs/PLAN.md`, `src/lib` and `src/features`. Never propose what the app already shows: check it in the code first.
 
 ## What makes a good idea
 
