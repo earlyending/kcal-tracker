@@ -1,5 +1,5 @@
 import fs from 'node:fs'; import vm from 'node:vm';
-const ctx={window:{}}; vm.runInNewContext(fs.readFileSync(process.argv[2],'utf8'),ctx); const D=ctx.window.DATA;
+const ctx={window:{}}; vm.runInNewContext(fs.readFileSync(process.argv[2] ?? new URL('../mock/data.js', import.meta.url),'utf8'),ctx); const D=ctx.window.DATA;
 const sum=a=>a.reduce((x,y)=>x+y,0), r1=v=>Math.round(v*10)/10; let bad=0;
 const eq=(n,a,b)=>{const ok=Math.abs(a-b)<0.051; if(!ok)bad++; console.log(ok?'ok ':'BAD',n,a,b)};
 const d=D.diary, all=d.meals.flatMap(m=>m.items);
