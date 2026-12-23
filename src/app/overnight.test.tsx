@@ -118,18 +118,22 @@ describe('left open overnight', () => {
   it('morning weight is a new entry; replacing one can be undone', async () => {
     const user = userEvent.setup();
     renderAt('/stats?tab=weight');
-    const kg = await screen.findByLabelText('Вес');
+    // the form was left open in the evening
+    await user.click(await screen.findByRole('button', { name: 'Записать вес' }));
+    const kg = screen.getByLabelText('Вес');
     resumeAt(MORNING);
     await waitFor(() => expect(screen.getByLabelText('Дата')).toHaveValue('2026-12-22'));
     await user.clear(kg);
     await user.type(kg, '79,4');
-    await user.click(screen.getByRole('button', { name: 'Записать вес' }));
+    await user.click(screen.getByRole('button', { name: 'Сохранить вес' }));
     expect(await screen.findByText(/Вес записан: 79,4 кг, сегодня/)).toBeInTheDocument();
     expect(await db.weights.get('2026-12-21')).toEqual({ date: '2026-12-21', kg: 80 });
 
-    await user.clear(kg);
-    await user.type(kg, '97,4');
-    await user.click(screen.getByRole('button', { name: 'Записать вес' }));
+    await user.click(await screen.findByRole('button', { name: 'Записать вес' }));
+    const again = screen.getByLabelText('Вес');
+    await user.clear(again);
+    await user.type(again, '97,4');
+    await user.click(screen.getByRole('button', { name: 'Сохранить вес' }));
     expect(await screen.findByText(/Вес заменён: 79,4 → 97,4 кг, сегодня/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Отменить' }));
     await waitFor(async () =>

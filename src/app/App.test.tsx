@@ -6,9 +6,10 @@ import { MemoryRouter } from 'react-router';
 import { App } from './App';
 import { db } from '../lib/db/db';
 import { saveProfileWithWeight } from '../lib/db/profileRepo';
-import { addDays, formatLongDate, formatShortDate, localDateString } from '../lib/date';
+import { addDays, formatLongDate, localDateString } from '../lib/date';
 import { addQuickEntry } from '../lib/db/diaryRepo';
-import { formatNum } from '../lib/format';
+import { formatGrouped } from '../lib/format';
+import { weekDates } from '../lib/nutrition/stats';
 import { computeNorms } from '../lib/nutrition/norms';
 import type { Profile } from '../lib/nutrition/types';
 // Served from public/ as a raw string (Vite `?raw`)
@@ -963,19 +964,25 @@ describe('weight (phase 6)', () => {
     const user = userEvent.setup();
     await saveProfileWithWeight(db, example, 80, addDays(today, -3));
     renderAt('/stats?tab=weight');
-    const kg = await screen.findByLabelText('Вес');
+    await user.click(await screen.findByRole('button', { name: 'Записать вес' }));
+    const kg = screen.getByLabelText('Вес');
     expect(kg).toHaveValue('80');
     await user.clear(kg);
     await user.type(kg, '79,4');
-    await user.click(screen.getByRole('button', { name: 'Записать вес' }));
+    await user.click(screen.getByRole('button', { name: 'Сохранить вес' }));
     const status = await screen.findByRole('status');
     expect(status).toHaveTextContent('Вес записан: 79,4 кг, сегодня');
     expect(status).toHaveTextContent(/Норма: \d+ → \d+ ккал/);
     expect(await db.weights.get(today)).toEqual({ date: today, kg: 79.4 });
     // trend = (80 + 79,4) / 2
     await waitFor(() => expect(screen.getByTestId('trend-now')).toHaveTextContent('79,7 кг'));
-    expect(screen.getByTestId('weight-readout')).toHaveTextContent('79,4 кг · тренд 79,7');
+    expect(screen.getByTestId('weight-readout')).toHaveTextContent('79,4 кг, тренд 79,7');
     expect(screen.getByRole('img', { name: /График веса/ })).toBeInTheDocument();
+    expect(screen.getByTestId('weight-now')).toHaveTextContent('79,4');
+    expect(screen.getByText('−0,6 кг за месяц')).toBeInTheDocument();
+    // the form is closed again
+    expect(screen.queryByLabelText('Вес')).toBeNull();
+    await user.click(screen.getByRole('button', { name: /Тренд и цель/ }));
     expect(screen.getByTestId('pace')).toHaveTextContent('—');
   });
 
@@ -983,15 +990,16 @@ describe('weight (phase 6)', () => {
     const user = userEvent.setup();
     await saveProfileWithWeight(db, example, 80, today);
     renderAt('/stats?tab=weight');
-    const kg = await screen.findByLabelText('Вес');
+    await user.click(await screen.findByRole('button', { name: 'Записать вес' }));
+    const kg = screen.getByLabelText('Вес');
     await user.clear(kg);
     await user.type(kg, '5');
-    await user.click(screen.getByRole('button', { name: 'Записать вес' }));
+    await user.click(screen.getByRole('button', { name: 'Сохранить вес' }));
     expect(screen.getByText('Вес от 30 до 300 кг')).toBeInTheDocument();
     await user.clear(kg);
     await user.type(kg, '81');
     fireEvent.change(screen.getByLabelText('Дата'), { target: { value: addDays(today, 2) } });
-    await user.click(screen.getByRole('button', { name: 'Записать вес' }));
+    await user.click(screen.getByRole('button', { name: 'Сохранить вес' }));
     expect(screen.getByText('Дата не может быть в будущем')).toBeInTheDocument();
     expect(await db.weights.count()).toBe(1);
   });
@@ -1004,7 +1012,8 @@ describe('weight (phase 6)', () => {
       Array.from({ length: 35 }, (_, i) => ({ date: addDays(today, -i), kg: 80 + i * 0.1 })),
     );
     renderAt('/stats?tab=weight');
-    expect(await screen.findByTestId('pace')).toHaveTextContent('−0,7 кг/нед');
+    await user.click(await screen.findByRole('button', { name: /Тренд и цель/ }));
+    expect(screen.getByTestId('pace')).toHaveTextContent('−0,7 кг/нед');
     expect(screen.getByText('−0,5 кг/нед')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Задать целевой вес' }));
     await user.type(screen.getByLabelText('Целевой вес (пусто — убрать)'), '77,3');
@@ -1014,6 +1023,13 @@ describe('weight (phase 6)', () => {
       `Осталось 3 кг. При текущем темпе — примерно к ${formatLongDate(addDays(today, 30), today)}.`,
     );
     expect(screen.getByText('цель 77,3 кг')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Вес сегодня' })).toHaveTextContent(
+      '80кг, цель 77,3',
+    );
+    // the last five are in sight, the rest behind one press
+    expect(screen.getAllByTestId('swipe-row')).toHaveLength(5);
+    await user.click(screen.getByRole('button', { name: 'Все 35 взвешиваний' }));
+    expect(screen.getAllByTestId('swipe-row')).toHaveLength(35);
 
     const rows = screen.getAllByTestId('swipe-row');
     const row = rows[0] as Element;
@@ -1066,22 +1082,29 @@ describe('nutrition stats (phase 6)', () => {
     ]);
     renderAt('/stats');
     const kcal = Math.round(target * 0.6) * 2;
-    expect(await screen.findByTestId('avg-kcal')).toHaveTextContent(
-      `${formatNum(kcal, 0)} из ${formatNum(target, 0)} ккал`,
-    );
-    expect(screen.getByTestId('filled-days')).toHaveTextContent(/заполнено 1 из \d дн\./);
-    expect(screen.getByTestId('balance')).toHaveTextContent(`+${formatNum(kcal - target, 0)} ккал`);
+    const plain = (v: number) => formatGrouped(v).replace(/\s/g, ' ');
+    const average = () => screen.findByRole('region', { name: 'В среднем за день, ккал' });
+    expect(await average()).toHaveTextContent(`${plain(kcal)}из ${plain(target)}`);
+    await user.click(screen.getByRole('button', { name: 'Неделя' }));
+    expect(screen.getByTestId('status-counts')).toHaveTextContent(/Заполнено 1 из \d дн\./);
+    expect(screen.getByTestId('balance')).toHaveTextContent(`+${plain(kcal - target)} ккал`);
     expect(screen.getByTestId('status-counts')).toHaveTextContent('перебор: 1');
     expect(screen.getByRole('button', { name: 'Следующий период' })).toBeDisabled();
-    expect(screen.getAllByTestId('kcal-bar')).toHaveLength(7);
+    // the days so far, today with its word; a press opens the diary of the day
+    expect(screen.getAllByTestId('kcal-bar')).toHaveLength(
+      weekDates(today).filter((d) => d <= today).length,
+    );
+    expect(screen.getByRole('link', { name: /ккал, перебор$/ })).toHaveTextContent('перебор');
 
     await user.click(screen.getByRole('button', { name: 'Предыдущий период' }));
-    expect(await screen.findByTestId('filled-days')).toHaveTextContent('заполнено 1 из 7 дн.');
-    expect(screen.getByTestId('avg-kcal')).toHaveTextContent(`${formatNum(1000, 0)} из`);
+    await waitFor(() =>
+      expect(screen.getByTestId('status-counts')).toHaveTextContent('Заполнено 1 из 7 дн.'),
+    );
+    expect(await average()).toHaveTextContent('1 000из');
 
-    await user.click(screen.getByRole('radio', { name: 'Месяц' }));
+    await user.click(screen.getByRole('button', { name: 'Месяц' }));
     const cell = await screen.findByRole('link', {
-      name: `${formatShortDate(today)}: ${formatNum(kcal, 0)} ккал, перебор`,
+      name: (n) => n.endsWith(`: ${formatGrouped(kcal)} ккал, перебор`),
     });
     await user.click(cell);
     expect(await screen.findByRole('heading', { name: 'Сегодня' })).toBeInTheDocument();
@@ -1122,19 +1145,24 @@ describe('nutrition stats (phase 6)', () => {
     cleanup();
 
     renderAt('/stats');
-    expect(await screen.findByTestId('top-foods')).toHaveTextContent(/^Овсянка/);
+    await user.click(await screen.findByRole('button', { name: 'Откуда калории' }));
+    expect(screen.getByTestId('top-foods')).toHaveTextContent(/^Овсянка/);
     await user.click(screen.getByRole('radio', { name: 'Итоги' }));
-    expect(await screen.findByTestId('week-title')).toHaveTextContent('Эта неделя');
-    expect(screen.getByText('80 кг')).toBeInTheDocument();
-    expect(screen.getByText('3 дн.')).toBeInTheDocument();
+    expect(await screen.findByTestId('week-title')).toHaveTextContent(/\d–|\d – /);
+    expect(screen.getByRole('region', { name: 'Неделя в числах' })).toHaveTextContent(
+      /Вес, тренд80кгДневник без пропусков3дня$/,
+    );
     expect(screen.getByRole('button', { name: 'Следующая неделя' })).toBeDisabled();
   });
 
   it('no entries: clear message, no averages', async () => {
+    const user = userEvent.setup();
     await saveProfileWithWeight(db, example, 80, today);
     renderAt('/stats');
     expect(await screen.findByText('За этот период записей нет.')).toBeInTheDocument();
-    expect(screen.getByTestId('status-counts')).toHaveTextContent('в норме: 0');
+    expect(screen.queryByTestId('avg-kcal')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Неделя' }));
+    expect(screen.getByTestId('status-counts')).toHaveTextContent('В норме: 0');
   });
 });
 
@@ -1142,9 +1170,11 @@ describe('actual expenditure (phase 6)', () => {
   const today = localDateString();
 
   it('not enough data: says what is missing', async () => {
+    const user = userEvent.setup();
     await saveProfileWithWeight(db, example, 80, today);
-    renderAt('/stats');
-    expect(await screen.findByTestId('actual-tdee')).toHaveTextContent(
+    renderAt('/stats?tab=weight');
+    await user.click(await screen.findByRole('button', { name: /Настоящий расход/ }));
+    expect(screen.getByTestId('actual-tdee')).toHaveTextContent(
       'Пока мало данных. Нужно минимум 14 дней данных, сейчас 0.',
     );
   });
@@ -1168,10 +1198,10 @@ describe('actual expenditure (phase 6)', () => {
         createdAt: 1,
       })),
     );
-    renderAt('/stats');
-    expect(await screen.findByTestId('actual-tdee')).toHaveTextContent(
-      `По вашим данным${formatNum(2480, 0)} ккал`,
-    );
+    renderAt('/stats?tab=weight');
+    expect(await screen.findByTestId('actual-tdee')).toHaveTextContent('2 480');
+    await user.click(screen.getByRole('button', { name: /Настоящий расход/ }));
+    const plain = (v: number) => formatGrouped(v).replace(/\s/g, ' ');
     const norms = computeNorms(example, 79, today);
     if (!norms.ok) throw new Error('norms');
     const { suggestedKcal } = await import('../lib/nutrition/adaptive');
@@ -1183,16 +1213,16 @@ describe('actual expenditure (phase 6)', () => {
       norms.norms.bmr,
       example.sex,
     );
-    expect(screen.getByTestId('suggested-kcal')).toHaveTextContent(`${formatNum(s.kcal, 0)} ккал`);
+    expect(screen.getByTestId('suggested-kcal')).toHaveTextContent(`${plain(s.kcal)} ккал`);
     await user.click(screen.getByRole('button', { name: /Обновить норму до/ }));
     expect((await db.profile.get('me'))?.overrides?.kcal).toBeUndefined(); // not yet
     await user.click(screen.getByRole('button', { name: 'Да, обновить' }));
     expect(await screen.findByRole('status')).toHaveTextContent(
-      `Норма обновлена: ${formatNum(s.kcal, 0)} ккал`,
+      `Норма обновлена: ${plain(s.kcal)} ккал`,
     );
     expect((await db.profile.get('me'))?.overrides?.kcal).toBe(s.kcal);
     expect(
-      await screen.findByText('Ваша норма уже совпадает с фактическим расходом.'),
+      await screen.findByText(/Ваша норма уже совпадает с фактическим расходом/),
     ).toBeInTheDocument();
   });
 });
@@ -1477,14 +1507,18 @@ describe('Apple Watch activity (phase 8)', () => {
     });
     await db.activity.put({ date: today, activeKcal: 640, updatedAt: 1 });
     renderAt('/stats');
-    expect(await screen.findByTestId('avg-kcal')).toHaveTextContent('2300 из ≈ 1870 ккал');
+    const average = await screen.findByRole('region', { name: 'В среднем за день, ккал' });
+    expect(average).toHaveTextContent('2 300из ≈ 1 870');
+    await userEvent.click(screen.getByRole('button', { name: 'Неделя' }));
     expect(screen.getByTestId('status-counts')).toHaveTextContent('перебор: 1');
     expect(screen.getByTestId('balance')).toHaveTextContent('+430 ккал');
 
     // no «≈» when the watch day happens to give the same target as the profile
     await db.profile.update('me', { overrides: { kcal: 2000 } });
     await waitFor(() =>
-      expect(screen.getByTestId('avg-kcal')).toHaveTextContent('2300 из 2000 ккал'),
+      expect(screen.getByRole('region', { name: 'В среднем за день, ккал' })).toHaveTextContent(
+        '2 300из 2 000',
+      ),
     );
   });
 

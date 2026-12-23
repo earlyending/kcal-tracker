@@ -1,5 +1,5 @@
 import { useState, type KeyboardEvent } from 'react';
-import { formatNum } from '../../lib/format';
+import { formatGrouped } from '../../lib/format';
 import { niceTicks, scaleLinear } from '../../lib/chart';
 import type { DayStat } from '../../lib/nutrition/stats';
 import { useWidth } from './useWidth';
@@ -47,10 +47,10 @@ export function KcalChart({
       <p className="mb-1 min-h-5 text-sm" aria-live="polite" data-testid="kcal-readout">
         {cur ? (
           <>
-            <span className="font-semibold tabular-nums">
-              {cur.kcal === undefined ? 'нет записей' : `${formatNum(cur.kcal, 0)} ккал`}
+            <span className="font-semibold">
+              {cur.kcal === undefined ? 'нет записей' : `${formatGrouped(cur.kcal)} ккал`}
             </span>
-            <span className="text-muted"> · {dayTitle(cur)}</span>
+            <span className="text-muted">, {dayTitle(cur)}</span>
           </>
         ) : (
           <span className="text-muted">Нажмите на столбик, чтобы увидеть день</span>
@@ -60,7 +60,7 @@ export function KcalChart({
         width={width}
         height={H}
         role="img"
-        aria-label={`Калории по дням, цель ${formatNum(target, 0)} ккал`}
+        aria-label={`Калории по дням, цель ${formatGrouped(target)} ккал`}
         tabIndex={0}
         onKeyDown={onKey}
         className="outline-none select-none"
@@ -79,10 +79,10 @@ export function KcalChart({
               x={PAD.left - 6}
               y={y(t) + 4}
               textAnchor="end"
-              fontSize={11}
+              fontSize={12}
               fill="var(--color-muted)"
             >
-              {formatNum(t, 0)}
+              {formatGrouped(t)}
             </text>
           </g>
         ))}
@@ -96,7 +96,7 @@ export function KcalChart({
               {h > 0 && (
                 <path
                   d={`M${x0},${y(0)}V${yTop + r}Q${x0},${yTop} ${x0 + r},${yTop}H${x0 + barW - r}Q${x0 + barW},${yTop} ${x0 + barW},${yTop + r}V${y(0)}Z`}
-                  fill="var(--color-chart)"
+                  fill="var(--color-spent)"
                   opacity={active === undefined || active === i ? 1 : 0.55}
                 />
               )}
@@ -105,7 +105,7 @@ export function KcalChart({
                   x={cx(i)}
                   y={H - 6}
                   textAnchor="middle"
-                  fontSize={11}
+                  fontSize={12}
                   fill="var(--color-muted)"
                 >
                   {xLabel(d, i)}
@@ -119,7 +119,6 @@ export function KcalChart({
                 height={H - PAD.top - PAD.bottom}
                 fill="transparent"
                 onPointerDown={() => setActive(i)}
-                data-testid="kcal-bar"
               />
             </g>
           );
@@ -138,11 +137,11 @@ export function KcalChart({
           x={width - PAD.right}
           y={y(target) - 5}
           textAnchor="end"
-          fontSize={11}
+          fontSize={12}
           fill="var(--color-muted)"
           pointerEvents="none"
         >
-          цель {formatNum(target, 0)}
+          цель {formatGrouped(target)}
         </text>
       </svg>
     </div>
