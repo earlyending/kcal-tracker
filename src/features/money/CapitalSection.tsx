@@ -1,76 +1,58 @@
-import { ChartLine, Landmark, RefreshCw } from 'lucide-react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { HandCoins, Layers, RefreshCw } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { formatShortDate } from '../../lib/date';
+import { addDays, localDateString } from '../../lib/date';
 import { db } from '../../lib/db/db';
-import { MANUAL_ACCOUNT } from '../../lib/db/manualRepo';
 import {
   byAsset,
   capitalHistory,
   capitalOf,
   holdingsOn,
   monthChange,
+  type AssetGroup,
 } from '../../lib/finance/capital';
-import { formatAmount, formatMoney } from '../../lib/finance/money';
 import { updatePrices, type PricesState } from '../../lib/finance/prices';
+import { LONGEST_SHORT } from './spendRow';
+import { FULL_ROW, wholeShares } from '../../lib/segments';
+import { Answer, Change } from '../../ui/Answer';
 import { Button } from '../../ui/button';
+import { Cell, Cells } from '../../ui/Cells';
 import { cn } from '../../ui/cn';
-import { Card, Switch } from '../../ui/controls';
-import { IconTile } from '../../ui/IconTile';
+import { Switch } from '../../ui/controls';
+import { Fold, TrayText } from '../../ui/Fold';
+import { EmptyPanel, Panel } from '../../ui/Panel';
+import { Segments, SegmentsShort } from '../../ui/Segments';
+import { tintColor } from '../../ui/tint';
+import { useToast } from '../../ui/Toast';
 import { useToday } from '../../ui/useToday';
-import { AccountsCard } from './AccountsCard';
-import { CapitalChart } from './CapitalChart';
-import { RunwayCard } from './RunwayCard';
+import { AccountsPanel } from './AccountsPanel';
+import { HistoryPanel } from './HistoryPanel';
+import { GROUPS, GROUP_ORDER, assetLook } from './look';
+import { Notice, Stack, TextLink } from './parts';
+import { RunwayPanel } from './RunwayPanel';
 import type { TxContext } from './TxList';
-import { useMoneySetting, type MoneyData } from './useMoney';
+import { RUNWAY_KEYS, type MoneyData } from './useMoney';
+import { amountText, glue, moneyText, shortDate } from './words';
 
 /** Prices younger than this are not asked for again by themselves */
 const FRESH_MS = 15 * 60_000;
-const ASSETS_SHOWN = 6;
+const ASSETS_SHOWN = 8;
+const DEBTS_KEY = 'moneyCountDebts';
 
-function PricesLine({
-  state,
-  busy,
-  onRefresh,
-}: {
-  state: PricesState | undefined;
-  busy: boolean;
-  onRefresh: () => void;
-}) {
-  const at = state?.at;
-  const time =
-    at === undefined
-      ? undefined
-      : new Date(at).toLocaleString('ru-RU', {
-          day: 'numeric',
-          month: 'short',
-          hour: '2-digit',
-          minute: '2-digit',
-        });
-  return (
-    <div className="mt-3 flex items-center gap-2">
-      <p className="text-muted flex-1 text-xs" role="status">
-        {busy ? 'Обновляю цены…' : time ? `Цены на ${time}` : 'Цены из последнего пакета'}
-        {!busy && state && state.failed.length > 0 && (
-          <span className="text-warning block">
-            Не ответили: {state.failed.join(', ')}. Показаны последние известные цены.
-          </span>
-        )}
-        {!busy && state && state.suspicious.length > 0 && (
-          <span className="text-warning block">
-            Цена из интернета слишком отличается от пакета, оставлена старая:{' '}
-            {state.suspicious.join(', ')}.
-          </span>
-        )}
-      </p>
-      <Button variant="ghost" size="sm" className="text-accent" disabled={busy} onClick={onRefresh}>
-        <RefreshCw aria-hidden="true" className={cn(busy && 'animate-spin')} />
-        Обновить
-      </Button>
-    </div>
-  );
-}
+const timeText = (at: number) =>
+  glue(
+    new Date(at).toLocaleString('ru-RU', {
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    }),
+  ).replace('.', '');
 
-/** «Капитал»: what everything is worth today, how long it lasts, history, accounts. */
+const failedText = (state: PricesState) =>
+  `Не ответили: ${state.failed.join(', ')}. Показаны последние известные цены.`;
+
+/** «Капитал»: what everything is worth today, where it lies and how long it lasts. */
 export function CapitalSection({
   data,
   ctx,
@@ -83,7 +65,16 @@ export function CapitalSection({
   newest?: string;
 }) {
   const today = useToday();
-  const [countDebts, setCountDebts] = useMoneySetting('moneyCountDebts', (v) => v === true);
+  const toast = useToast();
+  const saved = useLiveQuery(async () => {
+    const [debts, months, plan] = await db.settings.bulkGet([
+      DEBTS_KEY,
+      RUNWAY_KEYS.months,
+      RUNWAY_KEYS.plan,
+    ]);
+    return { debts: debts?.value === true, months: months?.value, plan: plan?.value };
+  }, []);
+  const countDebts = saved?.debts === true;
   const [busy, setBusy] = useState(false);
   const [allAssets, setAllAssets] = useState(false);
   const hasBalances = data.allBalances.length > 0;
@@ -92,7 +83,10 @@ export function CapitalSection({
   async function refresh() {
     setBusy(true);
     try {
-      await updatePrices(db, today);
+      const state = await updatePrices(db, today);
+      toast({ text: state.failed.length > 0 ? failedText(state) : 'Цены обновлены' });
+    } catch {
+      toast({ text: 'Не удалось обновить цены. Попробуйте ещё раз.' });
     } finally {
       setBusy(false);
     }
@@ -117,157 +111,245 @@ export function CapitalSection({
 
   if (!hasBalances) {
     return (
-      <Card>
-        <h2 className="mb-2 font-semibold">Остатков пока нет</h2>
-        <p className="text-muted text-sm">
+      <Stack>
+        <h1 className="sr-only">Капитал</h1>
+        <EmptyPanel>
+          <h2 className="text-text mb-1.5 text-base font-semibold">Остатков пока нет</h2>
           Капитал считается по остаткам счетов и кошельков. Попросите Claude добавить их в пакет
-          (раздел balances) и загрузите его на вкладке «Траты».
-        </p>
-      </Card>
+          (раздел balances) и загрузите его кнопкой с файлом вверху.
+        </EmptyPanel>
+      </Stack>
     );
   }
+  if (!saved) return null;
 
+  const money = (v: number) => moneyText(v, ctx.currency);
   const capital = capitalOf(holdings, countDebts);
+  const counted = holdings.filter((h) => countDebts || !h.debt);
+  const groupSum = (g: AssetGroup) =>
+    counted.filter((h) => h.group === g).reduce((s, h) => s + (h.value ?? 0), 0);
+  const groups = { fiat: groupSum('fiat'), stable: groupSum('stable'), crypto: groupSum('crypto') };
+  const present = GROUP_ORDER.filter((g) => groups[g] > 0);
+  const groupShares = wholeShares(present.map((g) => groups[g]));
+
   // leftovers worth less than one unit on the screen only make the list longer
   const assets = byAsset(holdings, countDebts).filter(
     (a) => a.value === undefined || Math.abs(a.value) >= (ctx.currency === 'USD' ? 0.01 : 1),
   );
+  const assetShares = wholeShares(assets.map((a) => a.value ?? 0));
+  // one segment is the same sum as in the large row, unless the longest one needs more place than there is
+  const inRow = assets.map(
+    (a, i) => (((a.value ?? 0) > 0 ? (assetShares[i] ?? 0) : 0) / 100) * FULL_ROW,
+  );
+  const squeeze = Math.min(1, LONGEST_SHORT / Math.max(1, ...inRow));
+
   const change = monthChange(history);
-  const share =
+  const percent =
     change && change.from.value > 0
       ? Math.round((change.delta / change.from.value) * 100)
       : undefined;
-  const balanceDates = holdings
+  const newestBalance = holdings
     .filter((h) => !h.debt)
     .map((h) => h.date)
-    .sort();
-  const [oldestBalance, newestBalance] = [balanceDates[0], balanceDates.at(-1)];
-  const withBalance = new Set(data.allBalances.map((b) => b.account));
-  const missing = data.accounts.filter((a) => !withBalance.has(a.id) && a.id !== MANUAL_ACCOUNT);
-  const cryptoPrices = assets
-    .filter(
-      (a) =>
-        a.value &&
-        a.amount > 0 &&
-        holdings.some((h) => h.asset === a.asset && h.group === 'crypto'),
-    )
-    .map((a) => ({ asset: a.asset, price: (a.value as number) / a.amount }));
+    .sort()
+    .at(-1);
+  const biggestCoin = assets.find(
+    (a) =>
+      a.value && a.amount > 0 && holdings.some((h) => h.asset === a.asset && h.group === 'crypto'),
+  );
+
+  // prices older than a day are said at the top; with nothing that needs a price there is nothing to say
+  const { prices } = data;
+  const oldestPrice = counted
+    .flatMap((h) => (h.value && h.priceDate ? [h.priceDate] : []))
+    .sort()
+    .at(0);
+  const pricesAt = prices?.at;
+  const pricesDay =
+    oldestPrice && (pricesAt === undefined ? oldestPrice : localDateString(new Date(pricesAt)));
+  const stale = pricesDay !== undefined && pricesDay < addDays(today, -1);
+  const pricesText = pricesAt !== undefined ? timeText(pricesAt) : 'из последнего пакета';
 
   return (
-    <>
-      <Card>
-        <p className="text-muted text-sm">
-          Капитал сейчас
-          {newestBalance ? ` · остатки на ${formatShortDate(newestBalance, today)}` : ''}
-          {oldestBalance && oldestBalance !== newestBalance
-            ? `, самый старый — на ${formatShortDate(oldestBalance, today)}`
-            : ''}
-        </p>
-        <p
-          data-testid="capital-total"
-          className="text-[40px] leading-none font-bold tracking-tight tabular-nums"
-        >
-          {formatMoney(capital.total, ctx.currency)}
-        </p>
-        {change && Math.abs(change.delta) >= 1 && (
-          <p className="text-muted mt-1.5 text-sm" data-testid="capital-change">
-            {change.delta > 0 ? '▲' : '▼'} на {formatMoney(Math.abs(change.delta), ctx.currency)}
-            {share !== undefined && share !== 0 ? ` (${Math.abs(share)} %)` : ''} с{' '}
-            {formatShortDate(change.from.date, today)}
-          </p>
-        )}
-        {capital.unknown.length > 0 && (
-          <p className="text-warning mt-2 text-sm">
-            Цена неизвестна, в сумму не вошли: {capital.unknown.join(', ')}.
-          </p>
-        )}
-        {missing.length > 0 && (
-          <p className="text-warning mt-2 text-sm">
-            Нет остатка: {missing.map((a) => a.name).join(', ')}.
-          </p>
-        )}
-        <PricesLine state={data.prices} busy={busy} onRefresh={() => void refresh()} />
-        {capital.debts !== 0 && (
-          <div className="border-border mt-3 flex min-h-11 items-center gap-3 border-t pt-3">
-            <label htmlFor="count-debts" className="flex-1 text-sm">
-              Считать долг вам
-              <span className="text-muted block text-xs tabular-nums">
-                {formatMoney(capital.debts, ctx.currency)}
+    <Stack>
+      <h1 className="sr-only">Капитал</h1>
+      <Answer
+        sum
+        testId="capital-total"
+        label={
+          stale
+            ? `Цены на ${shortDate(pricesDay, today)}`
+            : `${countDebts && capital.debts !== 0 ? 'С долгом вам' : 'Остатки'}${newestBalance ? ` на ${shortDate(newestBalance, today)}` : ''}`
+        }
+        side={
+          change &&
+          Math.abs(change.delta) >= 1 && (
+            <Change up={change.delta > 0} good={change.delta > 0}>
+              <span data-testid="capital-change">
+                {change.delta > 0 ? '+' : ''}
+                {money(change.delta)}
+                {percent !== undefined && percent !== 0 && (
+                  <span className="narrow:hidden">, {Math.abs(percent)}&nbsp;%</span>
+                )}{' '}
+                за месяц
               </span>
-            </label>
-            <Switch id="count-debts" checked={countDebts} onChange={setCountDebts} />
-          </div>
-        )}
-      </Card>
-
-      {assets.length > 0 && (
-        <Card className="px-0 pb-1">
-          <div className="mb-2 flex items-center gap-3 px-4">
-            <IconTile icon={Landmark} tone="emerald" size="sm" />
-            <h2 className="font-semibold">Из чего состоит</h2>
-          </div>
-          <ul>
-            {(allAssets ? assets : assets.slice(0, ASSETS_SHOWN)).map((a) => (
-              <li key={a.asset} className="border-border border-t px-4 py-3">
-                <span className="flex items-baseline gap-2">
-                  <span className="min-w-0 flex-1 break-words tabular-nums">
-                    {formatAmount(a.amount, a.asset)}
-                  </span>
-                  <span className="font-medium tabular-nums">
-                    {a.value === undefined ? 'нет цены' : formatMoney(a.value, ctx.currency)}
-                  </span>
-                </span>
-                <span className="mt-1.5 flex items-center gap-2">
-                  <span className="bg-surface-2 h-1.5 flex-1 overflow-hidden rounded-full">
-                    <span
-                      className="bg-chart block h-full rounded-full"
-                      style={{ width: `${Math.round(a.share * 100)}%` }}
-                    />
-                  </span>
-                  <span className="text-muted w-12 text-right text-xs tabular-nums">
-                    {Math.round(a.share * 100)} %
-                  </span>
-                </span>
-              </li>
-            ))}
-          </ul>
-          {assets.length > ASSETS_SHOWN && (
-            <button
-              type="button"
-              onClick={() => setAllAssets(!allAssets)}
-              className="text-accent border-border flex min-h-11 w-full items-center border-t px-4 text-sm font-medium"
-            >
-              {allAssets ? 'Свернуть' : `Показать ещё ${assets.length - ASSETS_SHOWN}`}
-            </button>
-          )}
-        </Card>
-      )}
-
-      <RunwayCard
-        capital={capital}
-        data={data}
-        ctx={ctx}
-        {...(oldest && newest ? { oldest, newest } : {})}
-        cryptoPrices={cryptoPrices}
+            </Change>
+          )
+        }
+        value={money(capital.total)}
+        aside={
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-muted"
+            aria-label={`Обновить цены, сейчас ${pricesAt === undefined ? '' : 'на '}${pricesText}`}
+            disabled={busy}
+            onClick={() => void refresh()}
+          >
+            <RefreshCw className={cn('size-[22px]', busy && 'animate-spin')} aria-hidden="true" />
+          </Button>
+        }
+        row={
+          present.length > 0 && (
+            <Segments
+              size="main"
+              parts={present.map((g) => ({ tint: GROUPS[g].tint, value: groups[g] }))}
+            />
+          )
+        }
+        cells={
+          present.length > 0 && (
+            <Cells named>
+              {present.map((g, i) => (
+                <Cell
+                  key={g}
+                  icon={GROUPS[g].icon}
+                  tint={GROUPS[g].tint}
+                  value={`${groupShares[i] ?? 0}\u00a0%`}
+                  name={GROUPS[g].name}
+                />
+              ))}
+            </Cells>
+          )
+        }
       />
-
-      {history.length > 1 && (
-        <Card>
-          <div className="mb-3 flex items-center gap-3">
-            <IconTile icon={ChartLine} tone="emerald" size="sm" />
-            <h2 className="font-semibold">История капитала</h2>
-          </div>
-          <CapitalChart points={history} currency={ctx.currency} today={today} />
-        </Card>
+      {capital.unknown.length > 0 && (
+        <Notice>Цена неизвестна, в сумму не вошли: {capital.unknown.join(', ')}.</Notice>
       )}
 
-      <AccountsCard
+      <AccountsPanel
         accounts={data.accounts}
-        txs={data.txs}
         balances={data.balances}
         holdings={holdings}
         currency={ctx.currency}
+        newestBalance={newestBalance}
+        countDebts={countDebts}
       />
-    </>
+
+      <RunwayPanel
+        capital={capital}
+        groups={groups}
+        data={data}
+        ctx={ctx}
+        oldest={oldest}
+        newest={newest}
+        saved={saved}
+        coin={
+          biggestCoin && {
+            asset: biggestCoin.asset,
+            price: (biggestCoin.value as number) / biggestCoin.amount,
+          }
+        }
+      />
+
+      <Panel label="Состав и долг" lines tight>
+        <Fold icon={Layers} title="Из чего состоит">
+          <TrayText>
+            <span role="status">
+              {busy ? 'Обновляю цены…' : `Цены ${pricesAt === undefined ? '' : 'на '}${pricesText}`}
+            </span>
+          </TrayText>
+          {!busy && prices && prices.failed.length > 0 && <Notice>{failedText(prices)}</Notice>}
+          {!busy && prices && prices.suspicious.length > 0 && (
+            <Notice>
+              Цена из интернета слишком отличается от пакета, оставлена старая:{' '}
+              {prices.suspicious.join(', ')}.
+            </Notice>
+          )}
+          <ul className="divide-border border-border -mx-3.5 divide-y border-t last:-mb-3">
+            {(allAssets ? assets : assets.slice(0, ASSETS_SHOWN)).map((a, i) => {
+              const { icon: Glyph, tint, name } = assetLook(a.asset);
+              const amount = amountText(a.amount, a.asset);
+              return (
+                <li
+                  key={a.asset}
+                  className="narrow:gap-2 flex min-h-[54px] items-center gap-3 px-3.5 py-[7px]"
+                >
+                  <Glyph
+                    className="mx-px size-5 shrink-0"
+                    style={{ color: tintColor(tint) }}
+                    aria-hidden="true"
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="text-body narrow:text-sm block leading-[1.3] font-medium">
+                      {name}
+                      {a.asset !== ctx.currency && (
+                        <small className="text-note text-muted ml-2 inline-block font-normal">
+                          {amount}
+                        </small>
+                      )}
+                    </span>
+                    {(a.value ?? 0) > 0 && (
+                      <SegmentsShort
+                        tint={tint}
+                        count={Math.max(1, Math.round((inRow[i] ?? 0) * squeeze))}
+                        className="mt-1.5 mb-0.5"
+                      />
+                    )}
+                  </span>
+                  <span className="text-right">
+                    <b className="narrow:text-body block text-base leading-tight font-semibold whitespace-nowrap">
+                      {a.value === undefined ? 'нет цены' : money(a.value)}
+                    </b>
+                    {a.value !== undefined && (
+                      <small className="text-note text-muted">{assetShares[i] ?? 0}&nbsp;%</small>
+                    )}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          {assets.length > ASSETS_SHOWN && (
+            <TextLink className="-mb-2" onClick={() => setAllAssets(!allAssets)}>
+              {allAssets ? 'Свернуть' : `Показать ещё ${assets.length - ASSETS_SHOWN}`}
+            </TextLink>
+          )}
+        </Fold>
+        {capital.debts !== 0 && (
+          <div className="narrow:gap-2 flex min-h-[46px] items-center gap-3 px-3.5">
+            <HandCoins
+              className="narrow:hidden text-muted mx-px size-5 shrink-0"
+              aria-hidden="true"
+            />
+            <label
+              htmlFor="count-debts"
+              className="text-body narrow:text-sm flex min-h-11 flex-1 items-center gap-2.5 font-medium"
+            >
+              Считать долг вам
+              <span className="text-note text-muted ml-auto font-normal whitespace-nowrap">
+                {money(capital.debts)}
+              </span>
+            </label>
+            <Switch
+              id="count-debts"
+              checked={countDebts}
+              onChange={(on) => void db.settings.put({ key: DEBTS_KEY, value: on })}
+            />
+          </div>
+        )}
+      </Panel>
+
+      {history.length > 1 && <HistoryPanel points={history} currency={ctx.currency} />}
+    </Stack>
   );
 }

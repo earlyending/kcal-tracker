@@ -104,6 +104,15 @@
   --color-cat-gifts: #b45ceb;
   --color-cat-subs: #8fa3c0;
   --color-cat-rest: #7d8194; /* «Другое» */
+  /* a second category of the same kind is lighter: taxi beside transport, delivery beside cafés */
+  --color-cat-home-2: #c1bffa;
+  --color-cat-cafe-2: #f7a288;
+  --color-cat-transport-2: #8ac6f4;
+  --color-cat-health-2: #f8a0b7;
+  --color-cat-clothes-2: #85dccc;
+  --color-cat-gifts-2: #d8a6f5;
+  --color-cat-subs-2: #c2cddf;
+  --color-cat-rest-2: #b4b7c3;
 
   /* Assets */
   --color-asset-rub: #4680f0;

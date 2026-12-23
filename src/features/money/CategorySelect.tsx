@@ -36,7 +36,7 @@ export function CategorySelect({
           setTyping(own);
           onChange(own ? '' : e.target.value);
         }}
-        className={cn(inputClass(), 'min-h-12 w-full appearance-none truncate')}
+        className={cn(inputClass(), 'truncate')}
       >
         <option value="">Без категории</option>
         {options.map((c) => (

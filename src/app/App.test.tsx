@@ -1512,6 +1512,19 @@ describe('money (phase 9)', () => {
     Object.defineProperty(navigator, 'clipboard', { value: { readText }, configurable: true });
   }
 
+  type User = ReturnType<typeof userEvent.setup>;
+  /** The file button of the head: loading, the instruction, the first day that counts, undo */
+  async function fileMenu(user: User, name: string | RegExp) {
+    await user.click(await screen.findByRole('button', { name: /^Загрузить файл, инструкция/ }));
+    await user.click(await screen.findByRole('menuitem', { name }));
+  }
+  /** «Назад» of the pages behind the file button; the bottom bar has a link with the same name */
+  const backToMoney = (user: User) =>
+    user.click(screen.getAllByRole('link', { name: 'Деньги' })[0] as HTMLElement);
+  /** The empty screen has its own buttons */
+  const pasteFirst = async (user: User) =>
+    user.click(await screen.findByRole('button', { name: 'Вставить текст' }));
+
   it('empty → paste a package → preview → save → month totals in ₽ and $ → operations', async () => {
     const user = userEvent.setup();
     setClipboard(() => Promise.resolve('Вот пакет:\n```json\n' + JSON.stringify(pkg) + '\n```'));
@@ -1524,27 +1537,25 @@ describe('money (phase 9)', () => {
     );
     expect(await screen.findByText('Здесь будут ваши деньги')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Вставить' }));
+    await pasteFirst(user);
     expect(await screen.findByText('Что изменится')).toBeInTheDocument();
-    expect(screen.getByText(/Всего: новых операций/)).toHaveTextContent('новых операций — 4');
+    expect(screen.getByTestId('plan-total')).toHaveTextContent(/Новых операций\s*4/);
     expect(await db.finTx.count()).toBe(0); // nothing saved before «Сохранить»
 
     await user.click(screen.getByRole('button', { name: 'Сохранить' }));
-    expect(await screen.findByTestId('money-period')).toHaveTextContent('Ноябрь 2026');
+    expect(await screen.findByRole('heading', { level: 1, name: /Ноябрь/ })).toBeInTheDocument();
     // 1250 ₽ + 100 ฿ × 0,03 $ / 0,0125 $ = 1250 + 240 = 1490 ₽; the transfer does not count
     const nb = (el: HTMLElement) => (el.textContent ?? '').replace(/[\u00a0\u202f]/g, ' ');
     await waitFor(() => expect(nb(screen.getByTestId('money-spent'))).toBe('1 490 ₽'));
     expect(await db.finTx.count()).toBe(4);
 
-    await user.click(screen.getByRole('radio', { name: '$ доллары' }));
+    await user.click(screen.getByRole('button', { name: /Показать в долларах/ }));
     await waitFor(() => expect(nb(screen.getByTestId('money-spent'))).toBe('18,63 $'));
 
-    await user.click(screen.getByRole('radio', { name: '₽ рубли' }));
+    await user.click(screen.getByRole('button', { name: /Показать в рублях/ }));
 
     // categories right on the main screen: tap → its operations → tap → details
-    const categories = screen
-      .getByRole('heading', { name: 'Траты по категориям' })
-      .closest('section');
+    const categories = screen.getByRole('heading', { name: 'Категории' }).closest('section');
     if (!categories) throw new Error('no categories card');
     const food = within(categories).getByRole('button', { name: /Продукты/ });
     await waitFor(() => expect(food).toHaveTextContent('1 250 ₽'));
@@ -1562,18 +1573,19 @@ describe('money (phase 9)', () => {
     await user.click(within(sheet).getByRole('button', { name: 'Закрыть' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
-    // income card and the previous month: nothing there, arrows move the period
-    expect(screen.getByRole('heading', { name: 'Доходы по категориям' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Предыдущий период' }));
-    expect(screen.getByTestId('money-period')).toHaveTextContent('Октябрь 2026');
-    expect(screen.getByText('За этот период трат и доходов нет.')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Следующий период' }));
+    // the income tray and the previous month: nothing there, arrows move the period
+    await user.click(screen.getByRole('button', { name: /^Заработано/ }));
+    expect(screen.getByRole('link', { name: /Зарплата и работа.*50\s000\s₽/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Предыдущий месяц' }));
+    expect(screen.getByRole('heading', { level: 1, name: /Октябрь/ })).toBeInTheDocument();
+    expect(screen.getByTestId('money-period')).toHaveTextContent('данных нет');
+    await user.click(screen.getByRole('button', { name: 'Следующий месяц' }));
 
-    await user.click(screen.getByRole('link', { name: /Все операции за период \(4\)/ }));
+    await user.click(screen.getByRole('link', { name: 'Все операции' }));
     expect(await screen.findByTestId('ops-found')).toHaveTextContent('Найдено: 4');
-    expect(screen.getByTestId('money-period')).toHaveTextContent('Ноябрь 2026');
+    expect(screen.getByTestId('money-period')).toHaveTextContent(/^ноябрь/);
     await user.selectOptions(screen.getByLabelText('Счёт'), 'bank-b');
-    expect(screen.getByTestId('ops-found')).toHaveTextContent('Найдено: 1 · траты 240 ₽');
+    expect(screen.getByTestId('ops-found')).toHaveTextContent('Найдено: 1, траты 240 ₽');
     expect(screen.getByText('Кофейня')).toBeInTheDocument();
     expect(screen.queryByText('Пятёрочка')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Сбросить' }));
@@ -1604,27 +1616,33 @@ describe('money (phase 9)', () => {
   it('a suspicious package asks once more; balances and the account list are shown', async () => {
     const user = userEvent.setup();
     renderAt('/money');
-    const load = async (json: object) => {
+    const load = async (json: object, first = false) => {
       setClipboard(() => Promise.resolve(JSON.stringify(json)));
-      await user.click(await screen.findByRole('button', { name: 'Вставить' }));
+      await (first ? pasteFirst(user) : fileMenu(user, 'Вставить текст'));
       await screen.findByText('Что изменится');
     };
     const balances = [
       { account: 'tb', amount: 15300, date: '2026-12-12' },
       { account: 'bank-b', asset: 'THB', amount: 0, date: '2026-12-12' },
     ];
-    await load({ ...pkg, balances });
+    await load({ ...pkg, balances }, true);
     expect(screen.queryByTestId('plan-risks')).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Сохранить' }));
     await waitFor(async () => expect(await db.finTx.count()).toBe(4));
+    // the copy of the data is older than what has come: the message leads to it, the menu too
+    expect(await screen.findByRole('button', { name: 'Сохранить копию' })).toBeInTheDocument();
     await user.click(await screen.findByRole('radio', { name: 'Капитал' }));
-    const accounts = (await screen.findByText('Счета и кошельки')).closest('section, div');
-    await waitFor(() => expect(accounts).toHaveTextContent(/15\s300 ₽ на 12 дек/));
+    const accounts = (await screen.findByText('Счета и кошельки')).closest('section');
+    await waitFor(() => expect(accounts).toHaveTextContent(/Дебетовая карта\s*15\s300 ₽/));
+    expect(screen.getByText('Остатки на 12 дек')).toBeInTheDocument();
     expect(screen.getByTestId('capital-total')).toHaveTextContent(/15\s300 ₽/);
     await user.click(screen.getByRole('radio', { name: 'Траты' }));
-    expect(await screen.findByText(/копию данных ещё не сохраняли/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Загрузить файл, инструкция/ }));
+    expect(await screen.findByRole('menuitem', { name: /^Сохранить копию/ })).toHaveTextContent(
+      'ещё не было',
+    );
     // the instruction for Claude now carries the ids that must not change
-    await user.click(screen.getByText('Инструкция для Claude'));
+    await user.click(screen.getByRole('menuitem', { name: 'Инструкция для Claude' }));
     expect(await screen.findByText(/- tb — Дебетовая карта, kind card/)).toBeInTheDocument();
 
     // the own rules stay on the phone and go into the copied text
@@ -1650,6 +1668,7 @@ describe('money (phase 9)', () => {
     await user.click(screen.getByRole('button', { name: 'Отменить' }));
     await waitFor(() => expect(rules).toHaveValue('Телефон …1234 — брат'));
     if (clipboard) Object.defineProperty(navigator, 'clipboard', clipboard);
+    await backToMoney(user);
 
     // the next package covers the month but has lost its operations
     await load({
@@ -1699,23 +1718,32 @@ describe('money (phase 9)', () => {
       ),
     );
     renderAt('/money');
-    await user.click(await screen.findByRole('button', { name: 'Вставить' }));
+    await pasteFirst(user);
     await user.click(await screen.findByRole('button', { name: 'Сохранить' }));
-    expect(await screen.findByTestId('money-savings')).toHaveTextContent('Сбережения: 60 % дохода');
-    expect(screen.getByTestId('months-average')).toHaveTextContent(/траты 40\s000 ₽/);
+    await user.click(await screen.findByRole('button', { name: /^Заработано/ }));
+    expect(screen.getByTestId('money-savings')).toHaveTextContent(
+      /Не потрачено 60\s000 ₽, это 60 % дохода/,
+    );
+    const byMonth = screen.getByRole('button', { name: /^По месяцам/ });
+    expect(byMonth).toHaveTextContent(/в среднем\s*40\s000 ₽/);
+    await user.click(byMonth);
+    expect(screen.getByTestId('months-average')).toHaveTextContent(/40\s000 из 100\s000 ₽/);
 
     const chart = screen.getByRole('group', { name: 'Траты и доходы по месяцам' });
     const bars = within(chart).getAllByRole('button');
     expect(bars).toHaveLength(4);
-    expect(bars[3]).toHaveAttribute('aria-pressed', 'true');
-    await user.click(bars[0] as HTMLElement);
-    await waitFor(() => expect(bars[0]).toHaveAttribute('aria-pressed', 'true'));
+    // the newest month stands first
+    expect(bars[0]).toHaveAttribute('aria-pressed', 'true');
+    await user.click(bars[3] as HTMLElement);
+    await waitFor(() => expect(bars[3]).toHaveAttribute('aria-pressed', 'true'));
     expect(await screen.findByRole('button', { name: /Лавка 4/ })).toBeInTheDocument();
 
+    await user.click(screen.getByRole('button', { name: /^Платежи/ }));
     expect(screen.getByTestId('recurring-total')).toHaveTextContent(
-      /400 ₽ в месяц · 4\s800 ₽ в год/,
+      /В месяц 400 ₽, за год 4\s800 ₽/,
     );
-    await user.click(screen.getByRole('button', { name: /раз в месяц · следующий/ }));
+    await user.click(screen.getByRole('button', { name: /Кино\s*400\s₽/ }));
+    expect(await screen.findByRole('dialog')).toHaveTextContent('раз в месяц, следующий');
     await user.click(screen.getByRole('button', { name: 'Это не регулярный платёж' }));
     await waitFor(() => expect(screen.queryByTestId('recurring-total')).toBeNull());
     await user.click(screen.getByRole('button', { name: 'Вернуть убранные: 1' }));
@@ -1754,30 +1782,41 @@ describe('money (phase 9)', () => {
       ),
     );
     renderAt('/money');
-    await user.click(await screen.findByRole('button', { name: 'Вставить' }));
+    await pasteFirst(user);
     await user.click(await screen.findByRole('button', { name: 'Сохранить' }));
     await waitFor(() => expect(screen.getByTestId('money-spent')).toHaveTextContent(/^100 ₽$/));
-    expect(screen.getByTestId('money-start')).toHaveTextContent('с 3 ноября');
-    expect(screen.getByTestId('money-start')).toHaveTextContent('Скрыто операций: 2');
     expect(await db.finTx.count()).toBe(3);
     // Claude still gets the id of the hidden account and learns the first day
-    expect(screen.getByText(/Считаю деньги с 2026-11-03/)).toHaveTextContent('- abroad — Старый');
-    await user.click(screen.getByRole('radio', { name: 'Капитал' }));
+    await fileMenu(user, 'Инструкция для Claude');
+    expect(await screen.findByText(/Считаю деньги с 2026-11-03/)).toHaveTextContent(
+      '- abroad — Старый',
+    );
+    await backToMoney(user);
+    await user.click(await screen.findByRole('radio', { name: 'Капитал' }));
     expect(await screen.findByTestId('capital-total')).toHaveTextContent(/^1\s500 ₽$/);
     expect(screen.queryByText('Старый счёт')).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('radio', { name: 'Траты' }));
-    await user.click(screen.getByRole('button', { name: 'Изменить' }));
+    await fileMenu(user, /^Начало учёта/);
+    expect(await screen.findByTestId('money-start')).toHaveTextContent('с 3 ноября');
+    expect(screen.getByTestId('money-start')).toHaveTextContent('Скрыто операций: 2');
     expect(screen.queryByRole('switch', { name: 'Старый счёт' })).toBeNull();
     await user.click(screen.getByRole('switch', { name: 'Копилка' }));
     await user.click(screen.getByRole('button', { name: 'Показать всё время' }));
-    await waitFor(() => expect(screen.getByTestId('money-spent')).toHaveTextContent(/^800 ₽$/));
+    await waitFor(() =>
+      expect(screen.getByTestId('money-start')).toHaveTextContent('за всё время'),
+    );
     expect(screen.getByRole('switch', { name: 'Старый счёт' })).toBeChecked();
+    expect(screen.getByRole('switch', { name: 'Копилка' })).not.toBeChecked();
+    await backToMoney(user);
+    await waitFor(() => expect(screen.getByTestId('money-spent')).toHaveTextContent(/^800 ₽$/));
     await user.click(screen.getByRole('radio', { name: 'Капитал' }));
     expect(await screen.findByTestId('capital-total')).toHaveTextContent(/^91\s000 ₽$/);
-    await user.click(screen.getByRole('radio', { name: 'Траты' }));
-    await user.click(screen.getByRole('button', { name: 'Изменить' }));
-    fireEvent.change(screen.getByLabelText('Считать с даты'), { target: { value: '2026-11-03' } });
+    await fileMenu(user, /^Начало учёта/);
+    fireEvent.change(await screen.findByLabelText('Считать с даты'), {
+      target: { value: '2026-11-03' },
+    });
+    await waitFor(() => expect(screen.getByTestId('money-start')).toHaveTextContent('с 3 ноября'));
+    await backToMoney(user);
     await waitFor(() => expect(screen.getByTestId('money-spent')).toHaveTextContent(/^100 ₽$/));
   });
 
@@ -1826,7 +1865,7 @@ describe('money (phase 9)', () => {
       ),
     );
     renderAt('/money');
-    await user.click(await screen.findByRole('button', { name: 'Вставить' }));
+    await pasteFirst(user);
     await user.click(await screen.findByRole('button', { name: 'Сохранить' }));
     await user.click(await screen.findByRole('radio', { name: 'Капитал' }));
     // 200 000 ₽ + 0,1 BTC × 50 000 $ × 80 ₽ = 600 000 ₽
@@ -1837,42 +1876,42 @@ describe('money (phase 9)', () => {
     // 75 000 ₽ a month in October and November → 8 months; without crypto → 2,6
     const rows = within(screen.getByTestId('runway')).getAllByRole('listitem');
     expect(rows.map((r) => r.textContent)).toEqual([
-      expect.stringContaining('8 месяцев'),
-      expect.stringContaining('2,6 месяца'),
-      expect.stringContaining('6,4 месяца'),
-      expect.stringContaining('5,3 месяца'),
+      expect.stringMatching(/^Весь капитал.*8\sмесяцев/),
+      expect.stringMatching(/^Крипта упадёт на 30.*6,4\sмесяца/),
+      expect.stringMatching(/^Крипта упадёт на 50.*5,3\sмесяца/),
+      expect.stringMatching(/^Без крипты.*2,6\sмесяца/),
     ]);
-    // the own sum instead of the average: counted while typing, kept, shown in dollars too
+    // the own sum instead of the average: kept when typing ends, shown in dollars too
     const lasts = () =>
       within(screen.getByTestId('runway'))
         .getAllByRole('listitem')
-        .map((r) => /(меньше |[\d,]+ )(месяцев|месяца|месяц)/.exec(r.textContent)?.[0]);
-    await user.click(screen.getByRole('radio', { name: 'Своя' }));
-    expect(screen.queryByTestId('runway')).toBeNull();
-    const plan = () => screen.getByLabelText('Планирую тратить в месяц');
-    await user.type(plan(), '100 000');
-    expect(lasts()).toEqual(['6 месяцев', '2 месяца', '4,8 месяца', '4 месяца']);
-    expect(screen.getByTestId('runway-basis')).toHaveTextContent(/в среднем уходит 75\s000 ₽/);
-    await waitFor(async () =>
-      expect((await db.settings.get('moneyRunwayPlan'))?.value).toEqual({
-        amount: 100000,
-        currency: 'RUB',
-      }),
+        .map((r) => r.querySelector('b')?.textContent.replace(/\s/g, ' '));
+    const savedPlan = async () => (await db.settings.get('moneyRunwayPlan'))?.value;
+    await user.click(screen.getByRole('button', { name: /^На сколько хватит/ }));
+    await user.click(screen.getByRole('button', { name: 'Своя сумма' }));
+    await waitFor(() => expect(screen.queryByTestId('runway')).toBeNull());
+    const plan = () => screen.getByLabelText(/^Трачу в месяц/);
+    await user.type(plan(), '100 000{enter}');
+    await waitFor(() =>
+      expect(lasts()).toEqual(['6 месяцев', '4,8 месяца', '4 месяца', '2 месяца']),
     );
-    await user.click(screen.getByRole('radio', { name: '$ доллары' }));
-    await waitFor(() => expect(plan()).toHaveValue('1250'));
+    expect(screen.getByTestId('runway-basis')).toHaveTextContent(/в среднем 75\s000 ₽/);
+    expect(await savedPlan()).toEqual({ amount: 100000, currency: 'RUB' });
+    await user.click(screen.getByRole('button', { name: /Показать в долларах/ }));
+    await waitFor(() => expect(plan()).toHaveDisplayValue(/^1\s?250$/));
     expect(lasts()[0]).toBe('6 месяцев');
-    await user.click(screen.getByRole('radio', { name: '₽ рубли' }));
-    await waitFor(() => expect(plan()).toHaveValue('100 000'));
-    await user.clear(plan());
-    await user.type(plan(), '0');
+    await user.click(screen.getByRole('button', { name: /Показать в рублях/ }));
+    await waitFor(() => expect(plan()).toHaveDisplayValue(/^100\s000$/));
+    // a wrong sum is explained and changes nothing
+    await user.type(plan(), '0{enter}');
     expect(screen.getByText(/Введите сумму больше нуля/)).toBeInTheDocument();
-    expect(screen.queryByTestId('runway')).toBeNull();
+    expect(await savedPlan()).toEqual({ amount: 100000, currency: 'RUB' });
+    expect(lasts()[0]).toBe('6 месяцев');
     await user.clear(plan());
-    await user.type(plan(), '1200000');
-    expect(lasts()[0]).toBe('меньше месяца');
-    await user.click(screen.getByRole('radio', { name: '3 мес' }));
-    expect(lasts()[0]).toBe('8 месяцев');
+    await user.type(plan(), '1200000{enter}');
+    await waitFor(() => expect(lasts()[0]).toBe('меньше месяца'));
+    await user.click(screen.getByRole('button', { name: /^Среднее за/ }));
+    await waitFor(() => expect(lasts()[0]).toBe('8 месяцев'));
 
     await user.click(screen.getByRole('switch', { name: /Считать долг вам/ }));
     await waitFor(() =>
@@ -1899,7 +1938,7 @@ describe('money (phase 9)', () => {
 
     setClipboard(() => Promise.resolve(JSON.stringify(pkg)));
     renderAt('/money?p=2026-11');
-    await user.click(await screen.findByRole('button', { name: 'Вставить' }));
+    await fileMenu(user, 'Вставить текст');
     expect(await screen.findByRole('switch', { name: /Убрать записанное вручную/ })).toBeChecked();
     await user.click(screen.getByRole('button', { name: 'Сохранить' }));
     await waitFor(async () => expect(await db.finTx.count()).toBe(4));
@@ -1920,28 +1959,26 @@ describe('money (phase 9)', () => {
     const user = userEvent.setup();
     setClipboard(() => Promise.resolve(JSON.stringify(pkg)));
     renderAt('/money');
-    await user.click(await screen.findByRole('button', { name: 'Вставить' }));
+    await pasteFirst(user);
     await user.click(await screen.findByRole('button', { name: 'Сохранить' }));
     await user.click(await screen.findByRole('radio', { name: 'Бюджет' }));
     await user.click(await screen.findByRole('button', { name: 'Задать самому' }));
     await user.selectOptions(screen.getByLabelText('Категория'), 'Продукты');
     await user.type(screen.getByLabelText('Лимит на месяц'), '1000');
     await user.click(screen.getByRole('button', { name: 'Сохранить' }));
-    const row = await screen.findByRole('button', { name: /Продукты.*из 1\s000 ₽/ });
-    expect(row).toHaveTextContent(/Перерасход 250 ₽/);
-    await user.click(row);
+    await user.click(await screen.findByRole('button', { name: /^Продукты.*сверх\s250\s₽/ }));
     const input = screen.getByLabelText('Лимит на месяц: Продукты');
     await user.clear(input);
     await user.type(input, '2000');
     await user.click(screen.getByRole('button', { name: 'Сохранить' }));
-    expect(await screen.findByRole('button', { name: /из 2\s000 ₽/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^Продукты.*ещё\s750\s₽/ })).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Отменить' }));
-    expect(await screen.findByRole('button', { name: /из 1\s000 ₽/ })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^Продукты.*сверх\s250\s₽/ })).toBeVisible();
 
     // a limit typed in dollars does not turn the others into dollars
-    await user.click(screen.getByRole('radio', { name: '$ доллары' }));
-    await user.click(await screen.findByRole('button', { name: 'Добавить лимит' }));
-    await user.type(screen.getByLabelText('Лимит на месяц'), '100');
+    await user.click(screen.getByRole('button', { name: /Показать в долларах/ }));
+    await user.click(await screen.findByRole('button', { name: /^Настроить лимиты/ }));
+    await user.type(screen.getByLabelText('Лимит на месяц: все траты'), '100');
     await user.click(screen.getByRole('button', { name: 'Сохранить' }));
     await waitFor(async () =>
       expect((await db.settings.get('moneyBudgets'))?.value).toMatchObject({
@@ -1955,7 +1992,7 @@ describe('money (phase 9)', () => {
     const user = userEvent.setup();
     setClipboard(() => Promise.reject(new Error('denied')));
     renderAt('/money');
-    await user.click(await screen.findByRole('button', { name: 'Вставить' }));
+    await pasteFirst(user);
     const field = await screen.findByLabelText('Текст пакета');
     fireEvent.change(field, {
       target: {
@@ -1975,7 +2012,7 @@ describe('money (phase 9)', () => {
     await user.click(await screen.findByRole('button', { name: 'Сохранить' }));
     await waitFor(async () => expect(await db.finTx.count()).toBe(4));
 
-    await user.click(await screen.findByRole('button', { name: /Отменить последнюю загрузку/ }));
+    await fileMenu(user, 'Отменить последнюю загрузку');
     await user.click(await screen.findByRole('button', { name: 'Отменить загрузку' }));
     await waitFor(async () => expect(await db.finTx.count()).toBe(0));
     expect(await screen.findByText('Здесь будут ваши деньги')).toBeInTheDocument();

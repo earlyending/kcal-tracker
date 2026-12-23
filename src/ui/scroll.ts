@@ -9,13 +9,24 @@ export function scrollPageToTop(smooth = true): void {
   page()?.scrollTo?.({ top: 0, behavior: smooth ? 'smooth' : 'auto' });
 }
 
-const glide = (): ScrollBehavior =>
-  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+/** iPhone «Уменьшение движения» */
+export const prefersStill = (): boolean =>
+  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+
+const glide = (): ScrollBehavior => (prefersStill() ? 'auto' : 'smooth');
 
 export const pagePosition = () => page()?.scrollTop ?? 0;
 
 export function scrollPageTo(top: number): void {
   page()?.scrollTo?.({ top, behavior: glide() });
+}
+
+/** For the box that scrollPageToPanel() brings up: it stays clear of the clock of the iPhone. */
+export const SCROLL_TARGET = 'scroll-mt-[calc(env(safe-area-inset-top)+10px)]';
+
+/** Brings a panel to the top edge: a cell of the legend leads to its records. */
+export function scrollPageToPanel(id: string): void {
+  document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: glide() });
 }
 
 type Span = { top: number; bottom: number };

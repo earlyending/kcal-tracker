@@ -6,7 +6,6 @@ import { SPENDING_KINDS } from '../../lib/finance/summary';
 import type { FinKind, FinTx } from '../../lib/finance/types';
 import { inputClass } from '../../ui/buttonVariants';
 import { Button } from '../../ui/button';
-import { cn } from '../../ui/cn';
 import { FieldLabel, Segmented } from '../../ui/controls';
 import { useToast } from '../../ui/Toast';
 import { CategorySelect } from './CategorySelect';
@@ -60,14 +59,14 @@ export function FixForm({
   }
 
   return (
-    <div className="border-border mt-2 space-y-3 border-t pt-3">
+    <div className="border-border space-y-3 border-t pt-3">
       <div>
         <FieldLabel htmlFor="fix-kind">Что это</FieldLabel>
         <select
           id="fix-kind"
           value={kind}
           onChange={(e) => setKind(e.target.value as FinKind)}
-          className={cn(inputClass(), 'min-h-12 w-full appearance-none')}
+          className={inputClass()}
         >
           {[...new Set([source.kind, ...kinds])].map((k) => (
             <option key={k} value={k}>
@@ -101,15 +100,13 @@ export function FixForm({
         </div>
       )}
       <div className="grid grid-cols-2 gap-2">
-        <Button size="lg" onClick={() => void apply(true)}>
-          Сохранить
-        </Button>
-        <Button variant="outline" size="lg" onClick={onDone}>
+        <Button onClick={() => void apply(true)}>Сохранить</Button>
+        <Button variant="outline" onClick={onDone}>
           Отмена
         </Button>
       </div>
       {t.original && (
-        <Button variant="ghost" className="text-accent" onClick={() => void apply(false)}>
+        <Button variant="ghost" block className="text-accent" onClick={() => void apply(false)}>
           Вернуть, как в пакете
         </Button>
       )}

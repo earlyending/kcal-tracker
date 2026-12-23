@@ -13,21 +13,18 @@ import { formatShortDate } from '../../lib/date';
 import { recipientKey } from '../../lib/finance/recurring';
 import type { FinTx } from '../../lib/finance/types';
 import { BackButton } from '../../ui/BackButton';
-import { buttonVariants, inputClass } from '../../ui/buttonVariants';
-import { cn } from '../../ui/cn';
-import {
-  Card,
-  FieldError,
-  FieldLabel,
-  PrimaryButton,
-  Segmented,
-  TextInput,
-} from '../../ui/controls';
-import { PageTitle } from '../../ui/Placeholder';
+import { Button } from '../../ui/button';
+import { inputClass } from '../../ui/buttonVariants';
+import { FieldError, FieldLabel, Segmented, TextInput } from '../../ui/controls';
+import { EmptyPanel, Panel } from '../../ui/Panel';
+import { Pill } from '../../ui/Pills';
+import { ScreenTitle } from '../../ui/ScreenTitle';
 import { useToast } from '../../ui/Toast';
 import { useOnce } from '../../ui/useOnce';
 import { useToday } from '../../ui/useToday';
 import { CategorySelect } from './CategorySelect';
+import { shortCategory } from './look';
+import { Notice, Stack } from './parts';
 import { byNewest, usedCategories } from './txUtils';
 import { useMoneyData, type MoneyData } from './useMoney';
 
@@ -43,7 +40,14 @@ export function ManualTxPage() {
   const data = useMoneyData();
   if (!data) return null;
   const tx = id ? data.txs.find((t) => t.id === id && t.account === MANUAL_ACCOUNT) : undefined;
-  if (id && !tx) return <p className="text-muted">Запись не найдена.</p>;
+  if (id && !tx) {
+    return (
+      <section>
+        <BackButton />
+        <EmptyPanel>Запись не найдена.</EmptyPanel>
+      </section>
+    );
+  }
   return <ManualForm key={id ?? 'new'} data={data} {...(tx ? { previous: tx } : {})} />;
 }
 
@@ -125,127 +129,127 @@ function ManualForm({ data, previous }: { data: MoneyData; previous?: FinTx }) {
   }
 
   return (
-    <div>
+    <section>
       <BackButton />
-      <PageTitle>{previous ? 'Изменить запись' : 'Новая запись'}</PageTitle>
-      <Card>
-        <div className="space-y-3">
-          <Segmented
-            label="Тип"
-            value={kind}
-            options={KINDS}
-            onChange={(k) => {
-              setKind(k);
-              setChosen(undefined);
-            }}
-          />
-          <div className="grid grid-cols-[1fr_7rem] gap-2">
+      <Stack>
+        <ScreenTitle title={previous ? 'Изменить запись' : 'Новая запись'} />
+        <Panel label="Запись">
+          <div className="grid gap-3.5 p-3.5">
+            <Segmented
+              label="Тип"
+              value={kind}
+              options={KINDS}
+              onChange={(k) => {
+                setKind(k);
+                setChosen(undefined);
+              }}
+            />
+            <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-2">
+              <div>
+                <FieldLabel htmlFor="mt-amount">Сумма</FieldLabel>
+                <TextInput
+                  id="mt-amount"
+                  inputMode="decimal"
+                  value={amount}
+                  onChange={setAmount}
+                  invalid={showErrors && Boolean(amountError)}
+                />
+              </div>
+              <div>
+                <FieldLabel htmlFor="mt-currency">Валюта</FieldLabel>
+                <select
+                  id="mt-currency"
+                  value={currency}
+                  onChange={(e) => setCurrency(e.target.value)}
+                  className={inputClass()}
+                >
+                  {currencies.map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
+                </select>
+              </div>
+              {showErrors && amountError && (
+                <div className="col-span-2 -mt-2">
+                  <FieldError>{amountError}</FieldError>
+                </div>
+              )}
+            </div>
             <div>
-              <FieldLabel htmlFor="mt-amount">Сумма</FieldLabel>
+              <FieldLabel htmlFor="mt-recipient">
+                {kind === 'income' ? 'От кого' : 'Где или кому'}
+                <span className="text-muted font-normal"> (необязательно)</span>
+              </FieldLabel>
               <TextInput
-                id="mt-amount"
-                inputMode="decimal"
-                value={amount}
-                onChange={setAmount}
-                invalid={showErrors && Boolean(amountError)}
+                id="mt-recipient"
+                value={recipient}
+                onChange={setRecipient}
+                placeholder={kind === 'income' ? 'Работа' : 'Рынок'}
               />
             </div>
             <div>
-              <FieldLabel htmlFor="mt-currency">Валюта</FieldLabel>
-              <select
-                id="mt-currency"
-                value={currency}
-                onChange={(e) => setCurrency(e.target.value)}
-                className={cn(inputClass(), 'min-h-12 w-full appearance-none')}
-              >
-                {currencies.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </select>
+              <FieldLabel htmlFor="mt-category">Категория</FieldLabel>
+              {used.length > 0 && (
+                <div className="mb-2 flex flex-wrap gap-2">
+                  {used.slice(0, CHIPS).map((c) => (
+                    <Pill
+                      key={c}
+                      pressed={c === category}
+                      onClick={() => setChosen(c === category ? '' : c)}
+                    >
+                      {shortCategory(c)}
+                    </Pill>
+                  ))}
+                </div>
+              )}
+              <CategorySelect
+                id="mt-category"
+                side={side}
+                used={used}
+                value={category}
+                onChange={setChosen}
+              />
+            </div>
+            <div>
+              <FieldLabel htmlFor="mt-date">Дата</FieldLabel>
+              <TextInput
+                id="mt-date"
+                type="date"
+                max={today}
+                value={date}
+                onChange={setDay}
+                invalid={showErrors && Boolean(dateError)}
+              />
+              <FieldError>{showErrors ? dateError : undefined}</FieldError>
+              {data.start.from && date && date < data.start.from && (
+                <div className="mt-1.5">
+                  <Notice>
+                    Это раньше начала учёта ({formatShortDate(data.start.from, today)}): запись
+                    сохранится, но будет скрыта.
+                  </Notice>
+                </div>
+              )}
+            </div>
+            <div>
+              <FieldLabel htmlFor="mt-note">
+                Заметка<span className="text-muted font-normal"> (необязательно)</span>
+              </FieldLabel>
+              <TextInput id="mt-note" value={note} onChange={setNote} />
             </div>
           </div>
-          <FieldError>{showErrors ? amountError : undefined}</FieldError>
-          <div>
-            <FieldLabel htmlFor="mt-recipient">
-              {kind === 'income' ? 'От кого' : 'Где или кому'} (необязательно)
-            </FieldLabel>
-            <TextInput
-              id="mt-recipient"
-              value={recipient}
-              onChange={setRecipient}
-              placeholder={kind === 'income' ? 'Работа' : 'Рынок'}
-            />
-          </div>
-          <div>
-            <FieldLabel htmlFor="mt-category">Категория</FieldLabel>
-            {used.length > 0 && (
-              <div className="mb-2 flex flex-wrap gap-2">
-                {used.slice(0, CHIPS).map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    aria-pressed={c === category}
-                    onClick={() => setChosen(c === category ? '' : c)}
-                    className={cn(
-                      'min-h-10 rounded-full border px-3.5 text-sm',
-                      c === category ? 'border-accent text-accent' : 'border-input text-text',
-                    )}
-                  >
-                    {c}
-                  </button>
-                ))}
-              </div>
-            )}
-            <CategorySelect
-              id="mt-category"
-              side={side}
-              used={used}
-              value={category}
-              onChange={setChosen}
-            />
-          </div>
-          <div>
-            <FieldLabel htmlFor="mt-date">Дата</FieldLabel>
-            <TextInput
-              id="mt-date"
-              type="date"
-              max={today}
-              value={date}
-              onChange={setDay}
-              invalid={showErrors && Boolean(dateError)}
-            />
-            <FieldError>{showErrors ? dateError : undefined}</FieldError>
-            {data.start.from && date && date < data.start.from && (
-              <p className="text-warning mt-1.5 text-sm">
-                Это раньше начала учёта ({formatShortDate(data.start.from, today)}): запись
-                сохранится, но будет скрыта.
-              </p>
-            )}
-          </div>
-          <div>
-            <FieldLabel htmlFor="mt-note">Заметка (необязательно)</FieldLabel>
-            <TextInput id="mt-note" value={note} onChange={setNote} />
-          </div>
-        </div>
-      </Card>
-      <p className="text-muted mb-3 px-1 text-sm">
-        Когда эта же операция придёт в пакете от Claude, трекер предложит убрать запись, чтобы не
-        посчитать её дважды.
-      </p>
-      <div className="space-y-2">
-        <PrimaryButton onClick={() => void once(save)} disabled={busy}>
+        </Panel>
+        <Button block onClick={() => void once(save)} disabled={busy}>
           Сохранить
-        </PrimaryButton>
+        </Button>
         {previous && (
-          <button
-            type="button"
-            onClick={() => void once(remove)}
-            className={buttonVariants({ variant: 'destructive', size: 'lg', block: true })}
-          >
+          <Button block variant="destructive" onClick={() => void once(remove)}>
             Удалить запись
-          </button>
+          </Button>
         )}
-      </div>
-    </div>
+        <p className="text-muted text-sm text-pretty">
+          Когда эта же операция придёт в пакете от Claude, трекер предложит убрать запись, чтобы не
+          посчитать её дважды.
+        </p>
+      </Stack>
+    </section>
   );
 }
