@@ -28,5 +28,5 @@
 - Undo of water takes back only the presses of this visit; its place is dead for a second after it goes.
 - «Убрать» of a limit is red; remove, save and «По обычным тратам» have «Отменить» in the message.
 - Weekday in the head of the diary on days other than today. Swipe to delete a food stays. Differences between weighings go into the record.
-- «Можно тратить в день» does not subtract the payments still due this month (FINANCE_MATH §11 against §13): question 5 for the owner.
+- «Можно тратить в день» does not subtract the payments still due this month (FINANCE_MATH §11 against §13): the owner put it off on 23.12.2026, keep the present formula.
 - Not checked: a real iPhone and its keyboard («Своё» of water, «Бюджет», «Своя порция»); the month calendar of «Питание» is not drawn.
