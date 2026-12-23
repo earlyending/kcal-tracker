@@ -1,10 +1,14 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { FileUp } from 'lucide-react';
-import { buttonVariants } from '../../ui/buttonVariants';
-import { cn } from '../../ui/cn';
-import { BackButton } from '../../ui/BackButton';
+import {
+  ArchiveRestore,
+  DatabaseBackup,
+  Download,
+  FileUp,
+  Stethoscope,
+  Table2,
+} from 'lucide-react';
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import {
   LAST_BACKUP_KEY,
   createBackup,
@@ -14,23 +18,33 @@ import {
   restoreBackup,
   type Backup,
 } from '../../lib/backup/backup';
-import { localDateString } from '../../lib/date';
+import { formatLongDate, localDateString } from '../../lib/date';
 import { db } from '../../lib/db/db';
 import { ensureLocalBase } from '../../lib/foods/localBase';
-import { Card, PrimaryButton, SecondaryButton, Warning } from '../../ui/controls';
-import { PageTitle } from '../../ui/Placeholder';
+import { Button, WideButton } from '../../ui/button';
+import { Warning } from '../../ui/controls';
+import { FileButton } from '../../ui/FileButton';
+import { Fold, TrayText } from '../../ui/Fold';
+import { LowLine } from '../../ui/Line';
+import { Panel, PanelStrip } from '../../ui/Panel';
+import { Pill } from '../../ui/Pills';
+import { InnerTitle } from '../../ui/ScreenTitle';
 import { useToast } from '../../ui/Toast';
 import { RestorePreview } from './RestorePreview';
 import { backupFile, rememberBackup, shareOrDownload } from './saveCopy';
 
+/** «3 декабря в 19:13», the year only if it is not this one */
 function formatDateTime(ms: number): string {
-  return new Date(ms).toLocaleString('ru-RU', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  const at = new Date(ms);
+  const time = at.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  const day = formatLongDate(localDateString(at), localDateString());
+  return `${day.replace(' ', '\u00a0')} в\u00a0${time}`;
+}
+
+/** The date in the file is only a text there: it may be damaged while the rest is fine. */
+function copyTitle(backup: Backup): string {
+  const at = Date.parse(backup.exportedAt);
+  return Number.isFinite(at) ? `Копия от ${formatDateTime(at)}` : 'Копия без даты';
 }
 
 /** «Вернуть как было» after a restore stays longer than a usual toast */
@@ -124,97 +138,102 @@ export function DataPage() {
     lastBackupAt == null ? undefined : Math.floor((openedAt - lastBackupAt) / 86_400_000);
   const hasData = counts !== undefined && (counts.entries > 0 || counts.finTx > 0);
 
-  return (
-    <div>
-      <BackButton to="/profile" label="Профиль" />
-      <PageTitle>Данные и копии</PageTitle>
-
-      <Card>
-        <h2 className="mb-1 font-semibold">Резервная копия</h2>
-        <p className="text-muted mb-3 text-sm">
-          Все данные хранятся только на этом телефоне. Сохраните копию в «Файлы» (или iCloud Drive),
-          чтобы не потерять их при удалении приложения. В копии есть и данные о деньгах: не
-          отправляйте её посторонним.
-        </p>
-        <p className="mb-3 text-sm">
-          Последняя копия:{' '}
-          {lastBackupAt === undefined
-            ? '…'
-            : lastBackupAt === null
-              ? 'ещё не было'
-              : formatDateTime(lastBackupAt)}
-        </p>
-        {(lastBackupAt === null || (daysSinceBackup ?? 0) >= 7) && hasData && (
-          <Warning>Рекомендуем сохранять копию хотя бы раз в неделю.</Warning>
-        )}
-        <PrimaryButton onClick={() => void exportJson()} disabled={busy}>
-          Сохранить копию
-        </PrimaryButton>
-        {pending && (
-          <div className="mt-3">
-            <p className="text-muted mb-2 text-sm">Файл готов. Нажмите ещё раз, чтобы отправить:</p>
-            <SecondaryButton onClick={() => void deliver(pending.file, pending.isBackup)}>
-              Отправить {pending.file.name}
-            </SecondaryButton>
-          </div>
-        )}
-      </Card>
-
-      <Card>
-        <h2 className="mb-1 font-semibold">Восстановить из копии</h2>
-        <p className="text-muted mb-3 text-sm">
-          Текущие данные будут <b>заменены</b> данными из файла. Перед заменой покажу, что
-          изменится.
-        </p>
-        <label
-          className={cn(
-            buttonVariants({ variant: 'secondary', size: 'lg', block: true }),
-            'cursor-pointer',
-          )}
+  /** Safari forgot the press while the file was being made: one more press sends it. */
+  const again = (isBackup: boolean) =>
+    pending?.isBackup === isBackup && (
+      <div className="mt-3">
+        <p className="text-muted mb-2 text-sm">Файл готов. Нажмите ещё раз, чтобы отправить:</p>
+        <Button
+          block
+          variant="outline"
+          className="py-1.5 leading-tight whitespace-normal"
+          onClick={() => void deliver(pending.file, pending.isBackup)}
         >
-          <FileUp aria-hidden="true" />
-          Выбрать файл копии…
-          <input
-            type="file"
-            accept=".json,application/json"
-            className="sr-only"
-            onChange={(e) => {
-              void pickFile(e.target.files?.[0]);
-              e.target.value = '';
-            }}
-          />
-        </label>
-        {importError && (
-          <p role="alert" className="text-danger mt-2 text-sm">
-            {importError}
-          </p>
-        )}
-        {incoming && (
-          <RestorePreview
-            backup={incoming.backup}
-            skipped={incoming.skipped}
-            title={`Копия от ${formatDateTime(Date.parse(incoming.backup.exportedAt))}`}
-            onConfirm={() => void confirmRestore()}
-            onCancel={() => setIncoming(undefined)}
-          />
-        )}
-      </Card>
+          <span className="min-w-0 wrap-anywhere">Отправить {pending.file.name}</span>
+        </Button>
+      </div>
+    );
 
-      <Card>
-        <h2 className="mb-1 font-semibold">Таблица дневника (CSV)</h2>
-        <p className="text-muted mb-3 text-sm">
-          Все записи с КБЖУ — открывается в Numbers и Excel. Восстановить из неё нельзя, для этого
-          нужна копия выше.
-        </p>
-        <SecondaryButton onClick={() => void exportCsv()} disabled={busy}>
-          Экспорт в CSV
-        </SecondaryButton>
-      </Card>
-      <p className="mt-6 text-center">
-        <Link to="/profile/diagnostics" className="text-muted text-xs underline">
-          Диагностика (для поиска неполадок)
-        </Link>
-      </p>
-    </div>
+  return (
+    <section>
+      <InnerTitle from="Профиль" to="/profile" title="Данные и копии" />
+      <div className="space-y-2.5">
+        {(lastBackupAt === null || (daysSinceBackup ?? 0) >= 7) && hasData && (
+          <Warning className="mb-2.5">Рекомендуем сохранять копию хотя бы раз в неделю.</Warning>
+        )}
+        <Panel>
+          <PanelStrip icon={DatabaseBackup} tint="ok" title="Резервная копия" />
+          <div className="p-3.5">
+            <p className="text-body mb-1.5 font-medium text-pretty">
+              Последняя копия:{' '}
+              {lastBackupAt === undefined
+                ? '…'
+                : lastBackupAt === null
+                  ? 'ещё не было'
+                  : formatDateTime(lastBackupAt)}
+            </p>
+            <p className="text-muted mb-3 text-sm text-pretty">
+              Все данные хранятся только на этом телефоне. Сохраните копию в «Файлы» (или iCloud
+              Drive), чтобы не потерять их при удалении приложения. В копии есть и данные о деньгах:
+              не отправляйте её посторонним.
+            </p>
+            <WideButton icon={Download} onClick={() => void exportJson()} disabled={busy}>
+              Сохранить копию
+            </WideButton>
+            {again(true)}
+          </div>
+        </Panel>
+
+        <Panel>
+          <PanelStrip icon={ArchiveRestore} title="Восстановить из копии" />
+          <div className="p-3.5">
+            <p className="text-muted mb-3 text-sm text-pretty">
+              Текущие данные будут <b className="text-text font-semibold">заменены</b> данными из
+              файла. Перед заменой покажу, что изменится.
+            </p>
+            <FileButton
+              icon={FileUp}
+              accept=".json,application/json"
+              onPick={(file) => void pickFile(file)}
+            >
+              Выбрать файл копии…
+            </FileButton>
+            {importError && (
+              <p role="alert" className="text-danger mt-2.5 text-sm text-pretty wrap-anywhere">
+                {importError}
+              </p>
+            )}
+          </div>
+          {incoming && (
+            <RestorePreview
+              backup={incoming.backup}
+              skipped={incoming.skipped}
+              title={copyTitle(incoming.backup)}
+              onConfirm={() => void confirmRestore()}
+              onCancel={() => setIncoming(undefined)}
+            />
+          )}
+        </Panel>
+
+        <Panel lines tight label="Ещё">
+          <Fold icon={Table2} title="Таблица дневника (CSV)" hint="не копия">
+            <TrayText>
+              Все записи с КБЖУ, открывается в Numbers и Excel. Восстановить из неё нельзя, для
+              этого нужна копия выше.
+            </TrayText>
+            <Pill onClick={() => void exportCsv()} disabled={busy}>
+              Экспорт в CSV
+            </Pill>
+            {again(false)}
+          </Fold>
+          <LowLine
+            to="/profile/diagnostics"
+            icon={Stethoscope}
+            title="Диагностика"
+            hint="поиск неполадок"
+          />
+        </Panel>
+      </div>
+    </section>
   );
 }

@@ -1,16 +1,22 @@
-import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { RefreshCw, ScanBarcode } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { useNavigate, useParams } from 'react-router';
 import { db } from '../../lib/db/db';
 import { normalizeBarcode } from '../../lib/foods/barcode';
 import { fetchAndCache, lookupBarcode, type LookupResult } from '../../lib/foods/offFoods';
-import { Card, PrimaryButton, SecondaryButton } from '../../ui/controls';
-import { PageTitle } from '../../ui/Placeholder';
+import { WideButton } from '../../ui/button';
+import { EmptyPanel } from '../../ui/Panel';
+import { Pill } from '../../ui/Pills';
+import { InnerTitle } from '../../ui/ScreenTitle';
 import { diaryQuery, useDiaryParams } from '../diary/diaryParams';
 import type { CustomFoodPrefill } from '../foods/CustomFoodPage';
-import { BackButton } from '../../ui/BackButton';
 
 /** Cached OFF products older than this are refreshed quietly when online. */
 const REFRESH_AFTER_MS = 30 * 86_400_000;
+
+function Name({ children }: { children: ReactNode }) {
+  return <b className="text-text mb-1 block font-semibold wrap-anywhere">{children}</b>;
+}
 
 export function BarcodeLookupPage() {
   const { code: raw = '' } = useParams();
@@ -50,74 +56,69 @@ export function BarcodeLookupPage() {
     void navigate(`/food/new${query}&barcode=${code ?? ''}`, { state: prefill ?? null });
 
   return (
-    <div>
-      <BackButton />
-      <PageTitle>Штрихкод {code ?? raw}</PageTitle>
-      {!code ? (
-        <Card>
-          <p className="mb-3">Такого штрихкода не бывает: проверьте цифры.</p>
-          <Link to={`/scan${query}`} className="text-accent">
-            Ввести заново
-          </Link>
-        </Card>
-      ) : result === 'loading' ? (
-        <p className="text-muted" role="status">
-          Ищу товар…
-        </p>
-      ) : (
-        <Card>
-          {result.kind === 'not_found' && (
-            <>
-              <p className="mb-1 font-semibold">Товар не найден в Open Food Facts</p>
-              <p className="text-muted mb-4 text-sm">
-                Можно добавить его самому — данные с упаковки, штрихкод уже подставлен. В следующий
-                раз сканер найдёт его сразу.
-              </p>
-              <PrimaryButton onClick={() => createOwn()}>Создать свой продукт</PrimaryButton>
-            </>
-          )}
-          {result.kind === 'no_energy' && (
-            <>
-              <p className="mb-1 font-semibold">
-                {result.product.name ?? 'Товар найден'}, но без калорий
-              </p>
-              <p className="text-muted mb-4 text-sm">
-                В Open Food Facts у этого товара не указана энергетическая ценность. Перепишите её с
-                упаковки — остальные известные данные я подставлю.
-              </p>
-              <PrimaryButton
-                onClick={() =>
-                  createOwn({
-                    per100g: result.product.per100g,
-                    ...(result.product.name ? { name: result.product.name } : {}),
-                    ...(result.product.brand ? { brand: result.product.brand } : {}),
-                  })
-                }
-              >
-                Дополнить и сохранить
-              </PrimaryButton>
-            </>
-          )}
-          {result.kind === 'error' && (
-            <>
-              <p role="alert" className="text-danger mb-4">
-                {result.message}
-              </p>
-              <div className="space-y-2">
-                <PrimaryButton
-                  onClick={() => {
-                    setResult('loading');
-                    setAttempt((a) => a + 1);
-                  }}
-                >
-                  Повторить
-                </PrimaryButton>
-                <SecondaryButton onClick={() => createOwn()}>Создать свой продукт</SecondaryButton>
-              </div>
-            </>
-          )}
-        </Card>
-      )}
-    </div>
+    <section>
+      <InnerTitle title="Штрихкод" date={code} />
+      <div className="flex flex-col gap-2.5">
+        {!code ? (
+          <>
+            <EmptyPanel>
+              <Name>Такого штрихкода не бывает</Name>
+              <span className="wrap-anywhere">{raw}</span>: проверьте цифры.
+            </EmptyPanel>
+            <WideButton icon={ScanBarcode} to={`/scan${query}`}>
+              Ввести заново
+            </WideButton>
+          </>
+        ) : result === 'loading' ? (
+          <p className="text-muted text-body" role="status">
+            Ищу товар…
+          </p>
+        ) : result.kind === 'not_found' ? (
+          <>
+            <EmptyPanel>
+              <Name>Товар не найден в Open Food Facts</Name>
+              Можно добавить его самому: данные с упаковки, штрихкод уже подставлен. В следующий раз
+              сканер найдёт его сразу.
+            </EmptyPanel>
+            <WideButton onClick={() => createOwn()}>Создать свой продукт</WideButton>
+          </>
+        ) : result.kind === 'no_energy' ? (
+          <>
+            <EmptyPanel>
+              <Name>{result.product.name ?? 'Товар найден'}, но без калорий</Name>
+              Энергетическая ценность этого товара в Open Food Facts не указана. Перепишите её с
+              упаковки, остальные известные данные я подставлю.
+            </EmptyPanel>
+            <WideButton
+              onClick={() =>
+                createOwn({
+                  per100g: result.product.per100g,
+                  ...(result.product.name ? { name: result.product.name } : {}),
+                  ...(result.product.brand ? { brand: result.product.brand } : {}),
+                })
+              }
+            >
+              Дополнить и сохранить
+            </WideButton>
+          </>
+        ) : result.kind === 'error' ? (
+          <>
+            <div role="alert">
+              <EmptyPanel>{result.message}</EmptyPanel>
+            </div>
+            <WideButton
+              icon={RefreshCw}
+              onClick={() => {
+                setResult('loading');
+                setAttempt((a) => a + 1);
+              }}
+            >
+              Повторить
+            </WideButton>
+            <Pill onClick={() => createOwn()}>Создать свой продукт</Pill>
+          </>
+        ) : null}
+      </div>
+    </section>
   );
 }

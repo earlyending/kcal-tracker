@@ -1419,6 +1419,7 @@ describe('Apple Watch activity (phase 8)', () => {
     expect((await db.profile.get('me'))?.watch).toEqual({ enabled: true, trustPercent: 100 });
 
     // trust 80 % → 1780 + 512 − 550 = 1742 → 1740
+    await openTray(user, 'Доверие к часам');
     await user.click(screen.getByRole('radio', { name: '80%' }));
     await waitFor(() =>
       expect(within(screen.getByTestId('activity-days')).getByText(/640 ккал/)).toHaveTextContent(
@@ -1461,7 +1462,9 @@ describe('Apple Watch activity (phase 8)', () => {
 
     cleanup();
     renderAt('/profile/watch');
-    await user.click(await screen.findByRole('radio', { name: 'Не учитывать' }));
+    const counted = await screen.findByRole('switch', { name: 'Учитывать активность с часов' });
+    expect(counted).toBeChecked();
+    await user.click(counted);
     await waitFor(async () => expect((await db.profile.get('me'))?.watch?.enabled).toBe(false));
     cleanup();
     renderAt(`/?date=${addDays(today, -1)}`);

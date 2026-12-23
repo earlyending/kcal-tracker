@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ImageUp } from 'lucide-react';
-import { buttonVariants } from '../../ui/buttonVariants';
-import { cn } from '../../ui/cn';
 import { useNavigate } from 'react-router';
 import { normalizeBarcode } from '../../lib/foods/barcode';
-import { Card, FieldError, FieldLabel, PrimaryButton, TextInput } from '../../ui/controls';
+import { Button } from '../../ui/button';
+import { cn } from '../../ui/cn';
+import { FieldError, FieldLabel, TextInput } from '../../ui/controls';
+import { FileButton } from '../../ui/FileButton';
+import { EmptyPanel, Panel } from '../../ui/Panel';
+import { InnerTitle } from '../../ui/ScreenTitle';
 import { diaryQuery, useDiaryParams } from '../diary/diaryParams';
 import { ReadConfirmer, getDetector, imageFileToCanvas, pickBarcode } from './detector';
-import { BackButton } from '../../ui/BackButton';
 
 /** ≈7 reads per second: fast enough, does not heat the phone (docs/ARCHITECTURE.md, iOS PWA). */
 const SCAN_INTERVAL_MS = 150;
@@ -151,87 +153,78 @@ export function ScanPage() {
         : 'border-white/30';
 
   return (
-    <div>
-      <BackButton />
+    <section>
+      <InnerTitle title="Сканер штрихкода" />
+      <div className="space-y-2.5">
+        {camera.status === 'error' ? (
+          <div role="alert">
+            <EmptyPanel>{camera.message}</EmptyPanel>
+          </div>
+        ) : (
+          // square: the digits and the photo stay on the same screen
+          <div className="border-border relative aspect-square overflow-hidden rounded-xl border bg-black">
+            <video
+              ref={videoRef}
+              playsInline
+              muted
+              autoPlay
+              className="h-full w-full object-cover"
+              aria-label="Камера"
+            />
+            <div
+              className={cn(
+                'pointer-events-none absolute inset-x-8 top-1/2 h-32 -translate-y-1/2 rounded-xl border-2 transition-colors',
+                frameColor,
+              )}
+            />
+            <p className="absolute inset-x-0 bottom-3 text-center">
+              <span className="bg-bg/75 inline-block rounded-full px-3.5 py-1.5 text-sm">
+                {camera.status === 'starting' && 'Включаю камеру…'}
+                {camera.status === 'running' && 'Наведите на штрихкод'}
+                {camera.status === 'found' && `Найдено: ${camera.code}`}
+              </span>
+            </p>
+          </div>
+        )}
 
-      {camera.status === 'error' ? (
-        <Card>
-          <p role="alert" className="text-sm">
-            {camera.message}
-          </p>
-        </Card>
-      ) : (
-        <div className="relative mb-4 aspect-[3/4] overflow-hidden rounded-xl bg-black">
-          <video
-            ref={videoRef}
-            playsInline
-            muted
-            autoPlay
-            className="h-full w-full object-cover"
-            aria-label="Камера"
-          />
-          <div
-            className={`pointer-events-none absolute inset-x-8 top-1/2 h-32 -translate-y-1/2 rounded-xl border-4 transition-colors ${frameColor}`}
-          />
-          <p className="absolute inset-x-0 bottom-3 text-center text-sm text-white drop-shadow">
-            {camera.status === 'starting' && 'Включаю камеру…'}
-            {camera.status === 'running' && 'Наведите на штрихкод'}
-            {camera.status === 'found' && `Найдено: ${camera.code}`}
-          </p>
-        </div>
-      )}
-
-      <Card>
-        <label
-          className={cn(
-            buttonVariants({ variant: 'secondary', size: 'lg', block: true }),
-            'cursor-pointer',
-          )}
-        >
-          <ImageUp aria-hidden="true" />
-          Из фото (снять или выбрать)
-          <input
-            type="file"
-            accept="image/*"
-            className="sr-only"
-            onChange={(e) => {
-              void readPhoto(e.target.files?.[0]);
-              e.target.value = '';
+        <Panel label="Цифры штрихкода">
+          <form
+            className="p-3.5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              submit();
             }}
-          />
-        </label>
+          >
+            <FieldLabel htmlFor="barcode-digits">Ввести цифры под штрихкодом</FieldLabel>
+            <div className="flex gap-2">
+              <div className="min-w-0 flex-1">
+                <TextInput
+                  id="barcode-digits"
+                  inputMode="numeric"
+                  value={digits}
+                  onChange={(v) => {
+                    setDigits(v);
+                    setError(undefined);
+                  }}
+                  placeholder="4600000000000"
+                  invalid={Boolean(error)}
+                />
+              </div>
+              <Button type="submit">Найти</Button>
+            </div>
+            <FieldError>{error}</FieldError>
+          </form>
+        </Panel>
+
+        <FileButton icon={ImageUp} accept="image/*" onPick={(file) => void readPhoto(file)}>
+          Из фото (снять или выбрать)
+        </FileButton>
         {photoStatus && (
-          <p className="text-muted mt-2 text-sm" role="status">
+          <p className="text-muted px-0.5 text-sm text-pretty" role="status">
             {photoStatus}
           </p>
         )}
-      </Card>
-
-      <Card>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            submit();
-          }}
-        >
-          <FieldLabel htmlFor="barcode-digits">Ввести цифры под штрихкодом</FieldLabel>
-          <TextInput
-            id="barcode-digits"
-            inputMode="numeric"
-            value={digits}
-            onChange={(v) => {
-              setDigits(v);
-              setError(undefined);
-            }}
-            placeholder="4600000000000"
-            invalid={Boolean(error)}
-          />
-          <FieldError>{error}</FieldError>
-          <div className="mt-3">
-            <PrimaryButton type="submit">Найти</PrimaryButton>
-          </div>
-        </form>
-      </Card>
-    </div>
+      </div>
+    </section>
   );
 }
