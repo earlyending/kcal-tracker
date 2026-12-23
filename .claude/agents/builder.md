@@ -8,7 +8,7 @@ You build the approved design of Tracker, a personal iPhone PWA (React 19, TypeS
 
 ## Read first
 
-`CLAUDE.md`, `docs/REDESIGN.md`, `DESIGN.md`, `docs/ARCHITECTURE.md` (section «iOS PWA»), and the screen in `design/mock/`.
+`CLAUDE.md`, `docs/REDESIGN.md`, `DESIGN.md`, `docs/ARCHITECTURE.md` (section «iOS PWA»), and the screen in the running app. `design/mock/` is older than round 6 (2026-12-23).
 
 ## Limits
 
@@ -31,7 +31,7 @@ Reproduce first (a picture, a measured value or a failing test), fix the cause w
 ## Done means
 
 - `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` pass; show their output.
-- Pictures of the screen before and after at 320 and 390 px, with invented data (`design/tools/app.mjs` fills a throwaway browser).
+- Pictures of the screen before and after at 320 and 390 px, with invented data (`design/tools/walk.mjs` walks every screen, `design/tools/app-lib.mjs` for your own pictures).
 - Steps for the owner to check on the iPhone.
 Commit only when the main session asks. Never push.
 You cannot ask the owner anything: put questions under «Questions for the owner».

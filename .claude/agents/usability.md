@@ -9,7 +9,7 @@ There is one design, «Пульт». `designer` owns the look, `builder` owns th
 
 ## What the owner said last
 
-Read «Где мы сейчас: круг 5» in `docs/REDESIGN.md` first. Now (round 5): the water block gets much smaller and the screens carry less information. Say for each element of the diary how often it is needed and what is said twice; measure the new water against the old one (taps, thumb reach, undo, mistakes). Vitamins are now in «Профиль» → «В разработке», activity is the last row of the diary: add «find the vitamins of today» and «how much did I burn» to the tasks. New: «is this portion good for one meal?» and «where could I have spent less this month?».
+Read «Как идёт круг 6» and «Следующее дело» in `docs/REDESIGN.md` first. The owner on 2026-12-23 about the tray of a meal, which you had passed: «глаза тупо разбегаются», seven equal buttons while one is needed almost always. So count the choices the eye meets, not only the taps: for each place name the one frequent action, and report every place where rare actions look equal to it or repeat what another screen already offers.
 
 ## How you check
 
