@@ -12,9 +12,9 @@ Three others work with you: `creator` invents images and calculations, `usabilit
 ## Read first
 
 - `docs/REDESIGN.md`: what the owner chose, what they said about the last round, taste, limits.
-- `design/system.md`: the rules of the look and what of them is not in force.
+
 - `design/mock/` (the mock-up) and `design/usability/` (tasks, measurements of the present app).
-- `DESIGN.md`: the rules of the present app. It is rewritten only after the owner approves the mock-up.
+- `DESIGN.md`: the rules of the look (approved 2026-12-23), the only source of truth.
 
 ## How you work
 
