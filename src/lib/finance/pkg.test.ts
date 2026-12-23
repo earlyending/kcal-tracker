@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { claudeInstruction } from './claudePrompt';
+import { claudeInstruction, cleanMyRules } from './claudePrompt';
 import {
   localMoment,
   normalizeCurrency,
@@ -376,7 +376,8 @@ describe('parsePackage', () => {
       { id: 'my-card', name: 'Моя карта', kind: 'card', currency: 'THB' },
     ]);
     expect(text).toContain('- my-card — Моя карта, kind card (Карта), THB');
-    expect(claudeInstruction()).not.toContain('Мои счета в трекере (id');
+    expect(claudeInstruction()).not.toContain('МОИ СЧЕТА В ТРЕКЕРЕ');
+    expect(text).not.toContain('МОИ ПРАВИЛА');
     const start = text.indexOf('{');
     const end = text.indexOf('\n}\n') + 2;
     const pkg = ok(text.slice(start, end));
@@ -385,5 +386,29 @@ describe('parsePackage', () => {
     expect(pkg.balances).toHaveLength(2);
     expect(pkg.rates).toHaveLength(3);
     expect(pkg.warnings).toEqual([]);
+  });
+
+  it('the instruction ends with the own rules of the phone, tidied up', () => {
+    const accounts = [
+      { id: 'my-card', name: 'Моя карта', kind: 'card', currency: 'RUB' },
+    ] satisfies Parameters<typeof claudeInstruction>[0];
+    const rules = '```\r\nТелефон …1234 — брат  \r\n\r\n\r\n\r\nТакси — $& не трата\n```\n';
+    const text = claudeInstruction(accounts, rules);
+    expect(text.endsWith('\nТелефон …1234 — брат\n\nТакси — $& не трата')).toBe(true);
+    expect(text.indexOf('МОИ СЧЕТА В ТРЕКЕРЕ')).toBeLessThan(text.indexOf('МОИ ПРАВИЛА'));
+    expect(claudeInstruction(accounts, ' \n ')).toBe(claudeInstruction(accounts));
+    expect([undefined, 5, null, {}].map(cleanMyRules)).toEqual(['', '', '', '']);
+    // tidying twice changes nothing: «is it saved» compares tidied texts
+    expect(cleanMyRules(cleanMyRules(rules))).toBe(cleanMyRules(rules));
+  });
+
+  it('the public text covers the traps of real statements and names nobody', () => {
+    const text = claudeInstruction();
+    for (const word of ['-raw', 'UTC', 'прибавь 3 часа', 'курса ЦБ', 'банкомат', 'мост', 'пыль']) {
+      expect(text.toLowerCase()).toContain(word.toLowerCase());
+    }
+    // no phones, contracts, cards or wallet addresses: only invented endings like …1234
+    expect(text).not.toMatch(/\d{7,}(?!-)/);
+    expect(text.match(/…\d{4}/g)).toEqual(['…1234', '…1234', '…5678', '…9012']);
   });
 });

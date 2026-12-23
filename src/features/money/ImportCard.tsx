@@ -1,4 +1,4 @@
-import { ClipboardPaste, Copy, FileUp, Undo2 } from 'lucide-react';
+import { ClipboardPaste, FileUp, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { formatShortDate } from '../../lib/date';
@@ -12,7 +12,6 @@ import {
 } from '../../lib/db/financeRepo';
 import { MANUAL_ACCOUNT } from '../../lib/db/manualRepo';
 import { formatSignedAmount } from '../../lib/finance/money';
-import { claudeInstruction } from '../../lib/finance/claudePrompt';
 import { parsePackage, type FinancePackage } from '../../lib/finance/pkg';
 import type { FinAccount, FinImport } from '../../lib/finance/types';
 import { Button } from '../../ui/button';
@@ -23,6 +22,7 @@ import { ConfirmDialog } from '../../ui/dialog';
 import { useToast } from '../../ui/Toast';
 import { useOnce } from '../../ui/useOnce';
 import { useToday } from '../../ui/useToday';
+import { ClaudeInstruction } from './ClaudeInstruction';
 import { txTitle } from './txUtils';
 
 function formatDateTime(ms: number): string {
@@ -114,7 +114,6 @@ export function ImportCard({
   const [confirmUndo, setConfirmUndo] = useState(false);
   const [confirmRisk, setConfirmRisk] = useState(false);
   const [removeTwins, setRemoveTwins] = useState(true);
-  const instruction = claudeInstruction(accounts.filter((a) => a.id !== MANUAL_ACCOUNT));
 
   async function read(source: string) {
     setError(undefined);
@@ -158,21 +157,12 @@ export function ImportCard({
     }
   }
 
-  async function copyInstruction() {
-    try {
-      await navigator.clipboard.writeText(instruction);
-      toast({ text: 'Инструкция скопирована. Вставьте её в чат с Claude.' });
-    } catch {
-      toast({ text: 'Не получилось скопировать: выделите текст инструкции ниже вручную.' });
-    }
-  }
-
   return (
     <Card>
       <h2 className="mb-1 font-semibold">Обновить данные</h2>
       <p className="text-muted mb-3 text-sm">
-        Попросите Claude в чате со сводкой: «файл для трекера». Сохраните файл в «Файлы» или
-        скопируйте текст, затем нажмите кнопку ниже.
+        Попросите Claude: «файл для трекера» (что ему нужно знать — в инструкции внизу). Сохраните
+        файл в «Файлы» или скопируйте текст, затем нажмите кнопку ниже.
       </p>
       <div className="grid grid-cols-2 gap-2">
         <label
@@ -288,23 +278,7 @@ export function ImportCard({
         </div>
       )}
 
-      <details className="border-border mt-4 border-t pt-3">
-        <summary className="text-accent min-h-11 cursor-pointer py-2.5 text-sm font-medium">
-          Инструкция для Claude
-        </summary>
-        <p className="text-muted mb-3 text-sm">
-          Вставьте этот текст в чат со сводкой или в инструкции проекта в Claude. После этого Claude
-          будет делать пакет по просьбе «файл для трекера». Внизу текста — список ваших счетов: если
-          появился новый счёт, вставьте инструкцию заново.
-        </p>
-        <Button variant="secondary" block onClick={() => void copyInstruction()}>
-          <Copy aria-hidden="true" />
-          Скопировать инструкцию
-        </Button>
-        <pre className="bg-bg border-border text-muted mt-3 max-h-64 overflow-auto rounded-2xl border p-3 text-xs whitespace-pre-wrap">
-          {instruction}
-        </pre>
-      </details>
+      <ClaudeInstruction accounts={accounts} />
 
       <ConfirmDialog
         open={confirmRisk && incoming !== undefined}

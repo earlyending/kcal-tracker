@@ -1626,6 +1626,30 @@ describe('money (phase 9)', () => {
     await user.click(screen.getByText('Инструкция для Claude'));
     expect(await screen.findByText(/- tb — Дебетовая карта, kind card/)).toBeInTheDocument();
 
+    // the own rules stay on the phone and go into the copied text
+    const writeText = vi.fn((_: string) => Promise.resolve());
+    const clipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const rules = screen.getByLabelText('Мои правила');
+    expect(screen.queryByRole('button', { name: 'Сохранить правила' })).not.toBeInTheDocument();
+    await user.type(rules, 'Телефон …1234 — брат ');
+    await user.click(screen.getByRole('button', { name: 'Сохранить правила' }));
+    await waitFor(async () =>
+      expect((await db.settings.get('moneyMyRules'))?.value).toBe('Телефон …1234 — брат'),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Сохранить правила' })).not.toBeInTheDocument(),
+    );
+    // copying takes what is typed and saves it; «Отменить» brings the saved rules back
+    await user.type(rules, '{enter}Кофе — не спрашивать');
+    await user.click(screen.getByRole('button', { name: 'Скопировать инструкцию' }));
+    expect(await screen.findByText('Правила сохранены, инструкция скопирована')).toBeVisible();
+    expect(writeText.mock.calls[0]?.[0]).toMatch(/брат\nКофе — не спрашивать$/);
+    expect((await db.settings.get('moneyMyRules'))?.value).toContain('Кофе');
+    await user.click(screen.getByRole('button', { name: 'Отменить' }));
+    await waitFor(() => expect(rules).toHaveValue('Телефон …1234 — брат'));
+    if (clipboard) Object.defineProperty(navigator, 'clipboard', clipboard);
+
     // the next package covers the month but has lost its operations
     await load({
       ...pkg,
