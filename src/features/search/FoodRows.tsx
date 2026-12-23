@@ -33,7 +33,7 @@ export function FavoriteMark() {
 /** A name with its marks: the star and the arrow never go to a line of their own. */
 export function NameWithMarks({ name, children }: { name: string; children?: ReactNode }) {
   const last = name.slice(name.lastIndexOf(' ') + 1);
-  if (last.length > LONG_WORD) {
+  if (!children || last.length > LONG_WORD) {
     return (
       <>
         {name}

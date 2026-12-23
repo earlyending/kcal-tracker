@@ -172,7 +172,7 @@ export function SearchPage() {
               <Link
                 key={to}
                 to={`${to}${here}`}
-                className="bg-surface active:bg-pressed text-body narrow:gap-2 narrow:px-2.5 narrow:text-note flex min-h-[46px] items-center gap-3 px-3.5 font-medium whitespace-nowrap transition-colors duration-150"
+                className="bg-surface active:bg-pressed text-body narrow:gap-1.5 narrow:px-2 narrow:text-note flex min-h-[46px] items-center gap-3 px-3.5 font-medium whitespace-nowrap transition-colors duration-150"
               >
                 <Icon
                   className="size-5 shrink-0"
