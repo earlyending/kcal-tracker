@@ -109,7 +109,7 @@ function MealStrip({
       toast({ text: `Накануне в «${title}» ничего не было` });
       return;
     }
-    toast({ text: `Добавлено записей: ${copies.length}`, ...undoCopy(copies) });
+    toast({ done: true, text: `Добавлено записей: ${copies.length}`, ...undoCopy(copies) });
   }
 
   async function copyTo(target: string) {
@@ -122,13 +122,14 @@ function MealStrip({
   async function saveAsSet(name: string) {
     close();
     const set = await saveSet(db, { name, items: itemsFromEntries(entries) });
-    toast({ text: `Набор сохранён: «${set.name}» (${set.items.length})` });
+    toast({ done: true, text: `Набор сохранён: «${set.name}» (${set.items.length})` });
   }
 
   async function clearAll() {
     close();
     const removed = await clearMeal(db, date, meal);
     toast({
+      done: true,
       text: `Очищено: ${title} (${removed.length})`,
       actionLabel: 'Отменить',
       onAction: () => void restoreEntries(db, removed),
@@ -230,6 +231,7 @@ export function MealPanel({
     const deleted = await deleteEntry(db, entry.id);
     if (!deleted) return;
     toast({
+      done: true,
       text: `Удалено: ${deleted.snapshot.name}`,
       actionLabel: 'Отменить',
       onAction: () => void restoreEntry(db, deleted),

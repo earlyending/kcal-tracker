@@ -1,13 +1,15 @@
+import { CookingPot } from 'lucide-react';
 import { useMemo } from 'react';
 import { db } from '../../lib/db/db';
 import { deleteRecipe, restoreRecipe } from '../../lib/db/recipeRepo';
 import type { Food } from '../../lib/db/types';
 import { isBuiltInRecipeFood } from '../../lib/foods/builtinRecipes';
 import { WideButton } from '../../ui/button';
-import { EmptyPanel, Panel, PanelStrip } from '../../ui/Panel';
+import { Panel, PanelStrip } from '../../ui/Panel';
 import { InnerTitle } from '../../ui/ScreenTitle';
 import { SwipeRow } from '../../ui/SwipeRow';
 import { useToast } from '../../ui/Toast';
+import { Ways } from '../../ui/Ways';
 import { diaryQuery, useDiaryParams } from '../diary/diaryParams';
 import { useFoods } from '../foods/useFoods';
 import { FoodRow } from '../search/FoodRows';
@@ -27,6 +29,7 @@ export function RecipesPage() {
     const removed = await deleteRecipe(db, food.sourceId);
     if (removed) {
       toast({
+        done: true,
         text: `Удалён рецепт: ${food.name}`,
         actionLabel: 'Отменить',
         onAction: () => void restoreRecipe(db, removed),
@@ -37,9 +40,20 @@ export function RecipesPage() {
   return (
     <section className="flex flex-col gap-2.5">
       <InnerTitle title="Рецепты" />
-      <WideButton to={`/recipe/new${here}`}>Новый рецепт</WideButton>
+      {own.length > 0 && <WideButton to={`/recipe/new${here}`}>Новый рецепт</WideButton>}
       {foods !== undefined && own.length === 0 && (
-        <EmptyPanel>Своих пока нет. Соберите блюдо из продуктов, КБЖУ посчитаются сами.</EmptyPanel>
+        <Ways
+          title="Своих рецептов пока нет"
+          ways={[
+            {
+              icon: CookingPot,
+              tint: 'lunch',
+              title: 'Новый рецепт',
+              note: 'соберите блюдо из продуктов, КБЖУ посчитаются сами',
+              to: `/recipe/new${here}`,
+            },
+          ]}
+        />
       )}
       {own.length > 0 && (
         <Panel>

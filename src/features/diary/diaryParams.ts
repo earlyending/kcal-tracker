@@ -2,6 +2,7 @@ import { useSearchParams } from 'react-router';
 import { localDateString, parseLocalDate } from '../../lib/date';
 import { MEALS } from '../../lib/db/diaryRepo';
 import type { Meal } from '../../lib/db/types';
+import { formatGrouped } from '../../lib/format';
 import { useToday } from '../../ui/useToday';
 
 /** Meal suggested by the time of day (local clock). */
@@ -19,6 +20,12 @@ export function isMeal(value: string | null): value is Meal {
 
 export function mealTitle(meal: Meal): string {
   return MEALS.find((m) => m.value === meal)?.title ?? meal;
+}
+
+/** The words of the button: «Записать в ужин, 255 ккал», without a number if there is none. */
+export function writeLabel(meal: Meal, kcal: number | undefined): string {
+  const where = `Записать в ${mealTitle(meal).toLowerCase()}`;
+  return kcal === undefined ? where : `${where}, ${formatGrouped(kcal)}\u00a0ккал`;
 }
 
 /** ?date=YYYY-MM-DD&meal=lunch, with safe defaults. */

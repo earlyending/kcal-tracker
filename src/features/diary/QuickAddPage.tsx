@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { formatLongDate } from '../../lib/date';
 import { db } from '../../lib/db/db';
 import { addQuickEntry } from '../../lib/db/diaryRepo';
@@ -20,7 +20,8 @@ export function QuickAddPage() {
   const navigate = useNavigate();
   const params = useDiaryParams();
   const [meal, setMeal] = useState(params.meal);
-  const [name, setName] = useState('');
+  // the word that the search did not find comes along
+  const [name, setName] = useState((useLocation().state as { name?: string } | null)?.name ?? '');
   const [texts, setTexts] = useState<Record<Field, string>>({
     kcal: '',
     protein: '',

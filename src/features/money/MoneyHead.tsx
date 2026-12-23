@@ -107,7 +107,10 @@ export function FileMenu({
         destructive
         onConfirm={() =>
           void undoLastImport(db).then((ok) =>
-            toast({ text: ok ? 'Загрузка отменена, данные как были до неё' : 'Нечего отменять' }),
+            toast({
+              text: ok ? 'Загрузка отменена, данные как были до неё' : 'Нечего отменять',
+              done: ok,
+            }),
           )
         }
       >

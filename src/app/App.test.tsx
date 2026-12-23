@@ -630,7 +630,9 @@ describe('own products (phase 5)', () => {
     expect((await db.foods.get('custom-a'))?.per100g.kcal).toBe(230);
 
     await user.click(screen.getByRole('link', { name: 'Изменить продукт' }));
-    await user.click(await screen.findByRole('button', { name: 'Удалить продукт' }));
+    await user.click(await screen.findByRole('button', { name: 'Действия с продуктом' }));
+    expect(await screen.findByText(/Записи в дневнике не изменятся/)).toBeInTheDocument();
+    await user.click(screen.getByRole('menuitem', { name: 'Удалить продукт' }));
     expect(await screen.findByRole('heading', { name: 'Мои продукты' })).toBeInTheDocument();
     expect(await db.foods.get('custom-a')).toBeUndefined();
     await user.click(screen.getByRole('button', { name: 'Отменить' }));
@@ -649,7 +651,7 @@ describe('own products (phase 5)', () => {
       updatedAt: 1,
     });
     renderAt('/food/off-1');
-    await user.click(await screen.findByRole('link', { name: 'Сделать своим, чтобы поправить' }));
+    await user.click(await screen.findByRole('link', { name: 'Сделать свою копию' }));
     expect(await screen.findByLabelText('Название')).toHaveValue('Творог 5% (моё)');
     expect(screen.getByLabelText('Белки')).toHaveValue('17,2');
     await user.click(screen.getByRole('button', { name: 'Сохранить продукт' }));
@@ -811,6 +813,9 @@ describe('recipes (phase 5)', () => {
     await user.type(g2, '10');
     await user.type(screen.getByLabelText('Порций'), '2');
     // USDA: buckwheat 92, butter 717 → 255,7 kcal over 210 g → 122 / 100 g, 128 per serving
+    const foot = screen.getByTestId('form-foot');
+    expect(foot).toHaveTextContent('Порция, 105 г128ккал');
+    await user.click(screen.getByRole('button', { name: /^Итого/ }));
     expect(screen.getByText('Всё блюдо, 210 г').closest('tr')).toHaveTextContent('256');
     expect(screen.getByText(/Порция ≈ 105 г/).closest('tr')).toHaveTextContent('128');
     await user.click(screen.getByRole('button', { name: 'Сохранить рецепт' }));
@@ -915,7 +920,7 @@ describe('sets «Наборы» (phase 5)', () => {
     await waitFor(async () => expect(await db.log.count()).toBe(2));
   });
 
-  it('new set from scratch: search, grams, «Сохранить и добавить в дневник»', async () => {
+  it('new set from scratch: search, grams, «Сохранить и записать»', async () => {
     const user = userEvent.setup();
     await db.foods.put({
       id: 'custom-k',
@@ -932,7 +937,8 @@ describe('sets «Наборы» (phase 5)', () => {
     const g = screen.getByLabelText('Граммы: Кефир мой');
     await user.clear(g);
     await user.type(g, '250');
-    await user.click(screen.getByRole('button', { name: 'Сохранить и добавить в дневник' }));
+    expect(screen.getByTestId('form-foot')).toHaveTextContent('Весь набор100ккал');
+    await user.click(screen.getByRole('button', { name: 'Сохранить и записать в перекус' }));
     expect(await screen.findByRole('heading', { name: 'Сегодня' })).toBeInTheDocument();
     const [e] = await db.log.toArray();
     expect(e).toMatchObject({ meal: 'snack', grams: 250, foodId: 'custom-k' });
@@ -968,7 +974,8 @@ describe('sets «Наборы» (phase 5)', () => {
     expect(await screen.findByText('Альфа')).toBeInTheDocument();
 
     await user.click(screen.getByText('Бета'));
-    await user.click(await screen.findByRole('button', { name: 'Удалить набор' }));
+    await user.click(await screen.findByRole('button', { name: 'Действия с набором' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Удалить набор' }));
     expect(await screen.findByRole('status')).toHaveTextContent('Удалён набор: Бета');
     expect(await db.sets.get('b')).toBeUndefined();
   });
@@ -1156,7 +1163,7 @@ describe('nutrition stats (phase 6)', () => {
     // the amount of the last time stands ready
     await user.click(await screen.findByRole('button', { name: /^Овсянка.*80\sг/ }));
     expect(screen.getByLabelText('Сколько граммов')).toHaveValue('80');
-    await user.click(screen.getByRole('button', { name: 'Записать в обед' }));
+    await user.click(screen.getByRole('button', { name: /^Записать в обед, / }));
     await waitFor(async () => expect(await db.log.where('date').equals(today).count()).toBe(3));
     // already there: not offered again
     await waitFor(() => expect(screen.queryByRole('button', { name: /^Овсянка/ })).toBeNull());

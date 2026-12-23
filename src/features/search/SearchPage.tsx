@@ -2,9 +2,11 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import {
   CalendarDays,
   CookingPot,
+  Globe,
   History,
   Layers,
   Package,
+  PackagePlus,
   ScanBarcode,
   Star,
   Zap,
@@ -13,14 +15,20 @@ import { Link, useNavigate } from 'react-router';
 import { formatDayTitle, formatLongDate } from '../../lib/date';
 import type { Meal } from '../../lib/db/types';
 import { searchOffFoods } from '../../lib/foods/offFoods';
-import { favoriteFoods, recentFoods, searchFoods } from '../../lib/foods/search';
+import {
+  favoriteFoods,
+  nameFromQuery,
+  recentFoods,
+  searchFoods,
+  shorterQuery,
+} from '../../lib/foods/search';
 import { ButtonLink } from '../../ui/button';
 import { Fold } from '../../ui/Fold';
-import { EmptyPanel, Panel, PanelStrip } from '../../ui/Panel';
-import { Pill } from '../../ui/Pills';
+import { Panel, PanelStrip } from '../../ui/Panel';
 import { ScreenTitle } from '../../ui/ScreenTitle';
 import { SearchField } from '../../ui/SearchField';
 import { tintColor } from '../../ui/tint';
+import { Ways, type Way } from '../../ui/Ways';
 import { diaryQuery, useDiaryParams } from '../diary/diaryParams';
 import { MealChoice } from '../diary/MealChoice';
 import { useFoods } from '../foods/useFoods';
@@ -77,6 +85,8 @@ export function SearchPage() {
   async function searchOnline() {
     const q = query.trim();
     if (!q) return;
+    // the keyboard goes: what is found stands under it
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     setOff({ status: 'loading', query: q });
     const r = await searchOffFoods(q);
     if (r.kind === 'ok') setOff({ status: 'done', query: q, products: r.products, total: r.total });
@@ -84,6 +94,50 @@ export function SearchPage() {
       setOff({ status: 'error', query: q, message: 'Слишком много запросов. Подождите минуту.' });
     else setOff({ status: 'error', query: q, message: r.message });
   }
+
+  // what the internet said about this very word
+  const online = off.status !== 'idle' && off.query === query.trim();
+  const shorter = foods && results.length === 0 ? shorterQuery(foods, deferred) : undefined;
+  // a typed barcode is no name
+  const barcode = /^\d{8,14}$/.test(query.trim()) ? query.trim() : undefined;
+  const typed = barcode ? undefined : { name: nameFromQuery(query) };
+  const nowhere = online && off.status === 'done' && off.products.length === 0;
+  const ways: Way[] = [
+    ...(online && off.status === 'done'
+      ? []
+      : [
+          {
+            icon: Globe,
+            tint: 'accent' as const,
+            title: online && off.status === 'error' ? 'Поискать ещё раз' : 'Поискать в интернете',
+            note: !online
+              ? 'в Open Food Facts, нужна сеть'
+              : off.status === 'error'
+                ? off.message
+                : 'Ищу…',
+            busy: online && off.status === 'loading',
+            failed: online && off.status === 'error',
+            label: `Искать «${query.trim()}» в Open Food Facts`,
+            onClick: () => void searchOnline(),
+          },
+        ]),
+    {
+      icon: PackagePlus,
+      tint: 'water',
+      title: 'Создать свой продукт',
+      note: barcode ? 'штрихкод уже вписан' : 'название уже вписано',
+      to: `/food/new${here}${barcode ? `&barcode=${barcode}` : ''}`,
+      state: typed,
+    },
+    {
+      icon: Zap,
+      tint: 'breakfast',
+      title: 'Быстрая запись',
+      note: barcode ? 'только калории' : 'только калории, название уже вписано',
+      to: `/quick${here}`,
+      state: typed,
+    },
+  ];
 
   const dayTitle = formatDayTitle(date, today);
   const longDate = formatLongDate(date, today);
@@ -131,27 +185,29 @@ export function SearchPage() {
 
       {hasQuery ? (
         <>
-          {results.length > 0 ? (
+          {results.length > 0 && (
             <Panel>
               <PanelStrip title={`Найдено: ${results.length}`} hint="ккал на 100 г" />
               <FoodRows foods={results} date={date} meal={meal} />
             </Panel>
-          ) : (
-            <EmptyPanel>
-              На телефоне ничего не нашлось. Попробуйте короче («греч») или поищите в интернете.
-            </EmptyPanel>
           )}
-          {off.status !== 'idle' && off.query === query.trim() ? (
-            <OffResults state={off} date={date} meal={meal} />
-          ) : (
-            <Pill
-              onClick={() => void searchOnline()}
-              label={`Искать «${query.trim()}» в Open Food Facts`}
-            >
-              Искать в Open Food Facts
-            </Pill>
+          {online && <OffResults state={off} date={date} meal={meal} />}
+          <p role="status" className="sr-only">
+            {online && (off.status === 'loading' ? 'Ищу…' : off.status === 'error' && off.message)}
+          </p>
+          {foods && (
+            <Ways
+              title={
+                results.length > 0 || (online && off.status === 'done' && !nowhere)
+                  ? 'Нет нужного?'
+                  : nowhere
+                    ? 'Не нашлось и в интернете'
+                    : 'На телефоне не нашлось'
+              }
+              hint={shorter && `короче: «${shorter}»`}
+              ways={ways}
+            />
           )}
-          <Pill to={`/food/new${here}`}>Создать свой продукт</Pill>
         </>
       ) : (
         <>

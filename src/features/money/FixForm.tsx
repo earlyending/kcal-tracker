@@ -53,6 +53,7 @@ export function FixForm({
     onDone();
     toast({
       text: fixed ? 'Исправлено' : 'Возвращено, как в пакете',
+      done: true,
       actionLabel: 'Отменить',
       onAction: () => void restoreFixes(db, before),
     });

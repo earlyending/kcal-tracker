@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, ScanText } from 'lucide-react';
+import { Check, ScanText, Trash2 } from 'lucide-react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { db } from '../../lib/db/db';
 import { newId } from '../../lib/db/diaryRepo';
@@ -15,6 +15,8 @@ import {
   isSameFood,
   validateCustomFood,
   type CustomFoodDraft,
+  type CustomFoodErrors,
+  type CustomFoodResult,
   type CustomNutrientField,
 } from '../../lib/foods/customFood';
 import { parseLabelText, type LabelParse } from '../../lib/foods/labelParse';
@@ -26,6 +28,9 @@ import { Fold } from '../../ui/Fold';
 import { EmptyPanel, Panel, PanelStrip } from '../../ui/Panel';
 import { Pill } from '../../ui/Pills';
 import { InnerTitle } from '../../ui/ScreenTitle';
+import { revealFirstError } from '../../ui/scroll';
+import { FootNote, FootSum, FormFoot } from '../../ui/FormFoot';
+import { Menu, MenuItem, MenuNote } from '../../ui/menu';
 import { useToast } from '../../ui/Toast';
 import { useOnce } from '../../ui/useOnce';
 import { diaryQuery, useDiaryParams } from '../diary/diaryParams';
@@ -90,6 +95,23 @@ export function CustomFoodEditPage() {
     />
   );
 }
+
+/** The line of the foot while the form cannot be saved yet. */
+function stillToDo(errors: CustomFoodErrors, draft: CustomFoodDraft): string {
+  const empty = [!draft.name.trim() && 'название', !draft.values.kcal.trim() && 'калории'].filter(
+    Boolean,
+  );
+  const wrong = Object.keys(errors).length > empty.length;
+  return empty.length > 0 && !wrong
+    ? `Осталось вписать ${empty.join(' и ')}`
+    : 'Проверьте цифры, отмеченные красным';
+}
+
+const foodOf = (
+  result: Extract<CustomFoodResult, { ok: true }>,
+  previous?: Food,
+  original?: Food,
+) => customFoodFrom(result, previous?.id ?? `custom-${newId()}`, Date.now(), previous, original);
 
 type RecognizeState =
   | { status: 'idle' }
@@ -166,10 +188,10 @@ function CustomFoodForm({
   async function save() {
     if (!result.ok) {
       setShowErrors(true);
+      revealFirstError();
       return;
     }
-    const id = previous?.id ?? `custom-${newId()}`;
-    const food = customFoodFrom(result, id, Date.now(), previous, original);
+    const food = foodOf(result, previous, original);
     await db.foods.put(food);
     void navigate(`/food/${encodeURIComponent(food.id)}${diaryQuery(date, meal)}`, {
       replace: true,
@@ -181,6 +203,7 @@ function CustomFoodForm({
     await db.foods.delete(previous.id);
     void navigate('/foods', { replace: true });
     toast({
+      done: true,
       text: `Удалён: ${previous.name}`,
       actionLabel: 'Отменить',
       onAction: () => void db.foods.put(previous),
@@ -189,7 +212,19 @@ function CustomFoodForm({
 
   return (
     <section className="flex flex-col gap-2.5">
-      <InnerTitle title={title} />
+      <InnerTitle
+        title={title}
+        aside={
+          previous && (
+            <Menu label="Действия с продуктом">
+              <MenuNote>Записи в дневнике не изменятся: они хранят свои цифры.</MenuNote>
+              <MenuItem icon={<Trash2 />} destructive onSelect={() => void remove()}>
+                Удалить продукт
+              </MenuItem>
+            </Menu>
+          )
+        }
+      />
       <Panel>
         <div className="grid gap-3 px-3.5 pt-2.5 pb-3.5">
           <div>
@@ -347,19 +382,24 @@ function CustomFoodForm({
           не сохранятся: они были бы неверными.
         </p>
       )}
-      <WideButton icon={Check} onClick={() => void once(save)} disabled={busy}>
-        Сохранить продукт
-      </WideButton>
-      {previous && (
-        <>
-          <Pill danger onClick={() => void remove()}>
-            Удалить продукт
-          </Pill>
-          <p className="text-muted text-note px-1">
-            Записи в дневнике не изменятся: они хранят свои цифры.
-          </p>
-        </>
-      )}
+      <FormFoot
+        line={
+          result.ok ? (
+            // typed for a portion, kept for 100 g: here is what comes out
+            <FootSum
+              label={suspicious ? 'Проверьте калории' : 'На 100\u00a0г'}
+              warn={suspicious}
+              n={result.per100g}
+            />
+          ) : (
+            <FootNote error={showErrors}>{stillToDo(result.errors, draft)}</FootNote>
+          )
+        }
+      >
+        <WideButton icon={Check} onClick={() => void once(save)} disabled={busy}>
+          Сохранить продукт
+        </WideButton>
+      </FormFoot>
     </section>
   );
 }

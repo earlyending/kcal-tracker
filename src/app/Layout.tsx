@@ -52,6 +52,7 @@ export function Layout() {
           paddingLeft: 'max(env(safe-area-inset-left), 1rem)',
           paddingRight: 'max(env(safe-area-inset-right), 1rem)',
           paddingBottom: 'calc(var(--nav-space) + 1.5rem)',
+          scrollPaddingBottom: 'calc(var(--nav-space) + var(--foot-h, 0px))',
         }}
       >
         <div className="mx-auto max-w-lg">

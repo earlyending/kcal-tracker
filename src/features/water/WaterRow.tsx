@@ -1,5 +1,5 @@
 import { Check, Droplet, Info, Plus, Undo2 } from 'lucide-react';
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { db } from '../../lib/db/db';
 import type { WaterEntry } from '../../lib/db/types';
 import { addWater, deleteWater, restoreWater } from '../../lib/db/waterRepo';
@@ -15,10 +15,24 @@ import { Panel } from '../../ui/Panel';
 import { Pill } from '../../ui/Pills';
 import { useToast } from '../../ui/Toast';
 import { useFold } from '../../ui/useFold';
+import { prefersStill } from '../../ui/scroll';
 import { useRolling } from './useRolling';
 
 /** After the arrow back goes, its place takes no press: a quick one more must not hit what lies below. */
 const DEAD_MS = 1000;
+
+/** The droplet shrinks a little and comes back; a quick second press goes on from where it is, without a jump. */
+function squeeze(drop: SVGSVGElement | null) {
+  if (!drop?.animate || prefersStill()) return;
+  drop.animate(
+    [
+      { transform: getComputedStyle(drop).transform, easing: 'ease-out' },
+      { transform: 'scale(0.72)', offset: 0.35, easing: 'ease-out' },
+      { transform: 'none' },
+    ],
+    { duration: 300 },
+  );
+}
 
 /** A drink of this visit; it is taken back even if the phone is still saving it. */
 type Press = { ml: number; saved: Promise<WaterEntry | undefined> };
@@ -85,6 +99,7 @@ export function WaterRow({
 }) {
   const toast = useToast();
   const fold = useFold();
+  const drop = useRef<SVGSVGElement>(null);
   const [mine, setMine] = useState<Press[]>([]);
   const [leaving, setLeaving] = useState(false);
   const total = sumWaterMl([...drinks]);
@@ -101,6 +116,7 @@ export function WaterRow({
   }, [leaving]);
 
   function add(ml: number) {
+    squeeze(drop.current);
     setMine([...mine, { ml: Math.round(ml), saved: addWater(db, date, ml) }]);
     setLeaving(false);
   }
@@ -119,6 +135,7 @@ export function WaterRow({
     if (!removed) return;
     toast({
       text: `Убрано ${formatGrouped(removed.ml)} мл`,
+      done: true,
       actionLabel: 'Отменить',
       onAction: () => void restoreWater(db, removed),
     });
@@ -136,7 +153,7 @@ export function WaterRow({
               aria-hidden="true"
               className="text-body text-muted flex items-center gap-1.5 leading-5 whitespace-nowrap"
             >
-              <Droplet className="text-water size-[18px] shrink-0" />
+              <Droplet ref={drop} className="text-water size-[18px] shrink-0" />
               <span className="flex items-center whitespace-pre" data-testid="water-total">
                 <b className="text-text text-[17px] font-semibold tracking-[-0.01em]">
                   {formatGrouped(shown)}

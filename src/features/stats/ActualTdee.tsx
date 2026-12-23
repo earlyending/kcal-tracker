@@ -88,7 +88,7 @@ export function ActualTdee({
   async function apply() {
     setConfirming(false);
     await updateProfile(db, { overrides: { ...profile.overrides, kcal: suggestion.kcal } });
-    toast({ text: `Норма обновлена: ${kcal(suggestion.kcal)}` });
+    toast({ text: `Норма обновлена: ${kcal(suggestion.kcal)}`, done: true });
   }
 
   return (

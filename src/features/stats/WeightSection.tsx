@@ -125,6 +125,7 @@ export function WeightSection({
     }
     toast({
       text,
+      done: true,
       actionLabel: 'Отменить',
       onAction: () => void (replaced ? restoreWeight(db, replaced) : deleteWeight(db, date)),
     });
@@ -138,6 +139,7 @@ export function WeightSection({
     } else if (r.kind === 'deleted') {
       toast({
         text: `Удалён вес за ${formatDayTitle(entry.date, today).toLowerCase()}`,
+        done: true,
         actionLabel: 'Отменить',
         onAction: () => void restoreWeight(db, r.entry),
       });
@@ -367,7 +369,7 @@ function TrendTray({
     if (text === '') {
       await setTargetWeight(db, undefined);
       close();
-      toast({ text: 'Целевой вес убран' });
+      toast({ text: 'Целевой вес убран', done: true });
       return;
     }
     const v = validKg(text);
@@ -378,7 +380,7 @@ function TrendTray({
     await setTargetWeight(db, v);
     setEditing(false);
     setError(false);
-    toast({ text: `Целевой вес: ${kgText(v)} кг` });
+    toast({ text: `Целевой вес: ${kgText(v)} кг`, done: true });
   }
 
   return (

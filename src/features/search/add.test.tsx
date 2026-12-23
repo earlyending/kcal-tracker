@@ -114,7 +114,7 @@ it('another amount: kcal and what is left follow, the old label of the portion g
   expect(screen.getByTestId('dish-kcal')).toHaveTextContent('273');
 
   const grams = screen.getByLabelText('Сколько граммов');
-  const save = screen.getByRole('button', { name: 'Записать в ужин' });
+  const save = screen.getByRole('button', { name: /^Записать в ужин, 273\sккал$/ });
   for (const wrong of ['0', 'abc', '5001']) {
     await user.clear(grams);
     await user.type(grams, wrong);
@@ -168,7 +168,7 @@ it('the page of a food: millilitres and portions step by their own amounts and a
 
   await user.click(screen.getByRole('radio', { name: 'Порции' }));
   await user.click(screen.getByRole('button', { name: 'Больше на 1 порцию' }));
-  await user.click(screen.getByRole('button', { name: 'Записать в перекус' }));
+  await user.click(screen.getByRole('button', { name: /^Записать в перекус, 160\sккал$/ }));
   await waitFor(async () => expect(await onDay(TODAY)).toHaveLength(1));
   expect((await onDay(TODAY))[0]).toMatchObject({
     meal: 'snack',

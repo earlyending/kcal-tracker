@@ -301,7 +301,7 @@ export function BudgetSection({
     // the first limits fix the currency; later ones stay in it, so a new rate moves nothing
     put({ currency: hasLimits ? budgets.currency : ctx.currency, limits });
     setAdding(false);
-    toast({ text, actionLabel: 'Отменить', onAction: () => put(before) });
+    toast({ text, done: true, actionLabel: 'Отменить', onAction: () => put(before) });
   }
   const nameOf = (category: string) => (category === TOTAL ? 'все траты' : category);
   const save = (category: string, limit: number) =>

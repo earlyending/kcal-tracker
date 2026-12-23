@@ -58,6 +58,7 @@ function EntryForm({ entry }: { entry: LogEntry }) {
     backToDay();
     if (deleted) {
       toast({
+        done: true,
         text: `Удалено: ${deleted.snapshot.name}`,
         actionLabel: 'Отменить',
         onAction: () => void restoreEntry(db, deleted),

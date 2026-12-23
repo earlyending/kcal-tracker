@@ -29,6 +29,15 @@ export function scrollPageToPanel(id: string): void {
   document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: glide() });
 }
 
+/** The button of a long form is always in reach, the wrong field may be far above it: it comes into view. */
+export function revealFirstError(): void {
+  requestAnimationFrame(() =>
+    page()
+      ?.querySelector('[aria-invalid="true"], [role="alert"]')
+      ?.scrollIntoView({ block: 'center', behavior: glide() }),
+  );
+}
+
 type Span = { top: number; bottom: number };
 
 /**
@@ -65,11 +74,13 @@ export function revealShift({
   return further <= room ? further : Math.max(0, red.top - near - finger);
 }
 
-/** Slides the page only if `opened` lies under the bottom bar. Buttons that delete are marked with data-red. */
+/** Slides the page only if `opened` lies under the bottom bar or the foot of a form. Buttons that delete are marked with data-red. */
 export function revealInPage(name: Element, opened: Element, finger?: number): void {
   const el = page();
   if (!el) return;
-  const bar = document.getElementById(BOTTOM_BAR_ID)?.getBoundingClientRect().top;
+  // the foot of a long form rests on the bottom bar
+  const edge = el.querySelector('[data-foot]') ?? document.getElementById(BOTTOM_BAR_ID);
+  const bar = edge?.getBoundingClientRect().top;
   const by = revealShift({
     name: name.getBoundingClientRect().top,
     end: opened.getBoundingClientRect().bottom,

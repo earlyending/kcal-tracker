@@ -9,8 +9,11 @@ import { formatNum, parseDecimal } from '../../lib/format';
 import { computeRecipe } from '../../lib/nutrition/recipes';
 import { WideButton } from '../../ui/button';
 import { FieldError, FieldLabel, TextInput } from '../../ui/controls';
+import { Fold } from '../../ui/Fold';
+import { FootNote, FootSum, FormFoot } from '../../ui/FormFoot';
 import { EmptyPanel, Panel, PanelStrip } from '../../ui/Panel';
 import { InnerTitle } from '../../ui/ScreenTitle';
+import { revealFirstError } from '../../ui/scroll';
 import { useOnce } from '../../ui/useOnce';
 import { diaryQuery, useDiaryParams } from '../diary/diaryParams';
 import { fmtKcal, fmtMacro } from '../diary/fmt';
@@ -131,6 +134,15 @@ function RecipeForm({
   }));
   const result = computeRecipe(ingredients, cookedG, servingsN);
   const shown = showErrors ? errors : {};
+  // the first wrong field from the top; it is said in the foot, next to the button
+  const badRow = rows.findIndex((_, i) => errors[`row${i}`]);
+  const firstError =
+    errors.name ??
+    errors.rows ??
+    (badRow >= 0 ? `${rows[badRow]?.name}: вес больше 0` : undefined) ??
+    (errors.cooked && 'Вес готового блюда: больше 0') ??
+    (errors.servings && 'Порций: целое число от 1 до 100') ??
+    (result.ok ? undefined : result.error);
 
   function addFood(food: Food) {
     setRows((rs) => [
@@ -142,6 +154,7 @@ function RecipeForm({
   async function save() {
     if (Object.keys(errors).length > 0 || !result.ok) {
       setShowErrors(true);
+      revealFirstError();
       return;
     }
     const food = await saveRecipe(
@@ -162,22 +175,22 @@ function RecipeForm({
   return (
     <section className="flex flex-col gap-2.5">
       <InnerTitle title={title} />
-      <Panel>
-        <div className="px-3.5 pt-2.5 pb-3.5">
-          <FieldLabel htmlFor="rc-name">Название</FieldLabel>
-          <TextInput
-            id="rc-name"
-            value={name}
-            onChange={setName}
-            placeholder="Суп мамин"
-            invalid={Boolean(shown.name)}
-          />
-          <FieldError>{shown.name}</FieldError>
-        </div>
-      </Panel>
+      <div>
+        <label htmlFor="rc-name" className="sr-only">
+          Название
+        </label>
+        <TextInput
+          id="rc-name"
+          value={name}
+          onChange={setName}
+          placeholder="Название рецепта"
+          invalid={Boolean(shown.name)}
+        />
+        <FieldError>{shown.name}</FieldError>
+      </div>
 
       <Panel>
-        <PanelStrip title="Продукты" note="вес сырой, как кладёте" />
+        <PanelStrip title="Состав" note="вес сырой, как кладёте" />
         {rows.length > 0 && (
           <ul className="divide-border divide-y">
             {rows.map((r, i) => (
@@ -245,8 +258,7 @@ function RecipeForm({
 
       {result.ok && (
         <Panel>
-          <PanelStrip title="Итого" />
-          <div className="px-3.5 pt-2 pb-1.5">
+          <Fold title="Итого" hint="на 100 г и всё блюдо">
             <table className="narrow:text-note w-full text-sm">
               <thead>
                 <tr className="text-muted text-xs">
@@ -309,13 +321,34 @@ function RecipeForm({
                 </tr>
               </tbody>
             </table>
-          </div>
+          </Fold>
         </Panel>
       )}
 
-      <WideButton icon={Check} onClick={() => void once(save)} disabled={busy}>
-        Сохранить рецепт
-      </WideButton>
+      <FormFoot
+        line={
+          showErrors && firstError ? (
+            <FootNote error>{firstError}</FootNote>
+          ) : result.ok ? (
+            <FootSum
+              label={
+                result.perServing
+                  ? `Порция, ${formatNum(result.servingG ?? 0, 0)}\u00a0г`
+                  : 'На 100\u00a0г'
+              }
+              n={result.perServing ?? result.per100g}
+            />
+          ) : (
+            <FootNote>
+              {rows.length === 0 ? 'Добавьте продукты, калории посчитаются сами' : result.error}
+            </FootNote>
+          )
+        }
+      >
+        <WideButton icon={Check} onClick={() => void once(save)} disabled={busy}>
+          Сохранить рецепт
+        </WideButton>
+      </FormFoot>
     </section>
   );
 }

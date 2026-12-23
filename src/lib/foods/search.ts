@@ -67,3 +67,20 @@ export function recentFoods(foods: Food[], limit = RECENT_LIMIT): Food[] {
 export function favoriteFoods(foods: Food[]): Food[] {
   return foods.filter((f) => f.favorite).sort((a, b) => a.name.localeCompare(b.name, 'ru'));
 }
+
+/** A shorter word that does find something: «сырники с изюмом» → «сырники», «гречневая» → «гречн». */
+export function shorterQuery(foods: Food[], query: string): string | undefined {
+  const whole = query.trim().toLowerCase();
+  const word = whole.split(/\s+/)[0] ?? '';
+  if (!/^\p{L}+$/u.test(word)) return undefined;
+  for (const part of [word, ...[5, 4, 3].map((n) => word.slice(0, n))]) {
+    if (part !== whole && part.length >= 3 && searchFoods(foods, part, 1).length > 0) return part;
+  }
+  return undefined;
+}
+
+/** The typed word as the name of a new food: «сырники с изюмом» → «Сырники с изюмом». */
+export function nameFromQuery(query: string): string {
+  const name = query.trim().replace(/\s+/g, ' ');
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}

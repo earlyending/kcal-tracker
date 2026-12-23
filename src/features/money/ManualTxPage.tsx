@@ -106,11 +106,13 @@ function ManualForm({ data, previous }: { data: MoneyData; previous?: FinTx }) {
       previous
         ? {
             text: 'Запись изменена',
+            done: true,
             actionLabel: 'Отменить',
             onAction: () => void restoreManual(db, [previous]),
           }
         : {
             text: `Записано на ${formatShortDate(date, today)}`,
+            done: true,
             actionLabel: 'Отменить',
             onAction: () => void deleteManual(db, [saved.id]),
           },
@@ -123,6 +125,7 @@ function ManualForm({ data, previous }: { data: MoneyData; previous?: FinTx }) {
     void navigate(-1);
     toast({
       text: 'Запись удалена',
+      done: true,
       actionLabel: 'Отменить',
       onAction: () => void restoreManual(db, removed),
     });

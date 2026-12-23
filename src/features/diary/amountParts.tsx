@@ -31,7 +31,7 @@ export function AmountRow({
   const step = (by: number) =>
     onChange(formatNum(Math.min(MAX_G, Math.max(0, (parseDecimal(text) ?? 0) + by))));
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="narrow:gap-1.5 flex flex-wrap items-center gap-2">
       <Button
         variant="secondary"
         size="icon"
@@ -40,7 +40,7 @@ export function AmountRow({
       >
         <Minus className="size-5" aria-hidden="true" />
       </Button>
-      <label className="narrow:w-[88px] relative w-[104px]">
+      <label className="narrow:w-[76px] relative w-[104px]">
         <input
           inputMode="decimal"
           enterKeyHint="done"
@@ -51,10 +51,10 @@ export function AmountRow({
           onFocus={(e) => e.target.select()}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-          className={cn(inputClass(invalid), 'pr-9 pl-3 text-center')}
+          className={cn(inputClass(invalid), 'narrow:pr-7 narrow:pl-2 pr-9 pl-3 text-center')}
         />
         <span
-          className="text-muted pointer-events-none absolute inset-y-0 right-4 flex items-center"
+          className="text-muted pointer-events-none narrow:right-3 absolute inset-y-0 right-4 flex items-center"
           aria-hidden="true"
         >
           {unit.suffix}
@@ -75,7 +75,10 @@ export function AmountRow({
 
 export function KcalOf({ kcal, className }: { kcal: number | undefined; className?: string }) {
   return (
-    <b className={cn('text-xl font-semibold whitespace-nowrap', className)} data-testid="dish-kcal">
+    <b
+      className={cn('narrow:text-lg text-xl font-semibold whitespace-nowrap', className)}
+      data-testid="dish-kcal"
+    >
       {kcal === undefined ? '—' : formatGrouped(kcal)}
       <small className="text-note text-muted ml-1 font-normal">ккал</small>
     </b>

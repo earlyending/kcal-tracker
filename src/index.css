@@ -150,6 +150,13 @@
   --nav-h: calc(63px + env(safe-area-inset-bottom));
   --nav-space: var(--nav-h);
 }
+/* A page with a fixed foot (FormFoot): messages stand above it, a field scrolls clear of it. */
+:root:has([data-foot]) {
+  --foot-h: 5rem;
+}
+:root:has([data-foot='line']) {
+  --foot-h: 7.125rem;
+}
 
 html,
 body,
@@ -222,6 +229,19 @@ textarea {
 }
 @utility answer-long {
   font-size: clamp(32px, calc(18vw - 23px), 50px);
+}
+
+/* The check of a message draws itself once it stands. The gap is longer than the path: no dot of the round end before it. */
+@media (prefers-reduced-motion: no-preference) {
+  .draw-check {
+    stroke-dasharray: 1 1.2;
+    animation: draw-check 300ms ease-out 120ms backwards;
+  }
+}
+@keyframes draw-check {
+  from {
+    stroke-dashoffset: 1.1;
+  }
 }
 
 /* iPhone «Уменьшение движения»: no ring/toast/dialog animations */

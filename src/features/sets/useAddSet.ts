@@ -17,6 +17,7 @@ export function useAddSet(date: string, meal: Meal) {
       const added = await addSetToDiary(db, set.id, date, meal);
       void navigate(diaryPath(date));
       toast({
+        done: true,
         text: `Добавлен набор «${set.name}» в ${mealTitle(meal).toLowerCase()}: ${added.length} шт.`,
         actionLabel: 'Отменить',
         onAction: () => void db.log.bulkDelete(added.map((e) => e.id)),

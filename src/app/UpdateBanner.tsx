@@ -21,7 +21,7 @@ export function UpdateBanner() {
     <div
       role="status"
       className="floating fixed inset-x-4 z-50 mx-auto flex min-h-12 max-w-lg items-center rounded-xl py-0.5 pr-1.5 pl-4"
-      style={{ bottom: 'calc(var(--nav-space) + 0.5rem)' }}
+      style={{ bottom: 'calc(var(--nav-space) + var(--foot-h, 0px) + 0.5rem)' }}
     >
       <span className="text-body flex-1 py-2">Доступна новая версия</span>
       <button

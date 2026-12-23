@@ -26,6 +26,8 @@ export function SearchField({
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        // «Искать»: the list is there already, the keyboard goes
+        onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
         className="placeholder:text-muted h-full min-w-0 flex-1 bg-transparent text-base outline-none!"
       />
       {aside}

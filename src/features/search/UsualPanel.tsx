@@ -154,7 +154,11 @@ export function UsualPanel({
     once(async () => {
       const copies = await copyEntries(db, { date: addDays(date, -1), meal }, { date, meal });
       void navigate(diaryPath(date));
-      toast({ text: `${title}: добавлено записей ${copies.length}`, ...undoCopy(copies) });
+      toast({
+        done: true,
+        text: `${title}: добавлено записей ${copies.length}`,
+        ...undoCopy(copies),
+      });
     });
 
   // stays here: the next food of the same meal is one press away
@@ -170,6 +174,7 @@ export function UsualPanel({
       });
       setOpenId(undefined);
       toast({
+        done: true,
         text: `${title}: ${u.food.name}, ${same ? amountOf(u) : `${formatNum(grams)}\u00a0г`}`,
         actionLabel: 'Отменить',
         onAction: () => void deleteEntries(db, [entry]),

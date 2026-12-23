@@ -1,15 +1,16 @@
-import { Plus } from 'lucide-react';
+import { BookOpenText, Layers, Plus } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
 import { db } from '../../lib/db/db';
 import { deleteSet, restoreSet, setKcal } from '../../lib/db/setRepo';
 import type { MealSet } from '../../lib/db/types';
 import { formatGrouped } from '../../lib/format';
 import { Button, WideButton } from '../../ui/button';
-import { EmptyPanel, Panel, PanelStrip } from '../../ui/Panel';
+import { Panel, PanelStrip } from '../../ui/Panel';
 import { InnerTitle } from '../../ui/ScreenTitle';
 import { SwipeRow } from '../../ui/SwipeRow';
 import { useToast } from '../../ui/Toast';
-import { diaryQuery, mealTitle, useDiaryParams } from '../diary/diaryParams';
+import { Ways } from '../../ui/Ways';
+import { diaryPath, diaryQuery, mealTitle, useDiaryParams } from '../diary/diaryParams';
 import { MealChoice } from '../diary/MealChoice';
 import { foodRowClass } from '../search/FoodRows';
 import { useAddSet, useSets } from './useAddSet';
@@ -25,6 +26,7 @@ export function SetsPage() {
     const removed = await deleteSet(db, set.id);
     if (removed) {
       toast({
+        done: true,
         text: `Удалён набор: ${set.name}`,
         actionLabel: 'Отменить',
         onAction: () => void restoreSet(db, removed),
@@ -86,12 +88,29 @@ export function SetsPage() {
         </>
       )}
       {sets?.length === 0 && (
-        <EmptyPanel>
-          Набор — несколько продуктов, которые записываются одним нажатием. Быстрее всего собрать
-          его из готового: в дневнике нажмите на название приёма, затем «В набор».
-        </EmptyPanel>
+        <Ways
+          title="Наборов пока нет"
+          ways={[
+            {
+              icon: BookOpenText,
+              tint: 'dinner',
+              title: 'Собрать из записанного приёма',
+              note: 'в дневнике нажмите на его название, затем «Сохранить как набор»',
+              to: diaryPath(date),
+            },
+            {
+              icon: Layers,
+              tint: 'dinner',
+              title: 'Новый набор',
+              note: 'несколько продуктов, которые записываются одним нажатием',
+              to: `/set/new${diaryQuery(date, meal)}`,
+            },
+          ]}
+        />
       )}
-      <WideButton to={`/set/new${diaryQuery(date, meal)}`}>Новый набор</WideButton>
+      {sets && sets.length > 0 && (
+        <WideButton to={`/set/new${diaryQuery(date, meal)}`}>Новый набор</WideButton>
+      )}
     </section>
   );
 }

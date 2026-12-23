@@ -152,9 +152,15 @@ export function LastDays({
       <LowLine
         to={diaryPath(day.date)}
         title={
-          day.date === today
-            ? 'Сегодня'
-            : `${weekday(day.date)}, ${formatLongDate(day.date, today)}`
+          day.date === today ? (
+            'Сегодня'
+          ) : (
+            <>
+              {/* at 320 px the word «перебор» needs the room more */}
+              <span className="narrow:hidden">{weekday(day.date)}, </span>
+              {formatLongDate(day.date, today)}
+            </>
+          )
         }
         {...(kcal === undefined
           ? { hint: 'нет записей' }

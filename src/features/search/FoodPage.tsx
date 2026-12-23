@@ -1,9 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { CopyPlus, Pencil, Star, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { db } from '../../lib/db/db';
-import { addFoodEntry, setFavorite } from '../../lib/db/diaryRepo';
+import { addFoodEntry, entriesForDay, setFavorite } from '../../lib/db/diaryRepo';
 import { deleteRecipe, restoreRecipe } from '../../lib/db/recipeRepo';
 import type { Food } from '../../lib/db/types';
 import { isBuiltInRecipeFood } from '../../lib/foods/builtinRecipes';
@@ -13,24 +13,29 @@ import {
   gramsFromServings,
   qualityFlag,
   scaleNutrients,
+  sumEntries,
 } from '../../lib/nutrition/entries';
 import { Button, WideButton } from '../../ui/button';
 import { inputClass } from '../../ui/buttonVariants';
 import { cn } from '../../ui/cn';
 import { Segmented, Warning } from '../../ui/controls';
 import { Fold, TrayText } from '../../ui/Fold';
+import { FormFoot } from '../../ui/FormFoot';
 import { LowLine } from '../../ui/Line';
 import { Menu, MenuItem, MenuLink, MenuSeparator } from '../../ui/menu';
 import { EmptyPanel, Panel } from '../../ui/Panel';
 import { InnerTitle } from '../../ui/ScreenTitle';
 import { useToast } from '../../ui/Toast';
+import { revealFirstError } from '../../ui/scroll';
 import { useOnce } from '../../ui/useOnce';
 import { AmountRow, MacroTrio, type AmountUnit } from '../diary/amountParts';
+import { AfterThis } from '../diary/AfterThis';
 import { DayNote } from '../diary/DayNote';
-import { diaryPath, diaryQuery, mealTitle, useDiaryParams } from '../diary/diaryParams';
+import { diaryPath, diaryQuery, useDiaryParams, writeLabel } from '../diary/diaryParams';
 import { MealChoice } from '../diary/MealChoice';
 import { NutrientRow } from '../diary/nutrientsView';
 import { useFood } from '../foods/useFoods';
+import { useDayNorms } from '../health/useDayNorms';
 
 type Unit = 'g' | 'serving' | 'ml';
 
@@ -99,6 +104,7 @@ function FoodCard({ food }: { food: Food }) {
       void navigate(-1);
       if (removed) {
         toast({
+          done: true,
           text: `Удалён рецепт: ${food.name}`,
           actionLabel: 'Отменить',
           onAction: () => void restoreRecipe(db, removed),
@@ -109,6 +115,7 @@ function FoodCard({ food }: { food: Food }) {
     await db.foods.delete(food.id);
     void navigate(-1);
     toast({
+      done: true,
       text: `Удалён: ${food.name}`,
       actionLabel: 'Отменить',
       onAction: () => void db.foods.put(food),
@@ -117,7 +124,10 @@ function FoodCard({ food }: { food: Food }) {
   const params = useDiaryParams();
   const [meal, setMeal] = useState(params.meal);
   const [unit, setUnit] = useState<Unit>('g');
-  const [amount, setAmount] = useState('100');
+  const [search] = useSearchParams();
+  // the amount typed in «Обычно» comes along
+  const brought = parseDecimal(search.get('grams') ?? '');
+  const [amount, setAmount] = useState(brought && brought > 0 ? formatNum(brought) : '100');
   const [servingIndex, setServingIndex] = useState(0);
   const [error, setError] = useState<string>();
 
@@ -140,6 +150,7 @@ function FoodCard({ food }: { food: Food }) {
   async function add() {
     if (grams <= 0) {
       setError('Укажите количество больше нуля');
+      revealFirstError();
       return;
     }
     await addFoodEntry(db, {
@@ -153,6 +164,16 @@ function FoodCard({ food }: { food: Food }) {
   }
 
   const query = diaryQuery(params.date, meal);
+  const norms = useDayNorms(params.date, params.today);
+  const day = useLiveQuery(async () => {
+    const entries = await entriesForDay(db, params.date);
+    return {
+      eaten: sumEntries(entries.map((e) => ({ per100g: e.snapshot.per100g, grams: e.grams })))
+        .values.kcal,
+    };
+  }, [params.date]);
+  // together with the norms, so that nothing jumps under the finger
+  if (!day || norms.status !== 'ready') return null;
   return (
     <section className="flex flex-col gap-2.5">
       <div>
@@ -236,16 +257,28 @@ function FoodCard({ food }: { food: Food }) {
           )}
           <MacroTrio n={portion} />
         </div>
+        {norms.result?.ok && (
+          <div className="px-3.5 pt-2.5 pb-3">
+            <AfterThis
+              eaten={day.eaten}
+              adding={portion.kcal}
+              target={norms.result.norms.values.kcal}
+              meal={meal}
+            />
+          </div>
+        )}
       </Panel>
 
       <MealChoice value={meal} onChange={setMeal} />
 
-      <Panel label="Пищевая ценность">
+      <Panel>
         <div className="px-3.5 pt-2.5 pb-1.5">
           <table className="w-full text-sm">
             <thead>
               <tr className="text-muted text-note">
-                <th className="pb-1.5 text-left font-normal" />
+                <th className="text-text pb-1.5 text-left text-sm font-semibold">
+                  Пищевая ценность
+                </th>
                 <th className="pb-1.5 text-right font-normal">на 100 г</th>
                 <th className="pb-1.5 text-right font-normal">на {formatNum(grams, 0)} г</th>
               </tr>
@@ -337,16 +370,12 @@ function FoodCard({ food }: { food: Food }) {
         </p>
       )}
 
-      {/* always in reach: it stands above the bottom bar while the page scrolls */}
-      <div
-        className="bg-bg sticky z-10 -mx-1 grid gap-1 px-1 pt-2 pb-1"
-        style={{ bottom: '-0.25rem' }}
-      >
-        <DayNote date={params.date} today={params.today} />
+      <FormFoot>
+        <DayNote date={params.date} today={params.today} className="" />
         <WideButton onClick={() => void once(add)} disabled={busy}>
-          Записать в {mealTitle(meal).toLowerCase()}
+          {writeLabel(meal, grams > 0 ? portion.kcal : undefined)}
         </WideButton>
-      </div>
+      </FormFoot>
     </section>
   );
 }
@@ -368,13 +397,7 @@ function FoodAction({ food, query }: { food: Food; query: string }) {
   if (food.source === 'custom') {
     return <LowLine icon={Pencil} title="Изменить продукт" to={`/food/${id}/edit`} />;
   }
-  return (
-    <LowLine
-      icon={CopyPlus}
-      title="Сделать своим, чтобы поправить"
-      to={`/food/new${query}&from=${id}`}
-    />
-  );
+  return <LowLine icon={CopyPlus} title="Сделать свою копию" to={`/food/new${query}&from=${id}`} />;
 }
 
 /** Ingredients of a recipe, shown on its card. */

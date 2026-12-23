@@ -73,7 +73,7 @@ export function DataPage() {
     setPending(undefined);
     if (outcome === 'cancelled') return;
     if (isBackup) await rememberBackup();
-    toast({ text: outcome === 'shared' ? 'Готово' : `Файл сохранён: ${file.name}` });
+    toast({ text: outcome === 'shared' ? 'Готово' : `Файл сохранён: ${file.name}`, done: true });
   }
 
   async function exportJson() {
@@ -122,6 +122,7 @@ export function DataPage() {
       setIncoming(undefined);
       toast({
         text: 'Данные восстановлены из копии',
+        done: true,
         actionLabel: 'Вернуть как было',
         onAction: () => void restoreBackup(db, before),
         timeoutMs: RESTORE_UNDO_MS,

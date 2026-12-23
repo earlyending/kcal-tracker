@@ -83,7 +83,8 @@ export function CapitalSection({
     setBusy(true);
     try {
       const state = await updatePrices(db, today);
-      toast({ text: state.failed.length > 0 ? failedText(state) : 'Цены обновлены' });
+      const failed = state.failed.length > 0;
+      toast({ text: failed ? failedText(state) : 'Цены обновлены', done: !failed });
     } catch {
       toast({ text: 'Не удалось обновить цены. Попробуйте ещё раз.' });
     } finally {

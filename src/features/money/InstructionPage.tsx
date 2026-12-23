@@ -55,6 +55,7 @@ function Instruction({ data }: { data: MoneyData }) {
     setDraft(next);
     toast({
       text,
+      done: true,
       actionLabel: 'Отменить',
       onAction: () => void store(before).then((ok) => ok && setDraft(undefined)),
     });
@@ -69,7 +70,7 @@ function Instruction({ data }: { data: MoneyData }) {
       return;
     }
     if (changed) await save('Правила сохранены, инструкция скопирована');
-    else toast({ text: 'Инструкция скопирована. Вставьте её в чат с Claude.' });
+    else toast({ text: 'Инструкция скопирована. Вставьте её в чат с Claude.', done: true });
   }
 
   return (

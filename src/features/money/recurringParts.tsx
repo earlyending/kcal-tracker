@@ -40,6 +40,7 @@ export function useRecurringSheet(ctx: TxContext) {
     void changeHidden((keys) => [...keys, r.key]);
     toast({
       text: `Убрано из регулярных: ${r.name}`,
+      done: true,
       actionLabel: 'Отменить',
       onAction: () => void changeHidden((keys) => keys.filter((k) => k !== r.key)),
     });

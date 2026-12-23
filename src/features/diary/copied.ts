@@ -12,6 +12,7 @@ export const undoCopy = (copies: LogEntry[]) => ({
 export function copiedToast(copies: LogEntry[], target: string, today: string) {
   if (copies.length === 0) return { text: 'Копировать нечего: записей нет' };
   return {
+    done: true,
     text: `Скопировано записей: ${copies.length} → ${formatDayTitle(target, today)}`,
     ...undoCopy(copies),
   };

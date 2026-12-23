@@ -60,6 +60,7 @@ export function useImporter() {
       setIncoming(undefined);
       toast({
         text: `Сохранено: новых операций ${record.added}`,
+        done: true,
         // the copy on the phone is older than what has just come
         actionLabel: 'Сохранить копию',
         onAction: () => void navigate('/profile/data'),

@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Food } from '../db/types';
-import { favoriteFoods, matchScore, normalize, recentFoods, searchFoods } from './search';
+import {
+  favoriteFoods,
+  matchScore,
+  nameFromQuery,
+  normalize,
+  recentFoods,
+  searchFoods,
+  shorterQuery,
+} from './search';
 
 const food = (name: string, extra: Partial<Food> = {}): Food => ({
   id: name,
@@ -90,5 +98,21 @@ describe('recent and favourites', () => {
       food('В'),
     ]);
     expect(f.map((x) => x.name)).toEqual(['А', 'Б']);
+  });
+});
+
+describe('nothing found', () => {
+  it('a shorter word is offered only if it finds something', () => {
+    expect(searchFoods(base, 'гречка с грибами')).toEqual([]);
+    expect(shorterQuery(base, 'Гречка с грибами')).toBe('гречка');
+    expect(shorterQuery(base, 'гречишная')).toBe('греч');
+    expect(shorterQuery(base, 'хачапури')).toBeUndefined();
+    expect(shorterQuery(base, '4600000')).toBeUndefined();
+    expect(shorterQuery(base, ' ')).toBeUndefined();
+  });
+
+  it('the typed word becomes a name', () => {
+    expect(nameFromQuery('  сырники  с изюмом ')).toBe('Сырники с изюмом');
+    expect(nameFromQuery('')).toBe('');
   });
 });

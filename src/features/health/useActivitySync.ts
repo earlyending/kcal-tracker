@@ -40,7 +40,7 @@ export function useActivitySync() {
     }
     setState({ kind: 'saved', days: parsed.days.length });
     setManual(false);
-    toast({ text: `Активность обновлена: дней — ${parsed.days.length}` });
+    toast({ text: `Активность обновлена: дней — ${parsed.days.length}`, done: true });
     return true;
   }
 
