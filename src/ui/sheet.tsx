@@ -41,7 +41,7 @@ export function Sheet({
             </div>
             <Dialog.Close
               aria-label="Закрыть"
-              className="text-muted active:bg-surface-2 -mt-1.5 -mr-1.5 inline-flex size-11 shrink-0 items-center justify-center rounded-full"
+              className="text-muted active:bg-raised -mt-1.5 -mr-1.5 inline-flex size-11 shrink-0 items-center justify-center rounded-full"
             >
               <X className="size-5" aria-hidden="true" />
             </Dialog.Close>

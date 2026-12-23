@@ -1,0 +1,101 @@
+import { TrendingDown, TrendingUp } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { cn } from './cn';
+
+/** How a sum changed, at the right edge above it: «на 8 % меньше, чем к 22 ноября». */
+export function Change({
+  up,
+  good,
+  children,
+}: {
+  up: boolean;
+  /** Green arrow; otherwise yellow */
+  good: boolean;
+  children: ReactNode;
+}) {
+  const Arrow = up ? TrendingUp : TrendingDown;
+  return (
+    <span className="flex items-center gap-[5px]">
+      <Arrow
+        aria-hidden="true"
+        className={cn('narrow:hidden size-[18px] shrink-0', good ? 'text-ok' : 'text-warning')}
+      />
+      {children}
+    </span>
+  );
+}
+
+/**
+ * The answer of a screen, one phrase in large type: «Осталось 962 из 2 150». Below it its row of segments
+ * with the cells that explain the colours. Long numbers get smaller type, so that the limit stays beside them.
+ */
+export function Answer({
+  label,
+  side,
+  value,
+  after,
+  sum,
+  over,
+  afterOver,
+  aside,
+  row,
+  cells,
+  testId,
+}: {
+  /** «Осталось, ккал» */
+  label: string;
+  /** At the right edge above the number: <Change> or a few words */
+  side?: ReactNode;
+  value: string;
+  /** «из 2 150» */
+  after?: string;
+  /** Money */
+  sum?: boolean;
+  /** Past the goal: the number is red */
+  over?: boolean;
+  /** Only the limit is red (money spent over the limit) */
+  afterOver?: boolean;
+  /** One round button at the right edge */
+  aside?: ReactNode;
+  /** <Segments size="main"> */
+  row?: ReactNode;
+  /** <Cells> */
+  cells?: ReactNode;
+  testId?: string;
+}) {
+  const long = value.length > 8;
+  const size = long ? 'answer-long' : sum || value.length > 6 ? 'answer-sum' : 'answer-day';
+  return (
+    <section aria-label={label}>
+      <p className="text-muted narrow:text-note narrow:gap-2 flex justify-between gap-3 text-sm whitespace-nowrap">
+        <span className={cn(over && 'text-text font-semibold')}>{label}</span>
+        {side && <span className="text-text narrow:tracking-[-0.02em] min-w-0">{side}</span>}
+      </p>
+      <p
+        className={cn(
+          'flex items-baseline gap-2.5 whitespace-nowrap',
+          long && !aside && 'flex-wrap',
+        )}
+      >
+        <b className={cn('answer', size, over && 'text-danger')} data-testid={testId}>
+          {value}
+        </b>
+        {after && (
+          <span className={cn('text-lg', afterOver ? 'text-danger' : 'text-muted')}>{after}</span>
+        )}
+        {aside && <span className="-mr-3 ml-auto self-center">{aside}</span>}
+      </p>
+      {(row || cells) && (
+        <div
+          className={cn(
+            'panel surface-card divide-border divide-y overflow-clip rounded-xl',
+            size === 'answer-day' ? 'mt-2' : 'mt-3',
+          )}
+        >
+          {row && <div className="px-3.5 pt-3 pb-2.5">{row}</div>}
+          {cells}
+        </div>
+      )}
+    </section>
+  );
+}

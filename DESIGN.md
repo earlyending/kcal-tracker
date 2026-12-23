@@ -61,7 +61,7 @@ colors:
   carbs: "#3FCFE4"
   water: "#33B1F5"
 typography:
-  answer: { fontFamily: "Golos Text Variable, -apple-system, system-ui, sans-serif", fontSize: 74px, fontWeight: 600, lineHeight: 1 }
+  answer: { fontFamily: "Golos Text Variable, -apple-system, system-ui, sans-serif", fontSize: 74px, fontWeight: 500, lineHeight: 1 }
   title: { fontSize: 24px, fontWeight: 600 }
   control: { fontSize: 16px, fontWeight: 500 }
   body: { fontSize: 15px, fontWeight: 400 }
@@ -90,7 +90,7 @@ Until the last screen is moved, screens not yet rebuilt keep their old structure
 2. **Three heights:** 18 px for the main row of a screen, 14 px for a row in a panel, 10 px in a list.
 3. **One colour is one thing** on every screen: segment, icon and cell share it. Colours stand side by side in whole segments. What is left is dark (`#393941`, 1.6:1 against the panel).
 4. **Under the main row stand equal cells**, its legend, in one 44 px line: icon and number. The names stand in the list below. Four at most; on «Траты» the shares of the top three and a grey «Другое», the sums are in the list. «100 %» makes its cell wider, it never touches the border. On «Капитал» and «Профиль» no list names the groups, so the name stands under the number (58 px). The choice of a meal on «Добавить» is the same line with icon and name. On «Бюджет» the row is one grey, because it answers only how much is left.
-5. **Past the goal:** every colour keeps its full length, a 4 px gap marks the goal, a 2 px red line runs under the excess. No line where more is fine (protein, up to 5 % of fat and carbs). In «Разбор трат» the line is white: nothing is red there. The goal of its rows is the dearest of the three past months, and all numbers of a row use this one base.
+5. **Past the goal:** every colour keeps its full length, a 4 px gap marks the goal, a 2 px red line runs under the excess. Far over the goal the row stops at 60 segments and shrinks in proportion, the words tell the rest. No line where more is fine (protein, up to 5 % of fat and carbs). In «Разбор трат» the line is white: nothing is red there. The goal of its rows is the dearest of the three past months, and all numbers of a row use this one base.
 6. **Rounding:** whatever exists has at least one segment, zero has none; one stays dark while something is left; the list repeats the count of the main row; shares make exactly 100 %.
 7. **Protein, fat, carbs:** pink, lime, cyan, one row each (in the food rows the letters Б Ж У are grey), and one answer in words: «ещё 42 г», «норма есть, +4 г», «на 19 г больше». Where a day is over (averages, vitamins, months) the answer is «**134** из 140 г», without a difference and without percent. Eaten grams of the diary: «За день» under the meals.
 8. **Top of a screen:** a title of 24 px with its date in second colour and arrows at the right («Сегодня 23 декабря», «Декабрь данные по 22 дек»; the year only if it is not this one), the answer in large type, its row with cells, one wide action button if there is a daily action. The answer is one phrase: «Осталось 962 из 2 150», «Потрачено 86 400 ₽ из 110 000 ₽», «Осталось 23 600 ₽ из 110 000 ₽», «В среднем за день 2 113 из 2 150», «Вес 87,5 кг, цель 86», «Калории в норме 5 из 7 дней». For money the change stands above it at the right edge. Over the limit «из 80 000 ₽» is red and the first low line says «Сверх лимита +6 400 ₽». A comparison names its days: «на 8 % меньше, чем к 22 ноября», for a finished month «чем в ноябре». The blocks of the diary stand at the same place in every hour.
@@ -104,7 +104,7 @@ Until the last screen is moved, screens not yet rebuilt keep their old structure
 
 ## Tokens
 
-- **Ground:** page `#0a0a0b`, panel `#131316`, pressed `#1e1e23`, raised `#25252b`, line `#29292f`, control edge `#3a3a42`, dark segment `#393941`.
+- **Ground:** page `#0a0a0b`, panel `#131316`, pressed `#1e1e23`, raised `#25252b`, line `#29292f`, control edge `#3a3a42` (in a tray `#4a4a54`), dark segment `#393941`.
 - **Text:** main `#f3f3f5`, second `#a6a6b0`, axis `#8c8c97`. Dark ink on colour `#0a0a0b`.
 - **Meaning:** action `#5b9dff`, good and income `#3ecb8b`, warning `#f5be33`, over `#ff6a60`, spent by months `#b9b9c4`.
 - **Macros:** protein `#f062b0`, fat `#97c92a`, carbs `#3fcfe4`.
@@ -112,7 +112,7 @@ Until the last screen is moved, screens not yet rebuilt keep their old structure
 - **Categories:** home `#8b87f5`, food `#f2bc38`, cafe `#f0582e`, transport `#2f9bea`, health `#f2557f`, clothes `#1fc2a8`, gifts `#b45ceb`, subscriptions `#8fa3c0`.
 - **Assets:** rouble `#4680f0`, dollar `#9cc2ff`, USDT `#16b08e`, bitcoin `#f0902e`, ether `#9a7ff5`.
 - **Water:** `#33b1f5` (icon, segments, the plus of «+250»). The sea and its waves are gone.
-- **Type, Golos Text, tabular figures:** answer 52–74 (money 40–58, from 100 000 smaller, so that the limit stays beside it), panel number 23, title 24, limit beside the answer 18, control and every sum 16, text 15, label 14, note 13, axis and tab bar 12. Weights 400, 500, 600.
+- **Type, Golos Text, tabular figures:** answer 52–74 (money 40–58, from 100 000 smaller, so that the limit stays beside it), panel number 23, title 24, limit beside the answer 18, control and every sum 16, text 15, label 14, note 13, axis and tab bar 12. Weights 400, 500, 600; the answer is 500.
 - **Radii:** panel 16; anything pressed or filled is fully round. **Lines:** 1 px panels, 2 px mark under the excess. Icons 1.6, tab bar 1.7.
 - **Space:** page 16, between panels 10, inside 14, names 48 from the edge of a panel, target 44. Strip of a panel 44. Rows: 46 one line, 50 two lines, 52 with segments below the name, 44 a day of the week. Sums end 14 from the edge of a panel, 40 if an arrow right follows.
 - **Arrows:** right 18 at the edge, down 16 right after the name (18 after a title), back and forth in the head 22.
@@ -131,4 +131,4 @@ Until the last screen is moved, screens not yet rebuilt keep their old structure
 ## Bottom bar
 
 Five drawings of one weight on a 24 grid, shown at 26. At rest an outline in second text colour; open tab: the same shape filled white, bold label. No line above, no tint.
-«Добавить» is a 34 px blue disc: the most frequent action. It is never "active".
+«Добавить» is a 34 px blue disc: the most frequent action. The disc never changes, on its own screen only the label is white and bold.

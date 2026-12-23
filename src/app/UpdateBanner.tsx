@@ -20,20 +20,20 @@ export function UpdateBanner() {
   return (
     <div
       role="status"
-      className="surface-card fixed inset-x-3 z-50 mx-auto flex max-w-lg items-center gap-3 rounded-xl p-3 pl-4"
+      className="floating fixed inset-x-4 z-50 mx-auto flex min-h-12 max-w-lg items-center rounded-xl py-0.5 pr-1.5 pl-4"
       style={{ bottom: 'calc(var(--nav-space) + 0.5rem)' }}
     >
-      <span className="flex-1 text-sm">Доступна новая версия</span>
+      <span className="text-body flex-1 py-2">Доступна новая версия</span>
       <button
         type="button"
-        className="text-muted px-2 py-2 text-sm"
+        className="text-muted active:bg-edge text-body min-h-11 shrink-0 rounded-full px-3 font-medium"
         onClick={() => setNeedRefresh(false)}
       >
         Позже
       </button>
       <button
         type="button"
-        className="bg-primary text-on-primary active:bg-primary-hover min-h-9 rounded-full px-4 text-sm font-medium"
+        className="text-accent active:bg-edge text-body min-h-11 shrink-0 rounded-full px-3 font-medium"
         onClick={() => void updateServiceWorker(true)}
       >
         Обновить

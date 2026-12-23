@@ -241,11 +241,20 @@ export function SearchPage() {
         />
       </div>
       <div className="mb-3 grid grid-cols-2 gap-2">
-        <ButtonLink to={`/scan${diaryQuery(date, meal)}`} size="lg">
+        <ButtonLink
+          to={`/scan${diaryQuery(date, meal)}`}
+          size="lg"
+          className="narrow:px-2 narrow:text-sm"
+        >
           <ScanBarcode className="size-5" aria-hidden="true" />
           Сканировать
         </ButtonLink>
-        <ButtonLink to={`/food/new${diaryQuery(date, meal)}`} size="lg" variant="outline">
+        <ButtonLink
+          to={`/food/new${diaryQuery(date, meal)}`}
+          size="lg"
+          variant="outline"
+          className="narrow:px-2 narrow:text-sm"
+        >
           <PencilLine className="size-5" aria-hidden="true" />
           Свой продукт
         </ButtonLink>

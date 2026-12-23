@@ -9,8 +9,8 @@ import pkg from './package.json' with { type: 'json' };
 const BASE = '/kcal-tracker/';
 
 export const THEME = {
-  background: '#09090b',
-  theme: '#09090b',
+  background: '#0a0a0b',
+  theme: '#0a0a0b',
 };
 
 export default defineConfig({

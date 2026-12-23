@@ -107,7 +107,7 @@ export function WaterCard({ date, goalMl }: { date: string; goalMl: number }) {
               aria-hidden="true"
               className={cn(
                 'size-6 flex-1 transition-colors',
-                filled ? 'fill-sky-400 text-sky-300' : 'text-input',
+                filled ? 'fill-water text-water' : 'text-axis',
               )}
             />
           );

@@ -1,28 +1,30 @@
-import {
-  ChartNoAxesColumn,
-  NotebookText,
-  Plus,
-  UserRound,
-  Wallet,
-  type LucideIcon,
-} from 'lucide-react';
+import type { ComponentType } from 'react';
 import { NavLink } from 'react-router';
 import { cn } from '../ui/cn';
+import { BOTTOM_BAR_ID } from '../ui/scroll';
+import { AddIcon, DiaryIcon, MoneyIcon, ProfileIcon, StatsIcon } from './barIcons';
 
-type Tab = { to: string; label: string; icon: LucideIcon; end?: boolean };
+type Tab = {
+  to: string;
+  label: string;
+  /** Without it the tab is «Добавить»: a disc that never looks open */
+  icon?: ComponentType<{ filled: boolean }>;
+  end?: boolean;
+};
 
 const TABS: Tab[] = [
-  { to: '/', label: 'Дневник', icon: NotebookText, end: true },
-  { to: '/add', label: 'Добавить', icon: Plus },
-  { to: '/stats', label: 'Статистика', icon: ChartNoAxesColumn },
-  { to: '/money', label: 'Деньги', icon: Wallet },
-  { to: '/profile', label: 'Профиль', icon: UserRound },
+  { to: '/', label: 'Дневник', icon: DiaryIcon, end: true },
+  { to: '/add', label: 'Добавить' },
+  { to: '/stats', label: 'Статистика', icon: StatsIcon },
+  { to: '/money', label: 'Деньги', icon: MoneyIcon },
+  { to: '/profile', label: 'Профиль', icon: ProfileIcon },
 ];
 
-/** Full-width iOS tab bar (DESIGN.md «Tab bar»): top hairline, safe area below, tinted pill on the active tab. */
+/** Bottom bar (DESIGN.md): own drawings, an outline at rest, filled white when open. Safe area below. */
 export function BottomNav() {
   return (
     <nav
+      id={BOTTOM_BAR_ID}
       aria-label="Основная навигация"
       className="bg-bg border-border absolute inset-x-0 bottom-0 z-40 border-t"
       style={{
@@ -31,7 +33,7 @@ export function BottomNav() {
         paddingRight: 'env(safe-area-inset-right)',
       }}
     >
-      <div className="mx-auto flex h-14 max-w-lg items-stretch">
+      <div className="mx-auto flex h-[62px] max-w-lg items-stretch px-1.5">
         {TABS.map(({ to, label, icon: Icon, end }) => (
           <NavLink
             key={to}
@@ -39,26 +41,21 @@ export function BottomNav() {
             end={end}
             className={({ isActive }) =>
               cn(
-                'flex flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors',
-                isActive ? 'text-text' : 'text-muted',
+                'group active:text-text flex flex-auto flex-col items-center justify-end gap-1 pb-2 text-xs leading-[1.2] font-medium transition-colors duration-150',
+                isActive ? 'text-text font-semibold' : 'text-muted',
               )
             }
           >
             {({ isActive }) => (
               <>
+                {Icon ? <Icon filled={isActive} /> : <AddIcon />}
+                {/* the place of the bold label is always kept, so the bar does not move between tabs */}
                 <span
-                  className={cn(
-                    'flex h-7 w-14 items-center justify-center rounded-full transition-colors',
-                    isActive && 'bg-accent/15 text-accent',
-                  )}
+                  data-label={label}
+                  className="grid justify-items-center after:invisible after:h-0 after:overflow-hidden after:font-semibold after:content-[attr(data-label)]"
                 >
-                  <Icon
-                    className="size-6"
-                    style={isActive ? { strokeWidth: 2 } : undefined}
-                    aria-hidden="true"
-                  />
+                  {label}
                 </span>
-                {label}
               </>
             )}
           </NavLink>

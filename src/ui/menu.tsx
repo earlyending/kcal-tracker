@@ -5,7 +5,7 @@ import { Link } from 'react-router';
 import { cn } from './cn';
 
 /**
- * shadcn/ui-style «⋯» menu (Radix DropdownMenu): opens above other content, closes on outside tap,
+ * «⋯» menu (Radix DropdownMenu): opens above other content, closes on outside tap,
  * keyboard accessible. Items are role="menuitem".
  */
 export function Menu({
@@ -25,7 +25,7 @@ export function Menu({
           <button
             type="button"
             aria-label={label}
-            className="text-muted active:bg-surface-2 data-[state=open]:bg-surface-2 data-[state=open]:text-text inline-flex size-11 items-center justify-center rounded-full"
+            className="text-muted active:bg-raised data-[state=open]:bg-raised data-[state=open]:text-text inline-flex size-11 items-center justify-center rounded-full"
           >
             <Ellipsis className="size-5" aria-hidden="true" />
           </button>
@@ -36,7 +36,7 @@ export function Menu({
           align="end"
           sideOffset={4}
           collisionPadding={12}
-          className="surface-card data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 z-50 min-w-56 rounded-xl p-1"
+          className="floating data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 z-50 min-w-56 rounded-xl p-1"
         >
           {children}
         </DropdownMenu.Content>
@@ -47,7 +47,7 @@ export function Menu({
 
 const itemClass = (destructive?: boolean) =>
   cn(
-    'flex min-h-11 cursor-default items-center gap-3 rounded-md px-3 text-[15px] outline-none select-none data-[highlighted]:bg-surface-2 [&_svg]:size-4 [&_svg]:shrink-0',
+    'flex min-h-11 cursor-default items-center gap-3 rounded-md px-3 text-body outline-none select-none data-[highlighted]:bg-edge [&_svg]:size-5 [&_svg]:shrink-0',
     destructive ? 'text-danger [&_svg]:text-danger' : 'text-text [&_svg]:text-muted',
   );
 
@@ -90,5 +90,5 @@ export function MenuLink({
 }
 
 export function MenuSeparator() {
-  return <DropdownMenu.Separator className="bg-border -mx-1 my-1 h-px" />;
+  return <DropdownMenu.Separator className="bg-edge -mx-1 my-1 h-px" />;
 }

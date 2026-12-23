@@ -355,7 +355,8 @@ describe('data page', () => {
     expect(await screen.findByText(/ещё не было/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Сохранить копию' }));
     expect(await screen.findByText(/Файл сохранён: tracker-backup-/)).toBeInTheDocument();
-    expect(screen.queryByText(/ещё не было/)).not.toBeInTheDocument();
+    // the date comes from a live query, a moment after the message
+    await waitFor(() => expect(screen.queryByText(/ещё не было/)).not.toBeInTheDocument());
     const text = await (created[0] as Blob).text();
     expect(JSON.parse(text)).toMatchObject({ app: 'kcal-tracker', format: 5 });
   });

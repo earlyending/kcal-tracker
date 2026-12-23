@@ -1,75 +1,144 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
-/* Inter (variable), shipped with the app: works offline, no external servers. Latin + Cyrillic only. */
+/*
+ * Golos Text (variable, OFL), shipped with the app: works offline, no external servers.
+ * Latin holds the digits, «−», «×» and the tabular figures, Latin-ext holds «₽».
+ * The package leaves «≥ ≤ ≈ →» out: they come from a 2 kB subset of the same font (src/assets/fonts).
+ */
 @font-face {
-  font-family: 'Inter Variable';
+  font-family: 'Golos Text Variable';
   font-style: normal;
   font-display: swap;
-  font-weight: 100 900;
-  src: url('@fontsource-variable/inter/files/inter-cyrillic-wght-normal.woff2')
+  font-weight: 400 900;
+  src: url('@fontsource-variable/golos-text/files/golos-text-cyrillic-wght-normal.woff2')
     format('woff2-variations');
   unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }
 @font-face {
-  font-family: 'Inter Variable';
+  font-family: 'Golos Text Variable';
   font-style: normal;
   font-display: swap;
-  font-weight: 100 900;
-  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2')
+  font-weight: 400 900;
+  src: url('@fontsource-variable/golos-text/files/golos-text-latin-ext-wght-normal.woff2')
+    format('woff2-variations');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+1EF2-1EFF,
+    U+20A0-20AB, U+20AD-20C0;
+}
+@font-face {
+  font-family: 'Golos Text Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 900;
+  src: url('@fontsource-variable/golos-text/files/golos-text-latin-wght-normal.woff2')
     format('woff2-variations');
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
-
-/*
- * Design tokens: shadcn/ui «Zinc» dark + a small dark-blue accent.
- * Source of truth for the rules: DESIGN.md (owner decisions A/A, 2026-12-17).
- * Colour goes to data (macros, status, charts), the primary action and category icons
- * (IconTile: each section has its own hue, owner request 2026-12-17).
- * No gradients, glows, coloured shadows or background blur.
- */
-@theme {
-  --font-sans: 'Inter Variable', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-
-  --color-bg: #09090b; /* zinc-950: page, tab bar, inputs */
-  --color-surface: #1c1c20; /* cards, menus, dialogs: a clear step above the page */
-  --color-surface-2: #2c2c31; /* secondary buttons, tracks, segment track */
-  --color-border: #2f2f35; /* card borders, dividers */
-  --color-input: #6a6a73; /* input and outline-button borders: 3.7:1 on bg, 3.2:1 on surface (WCAG 1.4.11) */
-  --color-text: #fafafa; /* zinc-50 */
-  --color-muted: #a1a1aa; /* zinc-400: secondary text */
-
-  --color-primary: #e4e4e7; /* zinc-200: the primary button (shadcn standard) */
-  --color-primary-hover: #d4d4d8; /* zinc-300: pressed */
-  --color-on-primary: #18181b; /* text on primary (14:1) */
-  --color-accent: #8aa0e0; /* blue tint: links, active tab, focus (7.7:1 on bg) */
-  --color-chart: #6b86d6; /* kcal series (validated for the dark card) */
-
-  --color-income: #27a983; /* earnings next to spending (chart) in the money chart; pair validated */
-
-  /* Macros: own hues, validated together on the card (dataviz validator, dark mode) */
-  --color-protein: #5b9cf5;
-  --color-fat: #d08528;
-  --color-carbs: #27a983;
-
-  --color-danger: #f87171;
-  --color-ok: #4ade80;
-  --color-warning: #fbbf24;
-  --color-ring: #8aa0e0;
-
-  /* iOS 26 / macOS-like shapes (owner request 2026-12-17): buttons, inputs and switches are
-     capsules (rounded-full); md = 12 px (menu rows), lg = 18 px (tiles, calendar),
-     xl = 26 px (cards, menus, dialogs) */
-  --radius-md: 0.75rem;
-  --radius-lg: 1.125rem;
-  --radius-xl: 1.625rem;
+@font-face {
+  font-family: 'Golos Text Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 900;
+  src: url('./assets/fonts/golos-text-math.woff2') format('woff2-variations');
+  unicode-range: U+2192, U+2248, U+2264-2265;
 }
 
-/* Full-width bottom tab bar: its height is shared by the page padding, toasts and banners. */
+/* The smallest phones (iPhone SE, or a larger one with display zoom) */
+@custom-variant narrow (@media (width <= 360px));
+
+/*
+ * Design tokens of «Пульт». Source of truth: DESIGN.md. One colour is one thing on every screen.
+ * `static`: the rows of segments pick their colours by name at run time (src/ui/tint.ts).
+ */
+@theme static {
+  --font-sans: 'Golos Text Variable', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-weight-bold: 600; /* the heaviest weight of the design */
+
+  /* Ground */
+  --color-bg: #0a0a0b; /* page, bottom bar, inputs */
+  --color-surface: #131316; /* panels, dialogs */
+  --color-pressed: #1e1e23; /* a pressed row, an open tray */
+  --color-raised: #25252b; /* buttons, menus, messages */
+  --color-border: #29292f; /* panel borders, dividers */
+  --color-edge: #3a3a42; /* borders of controls, a pressed button */
+  --color-edge-tray: #4a4a54; /* the same border on the lighter ground of a tray */
+  --color-segment: #393941; /* what is left in a row of segments, tracks */
+
+  /* Text */
+  --color-text: #f3f3f5;
+  --color-muted: #a6a6b0;
+  --color-axis: #8c8c97; /* axes, arrows, hints in fields */
+  --color-ink: #0a0a0b; /* on a coloured ground */
+
+  /* Meaning */
+  --color-accent: #5b9dff;
+  --color-ring: #5b9dff;
+  --color-ok: #3ecb8b;
+  --color-income: #3ecb8b;
+  --color-warning: #f5be33;
+  --color-danger: #ff6a60;
+  --color-spent: #b9b9c4; /* money spent by months */
+
+  /* Food */
+  --color-protein: #f062b0;
+  --color-fat: #97c92a;
+  --color-carbs: #3fcfe4;
+  --color-breakfast: #f5be33;
+  --color-lunch: #f0623a;
+  --color-snack: #34be82;
+  --color-dinner: #8b87f5;
+  --color-water: #33b1f5;
+  --color-move: #f2557f; /* the watch, activity */
+  --color-vitamin: #c58bf2;
+
+  /* Spending categories */
+  --color-cat-home: #8b87f5;
+  --color-cat-food: #f2bc38;
+  --color-cat-cafe: #f0582e;
+  --color-cat-transport: #2f9bea;
+  --color-cat-health: #f2557f;
+  --color-cat-clothes: #1fc2a8;
+  --color-cat-gifts: #b45ceb;
+  --color-cat-subs: #8fa3c0;
+  --color-cat-rest: #7d8194; /* «Другое» */
+
+  /* Assets */
+  --color-asset-rub: #4680f0;
+  --color-asset-usd: #9cc2ff;
+  --color-asset-usdt: #16b08e;
+  --color-asset-btc: #f0902e;
+  --color-asset-eth: #9a7ff5;
+
+  /* Names used by screens that are not rebuilt yet (docs/REDESIGN.md); do not use them in new parts */
+  --color-surface-2: var(--color-raised);
+  --color-input: var(--color-edge);
+  --color-primary: var(--color-raised);
+  --color-primary-hover: var(--color-edge);
+  --color-on-primary: var(--color-text);
+  --color-chart: var(--color-accent);
+
+  /* Type: text-xs 12 (axis, bottom bar), text-sm 14 (label), text-base 16 (control, sums) and: */
+  --text-note: 13px;
+  --text-note--line-height: 1.35;
+  --text-body: 15px;
+  --text-body--line-height: 1.35;
+  --text-figure: 23px; /* a number inside a panel */
+  --text-figure--line-height: 1.25;
+  --text-title: 24px;
+  --text-title--line-height: 1.15;
+
+  /* Panels 16; what is pressed or filled is fully round (rounded-full) */
+  --radius-md: 0.75rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+}
+
+/* Bottom bar: its height is shared by the page padding, messages and banners. */
 :root {
-  --nav-h: calc(3.5rem + env(safe-area-inset-bottom));
+  --nav-h: calc(63px + env(safe-area-inset-bottom));
   --nav-space: var(--nav-h);
 }
 
@@ -84,7 +153,7 @@ body {
   background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-sans);
-  font-feature-settings: 'cv11', 'ss01';
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
@@ -98,23 +167,117 @@ textarea {
   font-size: 16px;
 }
 
-/* shadcn-like focus ring for keyboard users only */
+/* Focus ring for keyboard users only: outside a button, inside in a panel, which cuts what sticks out */
 :focus-visible {
   outline: 2px solid var(--color-ring);
   outline-offset: 2px;
 }
+.panel :focus-visible {
+  outline-offset: -2px;
+}
 
 @layer base {
-  /* lucide icons: slightly thinner strokes */
+  /* lucide icons: thin strokes */
   .lucide {
-    stroke-width: 1.75;
+    stroke-width: 1.6;
   }
 }
 
-/* shadcn Card surface: one step above the page + a 1 px border, no shadow */
+/* The old card, now with the ground and the line of a panel */
 @utility surface-card {
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
+}
+
+/* What floats above the page: menus, messages */
+@utility floating {
+  background-color: var(--color-raised);
+  border: 1px solid var(--color-edge);
+}
+
+/* The answer of a screen. Sums are smaller, long sums smaller still, so that the limit stays beside them. */
+@utility answer {
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+@utility answer-day {
+  font-size: clamp(52px, 19vw, 74px);
+}
+@utility answer-sum {
+  font-size: clamp(40px, 14vw, 58px);
+  @media (width <= 360px) {
+    font-size: 40px;
+  }
+}
+@utility answer-long {
+  font-size: clamp(32px, calc(18vw - 23px), 50px);
+}
+
+/* The row of segments (src/ui/Segments.tsx): 2 px apart, the goal is marked by 4 px more. */
+@layer components {
+  .segs {
+    display: flex;
+    gap: 2px;
+    height: 14px;
+
+    & > i {
+      flex: 1 1 0;
+      min-width: 0;
+      border-radius: 2px;
+      background: var(--color-segment);
+    }
+    & > .on {
+      background: var(--c);
+    }
+    & > .past {
+      margin-left: 4px;
+    }
+    /* the line under what lies past the goal, drawn piece by piece under its segments */
+    & > .more {
+      position: relative;
+      &::after {
+        content: '';
+        position: absolute;
+        right: -2px;
+        bottom: -5px;
+        left: 0;
+        height: 2px;
+        background: var(--mark);
+      }
+      &:last-child::after {
+        right: 0;
+      }
+    }
+  }
+  .segs-main {
+    height: 18px;
+  }
+  .segs-list {
+    height: 10px;
+  }
+  .segs-short > i {
+    flex: 0 1 5.3px;
+  }
+  .segs-bare > i:not(.on) {
+    visibility: hidden;
+  }
+}
+
+@keyframes seg-lit {
+  from {
+    background-color: var(--color-segment);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* once per opening of the app, see lightUpOnce() */
+  :root[data-opening] .segs > .on {
+    animation: seg-lit 200ms calc(var(--i, 0) * 9ms) ease-out backwards;
+  }
+  .segs > .new {
+    animation: seg-lit 400ms ease-out backwards;
+  }
 }
 
 /* iPhone «Уменьшение движения»: no ring/toast/dialog animations */

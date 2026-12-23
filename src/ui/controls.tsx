@@ -4,7 +4,7 @@ import { Button } from './button';
 import { inputClass } from './buttonVariants';
 import { cn } from './cn';
 
-/** shadcn/ui Card */
+/** The box of screens that are not rebuilt yet; new screens take <Panel>. */
 export function Card({
   children,
   className = '',
@@ -59,7 +59,10 @@ export function SecondaryButton({
   );
 }
 
-/** shadcn/ui Tabs look; semantically a radio group. */
+/**
+ * A choice of one; semantically a radio group. The chosen word stands on a raised pill.
+ * Every option is 44 px high, the pill is drawn a little smaller inside.
+ */
 export function Segmented<T extends string>({
   label,
   value,
@@ -71,11 +74,15 @@ export function Segmented<T extends string>({
   value: T | undefined;
   options: { value: T; title: string }[];
   onChange: (value: T) => void;
-  /** «sm»: a compact switch for secondary choices (period, range) */
+  /** «sm»: without a frame, for secondary choices (period, range) */
   size?: 'default' | 'sm';
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="bg-surface-2 flex gap-1 rounded-full p-1">
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className={cn('flex rounded-full', size === 'default' && 'border-border border')}
+    >
       {options.map((o) => (
         <button
           key={o.value}
@@ -84,9 +91,14 @@ export function Segmented<T extends string>({
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            'flex-1 rounded-full px-2 font-medium transition-colors duration-150',
-            size === 'sm' ? 'min-h-9 text-[13px]' : 'min-h-10 text-sm',
-            value === o.value ? 'bg-bg text-text' : 'text-muted active:text-text',
+            'narrow:flex-auto narrow:px-1.5 relative isolate min-h-11 flex-1 rounded-full px-2 text-sm font-medium transition-colors duration-150',
+            'before:absolute before:-z-10 before:rounded-full before:border before:transition-colors before:duration-150',
+            size === 'sm'
+              ? 'narrow:text-note before:inset-x-0.5 before:inset-y-1.5'
+              : 'before:inset-[3px]',
+            value === o.value
+              ? 'text-text before:border-edge before:bg-raised'
+              : 'text-muted active:text-text before:border-transparent',
           )}
         >
           {o.title}
@@ -113,19 +125,19 @@ export function Switch({
       role="switch"
       aria-checked={checked}
       onClick={() => onChange(!checked)}
-      className="relative flex h-11 w-[52px] shrink-0 items-center"
+      className="relative flex h-11 w-[50px] shrink-0 items-center"
     >
       <span
         aria-hidden="true"
         className={cn(
-          'flex h-8 w-full items-center rounded-full border p-[3px] transition-colors duration-150',
-          checked ? 'bg-accent border-accent' : 'bg-surface-2 border-input',
+          'flex h-[30px] w-[50px] items-center rounded-full border p-[3px] transition-colors duration-150',
+          checked ? 'bg-text border-text' : 'bg-raised border-edge',
         )}
       >
         <span
           className={cn(
-            'bg-text size-6 rounded-full transition-transform duration-150',
-            checked && 'translate-x-5',
+            'size-[22px] rounded-full transition duration-150',
+            checked ? 'bg-bg translate-x-5' : 'bg-muted',
           )}
         />
       </span>
@@ -190,7 +202,7 @@ export function TextInput({
   );
 }
 
-/** shadcn/ui Alert (warning tone) */
+/** A quiet warning: yellow icon, plain words. */
 export function Warning({ children }: { children: ReactNode }) {
   return (
     <div role="note" className="surface-card mb-3 flex gap-3 rounded-xl p-3 text-sm">
@@ -200,7 +212,7 @@ export function Warning({ children }: { children: ReactNode }) {
   );
 }
 
-/** Thin progress bar (shadcn/ui Progress); `over` paints the overflow part. */
+/** Thin progress bar of screens that are not rebuilt yet; new screens take <Segments>. */
 export function ProgressBar({
   value,
   max,
@@ -224,7 +236,7 @@ export function ProgressBar({
       aria-valuemin={0}
       aria-valuemax={Math.round(max)}
       aria-valuenow={Math.round(value)}
-      className={cn('bg-surface-2 h-1.5 overflow-hidden rounded-full', className)}
+      className={cn('bg-segment h-1.5 overflow-hidden rounded-full', className)}
     >
       <div
         className={cn(

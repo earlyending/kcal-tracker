@@ -24,7 +24,12 @@ const LIBRARIES: { name: string; what: string; license: string; url: string }[] 
   { name: 'Radix UI', what: 'меню и окна', license: 'MIT', url: 'https://www.radix-ui.com' },
   { name: 'shadcn/ui', what: 'стиль компонентов', license: 'MIT', url: 'https://ui.shadcn.com' },
   { name: 'Lucide', what: 'иконки', license: 'ISC', url: 'https://lucide.dev' },
-  { name: 'Inter', what: 'шрифт', license: 'SIL OFL 1.1', url: 'https://rsms.me/inter/' },
+  {
+    name: 'Golos Text',
+    what: 'шрифт',
+    license: 'SIL OFL 1.1',
+    url: 'https://github.com/googlefonts/golos-text',
+  },
   {
     name: 'Tesseract.js',
     what: 'распознавание текста на фото',

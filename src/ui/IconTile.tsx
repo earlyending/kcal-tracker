@@ -3,19 +3,19 @@ import { cn } from './cn';
 import type { Tone } from './tones';
 
 /**
- * Category colours (DESIGN.md «Icon tile»): each section has its own hue so it is found at a glance.
- * Flat tint + coloured icon; no gradient, glow or filled icon. Icon contrast ≥ 3:1 on the tile.
+ * Section icon of screens that are not rebuilt yet, already in the colours of the new design.
+ * The new parts draw a thin coloured icon without a tile (Line.tsx).
  */
 
 const TONE: Record<Tone, string> = {
-  amber: 'bg-amber-400/15 text-amber-300',
-  orange: 'bg-orange-400/15 text-orange-300',
-  indigo: 'bg-indigo-400/15 text-indigo-300',
-  emerald: 'bg-emerald-400/15 text-emerald-300',
-  sky: 'bg-sky-400/15 text-sky-300',
-  violet: 'bg-violet-400/15 text-violet-300',
+  amber: 'bg-breakfast/15 text-breakfast',
+  orange: 'bg-lunch/15 text-lunch',
+  indigo: 'bg-dinner/15 text-dinner',
+  emerald: 'bg-snack/15 text-snack',
+  sky: 'bg-water/15 text-water',
+  violet: 'bg-vitamin/15 text-vitamin',
   blue: 'bg-accent/15 text-accent',
-  rose: 'bg-rose-400/15 text-rose-300',
+  rose: 'bg-move/15 text-move',
 };
 
 export function IconTile({

@@ -72,7 +72,7 @@ export function SwipeRow({
             onDelete();
           }}
           aria-label={`Удалить: ${label}`}
-          className="bg-danger text-bg absolute inset-y-0 right-0 font-semibold"
+          className="bg-danger text-ink text-body absolute inset-y-0 right-0 font-semibold"
           style={{ width: BUTTON_WIDTH }}
         >
           Удалить

@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach } from 'vitest';
 import { cleanup } from '@testing-library/react';
+import { TRAY } from '../ui/useFold';
 
 afterEach(() => {
   cleanup();
@@ -20,3 +21,6 @@ if (!Element.prototype.hasPointerCapture) {
   Element.prototype.setPointerCapture = () => undefined;
 }
 if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => undefined;
+
+// The tests of the screens press buttons of a tray right after opening it; Fold.test.tsx checks the pause itself.
+TRAY.deafMs = 0;
