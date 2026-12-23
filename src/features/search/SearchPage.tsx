@@ -1,211 +1,86 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import {
-  ChevronRight,
+  CalendarDays,
   CookingPot,
-  Globe,
-  Leaf,
+  History,
   Layers,
   Package,
-  PencilLine,
   ScanBarcode,
   Search,
   Star,
   Zap,
-  type LucideIcon,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
-import { ButtonLink } from '../../ui/button';
-import { buttonVariants, inputClass } from '../../ui/buttonVariants';
-import { cn } from '../../ui/cn';
-import { IconTile } from '../../ui/IconTile';
-import type { Tone } from '../../ui/tones';
-import { db } from '../../lib/db/db';
-import type { OffProduct } from '../../lib/foods/off';
-import { offProductToFood, saveOffFood, searchOffFoods } from '../../lib/foods/offFoods';
-import type { CustomFoodPrefill } from '../foods/CustomFoodPage';
-import { formatDayTitle } from '../../lib/date';
-import type { Food, Meal } from '../../lib/db/types';
+import { formatDayTitle, formatLongDate } from '../../lib/date';
+import type { Meal } from '../../lib/db/types';
+import { searchOffFoods } from '../../lib/foods/offFoods';
 import { favoriteFoods, recentFoods, searchFoods } from '../../lib/foods/search';
-import { PageTitle } from '../../ui/Placeholder';
+import { ButtonLink } from '../../ui/button';
+import { ChoiceCells } from '../../ui/Cells';
+import { Fold } from '../../ui/Fold';
+import { EmptyPanel, Panel, PanelStrip } from '../../ui/Panel';
+import { Pill } from '../../ui/Pills';
+import { ScreenTitle } from '../../ui/ScreenTitle';
+import { tintColor } from '../../ui/tint';
 import { diaryQuery, mealTitle, useDiaryParams } from '../diary/diaryParams';
-import { fmtKcal } from '../diary/fmt';
+import { MEAL_ICONS, MEAL_ORDER } from '../diary/meals';
 import { useFoods } from '../foods/useFoods';
-import { SetRow } from '../sets/SetsPage';
-import { UsualFoods } from './UsualFoods';
-import { useAddSet, useSets } from '../sets/useAddSet';
+import { FoodRows } from './FoodRows';
+import { OffResults, type OffState } from './OffResults';
+import { UsualPanel } from './UsualPanel';
 
-const SOURCE_LABEL: Record<Food['source'], string> = {
-  local: 'USDA',
-  off: 'Open Food Facts',
-  usda: 'USDA',
-  custom: 'своё',
-  recipe: 'рецепт',
-};
+const MEAL_OPTIONS = MEAL_ORDER.map((value) => ({
+  value,
+  title: mealTitle(value),
+  icon: MEAL_ICONS[value],
+  tint: value,
+}));
 
-const SOURCE_ICON: Record<Food['source'], LucideIcon> = {
-  local: Leaf,
-  usda: Leaf,
-  off: ScanBarcode,
-  custom: PencilLine,
-  recipe: CookingPot,
-};
+const WAYS = [
+  { to: '/quick', label: 'Быстрая запись', icon: Zap, tint: 'breakfast' },
+  { to: '/sets', label: 'Наборы', icon: Layers, tint: 'dinner' },
+  { to: '/recipes', label: 'Рецепты', icon: CookingPot, tint: 'lunch' },
+  { to: '/foods', label: 'Мои продукты', icon: Package, tint: 'water' },
+] as const;
 
-const SOURCE_TONE: Record<Food['source'], Tone> = {
-  local: 'emerald',
-  usda: 'emerald',
-  off: 'sky',
-  custom: 'violet',
-  recipe: 'orange',
-};
-
-function SourceIcon({ source }: { source: Food['source'] }) {
-  return <IconTile icon={SOURCE_ICON[source]} tone={SOURCE_TONE[source]} />;
-}
-
-function FoodRow({ food, date, meal }: { food: Food; date: string; meal: Meal }) {
+/** The calendar button: the date field of the phone lies over it, invisible. */
+function DayPicker({ date, onChange }: { date: string; onChange: (date: string) => void }) {
   return (
-    <li>
-      <Link
-        to={`/food/${encodeURIComponent(food.id)}${diaryQuery(date, meal)}`}
-        className="flex min-h-14 items-center gap-3 border-t border-border py-2 transition-opacity active:opacity-60"
-      >
-        <SourceIcon source={food.source} />
-        <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-1.5 truncate text-[15px]">
-            {food.favorite && (
-              <Star
-                aria-label="в избранном"
-                className="size-3.5 shrink-0 fill-warning text-warning"
-              />
-            )}
-            <span className="truncate">{food.name}</span>
-          </span>
-          <span className="text-muted block text-xs">
-            {food.brand ? `${food.brand} · ` : ''}
-            {SOURCE_LABEL[food.source]}
-          </span>
-        </span>
-        <span className="shrink-0 text-right text-sm tabular-nums">
-          {fmtKcal(food.per100g.kcal)}
-          <span className="text-muted block text-[11px]">ккал/100 г</span>
-        </span>
-        <ChevronRight className="text-muted/60 size-4 shrink-0" aria-hidden="true" />
-      </Link>
-    </li>
-  );
-}
-
-function Section({
-  title,
-  foods,
-  date,
-  meal,
-}: {
-  title: string;
-  foods: Food[];
-  date: string;
-  meal: Meal;
-}) {
-  if (foods.length === 0) return null;
-  return (
-    <section className="mb-4">
-      <h2 className="text-muted mb-1.5 px-1 text-sm font-medium">{title}</h2>
-      <ul className="surface-card overflow-hidden rounded-xl px-4 [&>li:first-child>*]:border-t-0">
-        {foods.map((f) => (
-          <FoodRow key={f.id} food={f} date={date} meal={meal} />
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-type OffState =
-  | { status: 'idle' }
-  | { status: 'loading'; query: string }
-  | { status: 'done'; query: string; products: OffProduct[]; total: number }
-  | { status: 'error'; query: string; message: string };
-
-function OffResults({ state, date, meal }: { state: OffState; date: string; meal: Meal }) {
-  const navigate = useNavigate();
-  if (state.status === 'idle') return null;
-  if (state.status === 'loading') {
-    return (
-      <p className="text-muted my-3" role="status">
-        Ищу в Open Food Facts…
-      </p>
-    );
-  }
-  if (state.status === 'error') {
-    return (
-      <p role="alert" className="text-danger my-3">
-        {state.message}
-      </p>
-    );
-  }
-  async function open(p: OffProduct) {
-    const food = offProductToFood(p);
-    if (food) {
-      const saved = await saveOffFood(db, food);
-      void navigate(`/food/${encodeURIComponent(saved.id)}${diaryQuery(date, meal)}`);
-    } else {
-      const prefill: CustomFoodPrefill = {
-        per100g: p.per100g,
-        ...(p.name ? { name: p.name } : {}),
-        ...(p.brand ? { brand: p.brand } : {}),
-      };
-      void navigate(`/food/new${diaryQuery(date, meal)}&barcode=${p.code}`, { state: prefill });
-    }
-  }
-  return (
-    <section className="mb-4">
-      <h2 className="text-muted mb-1.5 px-1 text-sm font-medium">
-        Open Food Facts:{' '}
-        {state.products.length === 0
-          ? 'ничего не нашлось'
-          : `показано ${state.products.length} из ${state.total}`}
-      </h2>
-      <ul className="surface-card rounded-xl px-4 [&>li:first-child>*]:border-t-0">
-        {state.products.map((p) => (
-          <li key={p.code}>
-            <button
-              type="button"
-              onClick={() => void open(p)}
-              className="flex min-h-14 w-full items-center gap-3 border-t border-border py-2 text-left"
-            >
-              <SourceIcon source="off" />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate">{p.name ?? `Товар ${p.code}`}</span>
-                <span className="text-muted block text-xs">
-                  {p.brand ? `${p.brand} · ` : ''}Open Food Facts
-                </span>
-              </span>
-              <span className="text-muted shrink-0 text-sm tabular-nums">
-                {p.per100g.kcal === undefined
-                  ? 'нет калорий'
-                  : `${fmtKcal(p.per100g.kcal)} ккал/100 г`}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <p className="text-muted mt-2 text-xs">Данные о продуктах: Open Food Facts (ODbL)</p>
-    </section>
+    <label className="text-muted active:bg-pressed focus-within:ring-accent relative flex size-11 items-center justify-center rounded-full focus-within:ring-2">
+      <CalendarDays className="size-[22px]" aria-hidden="true" />
+      <input
+        type="date"
+        aria-label="Записать за другой день"
+        value={date}
+        onChange={(e) => e.target.value && onChange(e.target.value)}
+        onClick={(e) => {
+          try {
+            e.currentTarget.showPicker();
+          } catch {
+            // the phone opens it by itself
+          }
+        }}
+        className="absolute inset-0 size-full cursor-pointer opacity-0"
+      />
+    </label>
   );
 }
 
 export function SearchPage() {
+  const navigate = useNavigate();
   const { date, meal, today } = useDiaryParams();
   const foods = useFoods();
   const [query, setQuery] = useState('');
   const deferred = useDeferredValue(query);
+  const [off, setOff] = useState<OffState>({ status: 'idle' });
 
   const results = useMemo(() => (foods ? searchFoods(foods, deferred) : []), [foods, deferred]);
   const favorites = useMemo(() => (foods ? favoriteFoods(foods) : []), [foods]);
   const recent = useMemo(() => (foods ? recentFoods(foods) : []), [foods]);
   const hasQuery = deferred.trim().length > 0;
-  const [off, setOff] = useState<OffState>({ status: 'idle' });
-  const sets = useSets();
-  const addSet = useAddSet(date, meal);
+  const here = diaryQuery(date, meal);
+
+  const go = (d: string, m: Meal) => void navigate(`/add${diaryQuery(d, m)}`, { replace: true });
 
   async function searchOnline() {
     const q = query.trim();
@@ -218,120 +93,134 @@ export function SearchPage() {
     else setOff({ status: 'error', query: q, message: r.message });
   }
 
+  const dayTitle = formatDayTitle(date, today);
+  const longDate = formatLongDate(date, today);
+
   return (
-    <section>
-      <PageTitle>Добавить</PageTitle>
-      <p className="text-muted -mt-3 mb-3 text-sm">
-        {mealTitle(meal)} · {formatDayTitle(date, today)}
-      </p>
-      <div className="relative mb-3">
-        <Search
-          className="text-muted pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2"
-          aria-hidden="true"
-        />
+    <section className="flex flex-col gap-2.5">
+      <ScreenTitle
+        title="Добавить"
+        date={
+          dayTitle === longDate ? (
+            longDate
+          ) : (
+            <>
+              <span className="narrow:hidden">{dayTitle.toLowerCase()}, </span>
+              {longDate}
+            </>
+          )
+        }
+        aside={<DayPicker date={date} onChange={(d) => go(d, meal)} />}
+      />
+      <ChoiceCells
+        label="Приём пищи"
+        value={meal}
+        options={MEAL_OPTIONS}
+        onChange={(m) => go(date, m)}
+      />
+      <div className="border-edge bg-surface focus-within:border-accent flex h-12 items-center gap-2.5 rounded-full border pr-0.5 pl-4">
+        <Search className="text-muted size-5 shrink-0" aria-hidden="true" />
         <input
           type="search"
           enterKeyHint="search"
           autoComplete="off"
           aria-label="Поиск продукта"
-          placeholder="Поиск: гречка, яйцо, молоко…"
+          placeholder="Гречка, яйцо, молоко"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className={cn(inputClass(), 'pl-11')}
+          className="placeholder:text-muted h-full min-w-0 flex-1 bg-transparent text-base outline-none!"
         />
-      </div>
-      <div className="mb-3 grid grid-cols-2 gap-2">
         <ButtonLink
-          to={`/scan${diaryQuery(date, meal)}`}
-          size="lg"
-          className="narrow:px-2 narrow:text-sm"
+          to={`/scan${here}`}
+          variant="ghost"
+          size="icon"
+          aria-label="Сканировать штрихкод"
         >
-          <ScanBarcode className="size-5" aria-hidden="true" />
-          Сканировать
-        </ButtonLink>
-        <ButtonLink
-          to={`/food/new${diaryQuery(date, meal)}`}
-          size="lg"
-          variant="outline"
-          className="narrow:px-2 narrow:text-sm"
-        >
-          <PencilLine className="size-5" aria-hidden="true" />
-          Свой продукт
+          <ScanBarcode className="text-accent size-[22px]" aria-hidden="true" />
         </ButtonLink>
       </div>
-      <nav aria-label="Ещё способы добавить" className="mb-5 grid grid-cols-2 gap-2">
-        {[
-          { to: '/quick', label: 'Быстрая запись', icon: Zap, tone: 'amber' },
-          { to: '/recipes', label: 'Рецепты', icon: CookingPot, tone: 'orange' },
-          { to: '/sets', label: 'Наборы', icon: Layers, tone: 'violet' },
-          { to: '/foods', label: 'Мои продукты', icon: Package, tone: 'sky' },
-        ].map(({ to, label, icon, tone }) => (
-          <Link
-            key={to}
-            to={`${to}${diaryQuery(date, meal)}`}
-            className="surface-card active:bg-surface-2 flex min-h-14 items-center gap-2.5 rounded-lg px-2.5 text-sm font-medium transition-colors"
-          >
-            <IconTile icon={icon} tone={tone as Tone} size="sm" />
-            {label}
-          </Link>
-        ))}
-      </nav>
 
-      {foods === undefined && <p className="text-muted">Загрузка…</p>}
+      {foods === undefined && <p className="text-muted text-body px-1">Загрузка…</p>}
       {foods?.length === 0 && (
-        <p className="text-muted">База продуктов загружается при первом запуске, подождите…</p>
+        <p className="text-muted text-body px-1">
+          База продуктов загружается при первом запуске, подождите…
+        </p>
       )}
 
       {hasQuery ? (
         <>
           {results.length > 0 ? (
-            <Section title={`Найдено: ${results.length}`} foods={results} date={date} meal={meal} />
+            <Panel>
+              <PanelStrip title={`Найдено: ${results.length}`} hint="ккал на 100 г" />
+              <FoodRows foods={results} date={date} meal={meal} />
+            </Panel>
           ) : (
-            <p className="text-muted mb-3">
+            <EmptyPanel>
               На телефоне ничего не нашлось. Попробуйте короче («греч») или поищите в интернете.
-            </p>
+            </EmptyPanel>
           )}
           {off.status !== 'idle' && off.query === query.trim() ? (
             <OffResults state={off} date={date} meal={meal} />
           ) : (
-            <button
-              type="button"
+            <Pill
               onClick={() => void searchOnline()}
-              className={cn(
-                buttonVariants({ variant: 'outline', size: 'lg', block: true }),
-                'mb-4',
-              )}
+              label={`Искать «${query.trim()}» в Open Food Facts`}
             >
-              <Globe className="size-4" aria-hidden="true" />
-              Искать «{query.trim()}» в Open Food Facts
-            </button>
+              Искать в Open Food Facts
+            </Pill>
           )}
+          <Pill to={`/food/new${here}`}>Создать свой продукт</Pill>
         </>
       ) : (
         <>
-          {foods && <UsualFoods foods={foods} date={date} meal={meal} />}
-          {sets && sets.length > 0 && (
-            <div className="mb-4">
-              <h2 className="text-muted mb-1.5 px-1 text-sm font-medium">Наборы</h2>
-              <ul className="surface-card rounded-xl px-4 [&>li:first-child]:border-t-0">
-                {sets.slice(0, 3).map((s) => (
-                  <li key={s.id} className="border-border border-t">
-                    <SetRow
-                      set={s}
-                      date={date}
-                      meal={meal}
-                      busy={addSet.busy}
-                      onAdd={(x) => void addSet.add(x)}
-                    />
-                  </li>
-                ))}
-              </ul>
-            </div>
+          {foods && (
+            <UsualPanel
+              key={`${date}-${meal}`}
+              foods={foods}
+              date={date}
+              meal={meal}
+              today={today}
+            />
           )}
-          <Section title="Избранное" foods={favorites} date={date} meal={meal} />
-          <Section title="Недавние" foods={recent} date={date} meal={meal} />
+          <nav
+            aria-label="Ещё способы добавить"
+            className="panel surface-card bg-border grid grid-cols-2 gap-px overflow-clip rounded-xl"
+          >
+            {WAYS.map(({ to, label, icon: Icon, tint }) => (
+              <Link
+                key={to}
+                to={`${to}${here}`}
+                className="bg-surface active:bg-pressed text-body narrow:gap-2 narrow:px-2.5 narrow:text-sm flex min-h-[46px] items-center gap-3 px-3.5 font-medium whitespace-nowrap transition-colors duration-150"
+              >
+                <Icon
+                  className="size-5 shrink-0"
+                  style={{ color: tintColor(tint) }}
+                  aria-hidden="true"
+                />
+                {label}
+              </Link>
+            ))}
+          </nav>
+          {(favorites.length > 0 || recent.length > 0) && (
+            <Panel lines>
+              {favorites.length > 0 && (
+                <Fold icon={Star} title="Избранное" hint={String(favorites.length)}>
+                  <div className="-mx-3.5 -mt-2.5 -mb-3">
+                    <FoodRows foods={favorites} date={date} meal={meal} />
+                  </div>
+                </Fold>
+              )}
+              {recent.length > 0 && (
+                <Fold icon={History} title="Недавние" hint={String(recent.length)}>
+                  <div className="-mx-3.5 -mt-2.5 -mb-3">
+                    <FoodRows foods={recent} date={date} meal={meal} />
+                  </div>
+                </Fold>
+              )}
+            </Panel>
+          )}
           {favorites.length === 0 && recent.length === 0 && foods && foods.length > 0 && (
-            <p className="text-muted text-sm">
+            <p className="text-muted px-1 text-sm">
               В базе {foods.length} продуктов. Начните вводить название.
             </p>
           )}

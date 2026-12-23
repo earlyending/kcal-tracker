@@ -890,8 +890,11 @@ describe('sets «Наборы» (phase 5)', () => {
     cleanup();
     renderAt(`/add?meal=lunch`);
     // 379 × 0,5 + 89 × 1,2 = 189,5 + 106,8 = 296,3
-    expect(await screen.findByText(/296 ккал · Овсянка, Банан/)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Добавить набор: Мой завтрак' }));
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Добавить набор «Мой завтрак»: овсянка, банан, 296 ккал',
+      }),
+    );
     expect(await screen.findByRole('heading', { name: 'Сегодня' })).toBeInTheDocument();
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Добавлен набор «Мой завтрак» в обед: 2 шт.',
@@ -1142,12 +1145,13 @@ describe('nutrition stats (phase 6)', () => {
       eaten('Хлеб', today, 20),
     ]);
     renderAt(`/add?date=${today}&meal=lunch`);
-    await user.click(await screen.findByRole('button', { name: 'Добавить сразу: Овсянка, 80 г' }));
+    // the amount of the last time stands ready
+    await user.click(await screen.findByRole('button', { name: /^Овсянка.*80\sг/ }));
+    expect(screen.getByLabelText('Сколько граммов')).toHaveValue('80');
+    await user.click(screen.getByRole('button', { name: 'Записать в обед' }));
     await waitFor(async () => expect(await db.log.where('date').equals(today).count()).toBe(3));
     // already there: not offered again
-    await waitFor(() =>
-      expect(screen.queryByRole('button', { name: /Добавить сразу: Овсянка/ })).toBeNull(),
-    );
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Овсянка/ })).toBeNull());
     cleanup();
 
     renderAt('/stats');

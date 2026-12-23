@@ -308,7 +308,8 @@ describe('the open day goes along', () => {
     await user.click(screen.getByRole('button', { name: 'Предыдущий день' }));
     expect(await screen.findByRole('heading', { name: 'Вчера' })).toBeInTheDocument();
     await user.click(add());
-    expect(await screen.findByText('Ужин · Вчера')).toBeInTheDocument();
+    expect(await screen.findByRole('radio', { name: 'Ужин' })).toBeChecked();
+    expect(screen.getByLabelText('Записать за другой день')).toHaveValue(YESTERDAY);
     await user.click(await screen.findByRole('link', { name: 'Быстрая запись' }));
     expect(await screen.findByTestId('day-note')).toHaveTextContent('Запись на: вчера');
     await user.type(await screen.findByLabelText('Калории'), '350');
