@@ -122,3 +122,36 @@ export const WATER_LIMITS = {
 } as const;
 /** The «+» button and one glass on the water card */
 export const WATER_GLASS_ML = 250;
+
+/**
+ * §15: protein for one meal, g per kg of body weight. `from` is where muscles answer almost fully
+ * (Moore 2015, ISSN 2017: 0.25; after 65: 0.4), `to` is the top of what is usually advised
+ * (Schoenfeld & Aragon 2018: 2.2 g/kg a day in 4 meals = 0.55; Moore 2015 after 65: 0.6).
+ * It is NOT a limit: more is absorbed and used too (Trommelen 2023).
+ */
+export const PROTEIN_PER_MEAL_G_PER_KG = {
+  adult: { from: 0.25, to: 0.55 },
+  older: { from: 0.4, to: 0.6 },
+} as const;
+
+/** §15: how the day is divided into meals and when a line about a meal is worth showing */
+export const PORTION = {
+  /** The studies are about adults */
+  adultFromYears: 18,
+  /** Between 22 and 71 years nobody measured where the need grows; 65 is an assumption */
+  olderFromYears: 65,
+  /** Weight above this BMI does not raise the portion (Weijs 2025, Dekker 2022) */
+  bmiCap: 30,
+  /** Main meals and a snack by default; a snack is half of a main meal (assumptions) */
+  mealsDefault: 3,
+  snackDefault: true,
+  snackShare: 0.5,
+  roundingG: 5,
+  /** An own portion of protein counts as reached within ± 25 % (assumption) */
+  ownTolerance: 0.25,
+  /** Less protein in a meal (a cup of coffee) is not worth a line, g */
+  silentBelowG: 5,
+  /** Fat and carbs: mentioned from 1.5 even shares and this many grams above one (assumptions) */
+  moreTimes: 1.5,
+  moreG: { fat: 10, carbs: 30 },
+} as const;
