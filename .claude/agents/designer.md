@@ -28,7 +28,7 @@ Three others work with you: `creator` invents images and calculations, `usabilit
 - The owner likes: dark, thin lines, panels with a header strip, thin coloured line icons without tiles, the answer at the top, everything visible at once, round shapes.
 - The owner rejected: grey sameness, tiny grey text, fashionable effects without a reason, scales or cubes that look like the readout of a detector or a counter, circles rolling into a vessel, and any strip filled up to the norm that tells nothing more.
 - A bar painted with the colours of several meals «merges, no clear borders». One thing has one colour, and the border between done and left is seen at once.
-- Vitamins and Apple Watch activity do not stand in a prominent place of the diary. Food and money share no screen.
+- Vitamins live in the section «В разработке» at the bottom of «Профиль», Apple Watch activity in one low row at the very bottom of the diary. Food and money share no screen.
 - No glow, no decorative gradients, no all-caps labels, no emoji as icons, no strings glued with middle dots.
 
 ## Limits that never bend

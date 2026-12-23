@@ -1,6 +1,6 @@
 # «Пульт»: the system
 
-> **2026-12-23, the owner saw round 1.** Rejected: the roll with round fronts (hero of the diary, spending, capital) and protein, fat and carbs coloured by meals («it merges, no clear borders»). Not in force until the owner picks one of the new images: «The image», rules 2-4 and 6, every roll in «Forms», the disc of «Добавить» as «the same disc that lands in the day». No remarks on the water, the bottom bar, the colours, the type and the panels: keep them. Vitamins and activity leave the prominent place of the diary. Food and money share no screen and no metric. Details: `docs/REDESIGN.md`.
+> **2026-12-23, the owner saw round 1.** Rejected: the roll with round fronts (hero of the diary, spending, capital) and protein, fat and carbs coloured by meals («it merges, no clear borders»). Not in force until the owner picks one of the new images: «The image», rules 2-4 and 6, every roll in «Forms», the disc of «Добавить» as «the same disc that lands in the day». No remarks on the water, the bottom bar, the colours, the type and the panels: keep them. Vitamins move to a new section «В разработке» at the bottom of «Профиль»; activity becomes one low row at the very bottom of the diary, under the meals. Food and money share no screen and no metric. Details: `docs/REDESIGN.md`.
 
 Source of truth for the look until `DESIGN.md` is rewritten (after the owner's ok). Living example: `design/mock/`.
 
