@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Tracker «Пульт»</title>
+<meta name="claude:search" content="Макет нового вида личного трекера еды и денег для iPhone: экраны «Дневник», «Траты» и «Капитал» с выдуманными данными. Экраны живые, кнопки нажимаются.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="pult.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/normal sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;overflow-x:clip}
+#root{max-width:430px;margin:0 auto}
+#toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));z-index:200;width:max-content;max-width:calc(100vw - 40px);transform:translate(-50%,12px);padding:12px 18px;border-radius:20px;background:#2c2c31;color:#fff;font-size:15px;line-height:1.35;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<div id="root" class="dir-pult"></div>
+<div id="toast" role="status"></div>
+<script src="data.js"></script>
+<script src="states.js"></script>
+<script src="pult.js"></script>
+<script>
+{
+  // Address: #diary, #spending, #capital, and #diary-morning, #diary-evening, #diary-over (also for #spending)
+  const root = document.getElementById('root'), note = document.getElementById('toast'), d = window.DIRECTIONS.pult, day = JSON.stringify(window.DATA);
+  let screen = 'diary', state = '', timer;
+  if (d.fonts) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = d.fonts; document.head.append(l); }
+  document.body.style.background = d.page; document.documentElement.style.colorScheme = d.scheme;
+  const route = () => {
+    [, screen = 'diary', state = ''] = /^#(diary|spending|capital)(?:-(morning|evening|over))?$/.exec(location.hash) || [];
+    for (const k of Object.keys(window.DATA)) delete window.DATA[k];
+    Object.assign(window.DATA, JSON.parse(day)); if (state) window.applyState(state);
+    root.dataset.screen = screen; root.innerHTML = d.screens[screen](); d.mount?.(root, screen); scrollTo(0, 0);
+  };
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-go],[data-soon]'); if (!t) return;
+    if (t.dataset.go) { const h = `#${t.dataset.go}${state ? '-' + state : ''}`; if (location.hash === h) route(); else location.hash = h; return; }
+    e.preventDefault(); note.textContent = 'На макете есть только «Дневник», «Траты» и «Капитал»'; note.classList.add('on'); clearTimeout(timer); timer = setTimeout(() => note.classList.remove('on'), 2200);
+  });
+  addEventListener('hashchange', route); route(); window.READY = 1;
+}
+</script>
+</body>
+</html>

@@ -22,3 +22,6 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 *.log
+
+# Картинки макетов (делаются скриптом design/tools/shot.mjs)
+design/shots/
