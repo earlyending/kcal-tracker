@@ -79,6 +79,11 @@ const tray = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
   const heading = await screen.findByRole('heading', { name: new RegExp(`^${name}`) });
   await user.click(within(heading).getByRole('button'));
 };
+/** «⋯» after the name of a meal: its rare actions. */
+const mealMenu = async (user: ReturnType<typeof userEvent.setup>, title: string) => {
+  await user.click(await screen.findByRole('button', { name: `${title}: действия` }));
+  return screen.findByRole('menu');
+};
 const namesOn = async (date: string) =>
   (await db.log.where('date').equals(date).sortBy('createdAt')).map((e) => [
     e.meal,
@@ -180,8 +185,7 @@ describe('the day in words', () => {
     expect(screen.getByText('не записан')).toBeInTheDocument();
   });
 
-  it('an empty day: every meal can be added from its tray, no sums of nothing', async () => {
-    const user = userEvent.setup();
+  it('an empty day: the whole row of a meal opens «Добавить», no menu, no sums of nothing', async () => {
     renderAt('/');
     expect(await screen.findByTestId('balance')).toHaveTextContent('2 150');
     expect(screen.getByRole('link', { name: 'Записать ужин' })).toHaveAttribute(
@@ -190,20 +194,17 @@ describe('the day in words', () => {
     );
     expect(screen.queryByText(/^съедено/)).not.toBeInTheDocument();
     expect(screen.queryByText('За день')).not.toBeInTheDocument();
-    await tray(user, 'Перекус');
-    expect(screen.getByRole('link', { name: 'Добавить: Перекус' })).toHaveAttribute(
-      'href',
-      `/add?date=${TODAY}&meal=snack`,
-    );
-    expect(screen.getByRole('link', { name: 'Из набора' })).toHaveAttribute(
-      'href',
-      `/sets?date=${TODAY}&meal=snack`,
-    );
-    expect(screen.queryByRole('button', { name: /Очистить/ })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Повторить как вчера' }));
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'Накануне в «Перекус» ничего не было',
-    );
+    for (const [name, meal] of [
+      ['Завтрак не записан: добавить продукт', 'breakfast'],
+      ['Перекус: добавить продукт', 'snack'],
+      ['Ужин: добавить продукт', 'dinner'],
+    ] as const) {
+      expect(screen.getByRole('link', { name })).toHaveAttribute(
+        'href',
+        `/add?date=${TODAY}&meal=${meal}`,
+      );
+    }
+    expect(screen.queryByRole('button', { name: /: действия$/ })).not.toBeInTheDocument();
   });
 
   it('no weight, no norm: says what was eaten and where to repair it', async () => {
@@ -231,7 +232,7 @@ describe('the day in words', () => {
   });
 });
 
-describe('trays', () => {
+describe('a meal and its menu', () => {
   beforeEach(async () => {
     await db.log.bulkAdd([
       food(TODAY, 'breakfast', 'Овсянка', { kcal: 255, protein: 22, fat: 8, carbs: 36.5 }),
@@ -245,12 +246,13 @@ describe('trays', () => {
     renderAt('/');
     const coffee = await screen.findByRole('link', { name: /^Кофе/ });
     expect(coffee).toHaveTextContent(/Б3Ж0,4У4$/);
-    await tray(user, 'Завтрак');
-    expect(screen.getByText(/^Записано в 08:20/)).toHaveTextContent(
+    const menu = await mealMenu(user, 'Завтрак');
+    expect(within(menu).getByText(/^Записано в 08:20/)).toHaveTextContent(
       'Записано в 08:20. Белка 25 г: хорошая порция',
     );
-    await user.click(screen.getByRole('button', { name: 'Копировать на другую дату' }));
+    await user.click(within(menu).getByRole('menuitem', { name: 'Копировать на другой день' }));
     const date = screen.getByLabelText('Завтрак: копировать на дату');
+    expect(date).not.toHaveFocus();
     expect(date).toHaveValue('2026-12-24');
     fireEvent.change(date, { target: { value: '2026-12-26' } });
     await user.click(screen.getByRole('button', { name: 'Копировать' }));
@@ -259,26 +261,64 @@ describe('trays', () => {
       ['breakfast', 'Овсянка'],
       ['breakfast', 'Кофе'],
     ]);
-    expect(screen.queryByText(/^Записано в/)).not.toBeInTheDocument(); // the tray has closed
+    expect(date).not.toBeInTheDocument(); // the form has closed
     await user.click(screen.getByRole('button', { name: 'Отменить' }));
     await waitFor(async () => expect(await namesOn('2026-12-26')).toEqual([]));
   });
 
-  it('«Как вчера» adds to a meal that has foods already; quick entry and sets keep the meal', async () => {
+  it('one action in sight; sets and quick entry are on «Добавить» for the same meal', async () => {
     const user = userEvent.setup();
     renderAt('/');
-    await tray(user, 'Завтрак');
+    await user.click(
+      await screen.findByRole('link', {
+        name: (n) => (
+          n.includes('продукт') && console.log(JSON.stringify(n)),
+          n === 'Добавить продукт в завтрак'
+        ),
+      }),
+    );
+    expect(await screen.findByRole('radio', { name: 'Завтрак' })).toBeChecked();
     const at = `?date=${TODAY}&meal=breakfast`;
-    for (const [name, path] of [
-      ['Добавить: Завтрак', '/add'],
-      ['Из набора', '/sets'],
-      ['Быстрая запись, только калории', '/quick'],
-    ]) {
-      expect(screen.getByRole('link', { name })).toHaveAttribute('href', `${path}${at}`);
-    }
-    await user.click(screen.getByRole('button', { name: 'Повторить как вчера' }));
+    expect(screen.getByRole('link', { name: 'Наборы' })).toHaveAttribute('href', `/sets${at}`);
+    expect(screen.getByRole('link', { name: 'Быстрая запись' })).toHaveAttribute(
+      'href',
+      `/quick${at}`,
+    );
+  });
+
+  it('«Добавить как вчера» adds to a meal that has foods already; says so if there was nothing', async () => {
+    const user = userEvent.setup();
+    await db.log.add(food(TODAY, 'lunch', 'Суп', { kcal: 210 }));
+    renderAt('/');
+    await mealMenu(user, 'Завтрак');
+    await user.click(screen.getByRole('menuitem', { name: 'Добавить как вчера' }));
     expect(await screen.findByText('Омлет')).toBeInTheDocument();
-    expect(await namesOn(TODAY)).toHaveLength(3);
+    expect(await namesOn(TODAY)).toHaveLength(4);
+    await mealMenu(user, 'Обед');
+    await user.click(screen.getByRole('menuitem', { name: 'Добавить как вчера' }));
+    expect(await screen.findByText('Накануне в «Обед» ничего не было')).toBeInTheDocument();
+    expect(await namesOn(TODAY)).toHaveLength(4);
+  });
+
+  it('a finger that scrolls the page from the name opens nothing; a tap outside only closes the menu', async () => {
+    const user = userEvent.setup();
+    renderAt('/');
+    const name = await screen.findByRole('button', { name: 'Завтрак: действия' });
+    fireEvent.pointerDown(name, { button: 0, pointerType: 'touch' });
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    await mealMenu(user, 'Завтрак');
+    const sheet = document.querySelector('body > .fixed.inset-0');
+    if (!sheet) throw new Error('no sheet under the menu');
+    await user.click(sheet);
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    expect(screen.getByRole('heading', { name: 'Сегодня' })).toBeInTheDocument();
+    // from a keyboard
+    name.focus();
+    await user.keyboard('{Enter}');
+    expect(await screen.findByRole('menu')).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    expect(name).toHaveFocus();
   });
 
   it('«За день»: what was eaten, the norm, copying the whole day', async () => {

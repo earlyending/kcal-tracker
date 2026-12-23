@@ -1,26 +1,50 @@
 import { DropdownMenu } from 'radix-ui';
 import { Ellipsis } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router';
 import { cn } from './cn';
 
 /**
  * «⋯» menu (Radix DropdownMenu): opens above other content, closes on outside tap,
  * keyboard accessible. Items are role="menuitem".
+ *
+ * It opens on a press, not on a touch: Radix opens on `pointerdown`, so a finger that starts to scroll the page
+ * from the button would open it too. While it is open a sheet covers the page: the tap that closes the menu
+ * never presses what lies under it.
  */
 export function Menu({
   label,
   children,
   trigger,
+  align = 'end',
+  alignOffset,
 }: {
   /** Accessible name of the «⋯» button */
   label: string;
   children: ReactNode;
   trigger?: ReactNode;
+  align?: 'start' | 'end';
+  /** Distance from that edge of the button, px */
+  alignOffset?: number;
 }) {
+  const [open, setOpen] = useState(false);
   return (
-    <DropdownMenu.Root modal={false}>
-      <DropdownMenu.Trigger asChild>
+    <DropdownMenu.Root modal={false} open={open} onOpenChange={setOpen}>
+      {open &&
+        createPortal(
+          <div
+            data-no-day-swipe=""
+            className="fixed inset-0 z-50"
+            onClick={() => setOpen(false)}
+          />,
+          document.body,
+        )}
+      <DropdownMenu.Trigger
+        asChild
+        onPointerDown={(e) => e.preventDefault()}
+        onClick={() => setOpen((was) => !was)}
+      >
         {trigger ?? (
           <button
             type="button"
@@ -33,10 +57,13 @@ export function Menu({
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
-          align="end"
+          align={align}
+          alignOffset={alignOffset}
           sideOffset={4}
           collisionPadding={12}
-          className="floating data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 z-50 min-w-56 rounded-xl p-1"
+          data-no-day-swipe=""
+          onPointerDownOutside={(e) => e.preventDefault()} // the sheet closes it, on the press
+          className="floating data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 z-50 max-w-[min(20rem,calc(100vw-24px))] min-w-56 rounded-xl p-1"
         >
           {children}
         </DropdownMenu.Content>
@@ -86,6 +113,15 @@ export function MenuLink({
         {children}
       </Link>
     </DropdownMenu.Item>
+  );
+}
+
+/** A quiet line at the top of a menu; it cannot be pressed. */
+export function MenuNote({ children }: { children: ReactNode }) {
+  return (
+    <DropdownMenu.Label className="text-note text-muted border-edge -mx-1 mb-1 border-b px-4 pt-2 pb-2.5 text-pretty">
+      {children}
+    </DropdownMenu.Label>
   );
 }
 

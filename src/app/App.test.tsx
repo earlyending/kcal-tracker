@@ -71,10 +71,15 @@ function renderAt(path: string) {
 
 /** The norm of the day stands beside the answer: «Осталось 962 из 2 150». */
 const findNorm = (kcal: string) => screen.findAllByText(new RegExp(`^(из|сверх) ${kcal}$`));
-/** The tray of a meal or of the day opens from its name. */
+/** The tray of the day, of the norm, of the copy opens from its name. */
 async function openTray(user: ReturnType<typeof userEvent.setup>, name: string) {
   const heading = await screen.findByRole('heading', { name: new RegExp(`^${name}`) });
   await user.click(within(heading).getByRole('button'));
+}
+/** «⋯» after the name of a meal, then one of its actions. */
+async function mealAction(user: ReturnType<typeof userEvent.setup>, meal: string, action: string) {
+  await user.click(await screen.findByRole('button', { name: `${meal}: действия` }));
+  await user.click(await screen.findByRole('menuitem', { name: action }));
 }
 
 beforeEach(async () => {
@@ -294,7 +299,7 @@ describe('diary flow', () => {
     expect(screen.getByText(/нет данных о БЖУ/)).toBeInTheDocument();
   });
 
-  it('«Повторить как вчера» copies yesterday’s meal; arrows change the day', async () => {
+  it('«Как вчера» copies yesterday’s meal into an empty one; arrows change the day', async () => {
     const user = userEvent.setup();
     const today = localDateString();
     await db.log.add({
@@ -306,8 +311,14 @@ describe('diary flow', () => {
       createdAt: 1,
     });
     renderAt('/');
-    await openTray(user, 'Завтрак');
-    await user.click(screen.getByRole('button', { name: 'Повторить как вчера' }));
+    const again = async () => {
+      await user.click(await screen.findByRole('link', { name: /^Завтрак.*добавить продукт$/ }));
+      await user.click(
+        await screen.findByRole('button', { name: /^Записать в завтрак как вчера/ }),
+      );
+      expect(await screen.findByRole('heading', { name: 'Сегодня' })).toBeInTheDocument();
+    };
+    await again();
     expect(await screen.findByText('Овсянка')).toBeInTheDocument();
     expect(await db.log.where('date').equals(today).count()).toBe(1);
 
@@ -315,13 +326,11 @@ describe('diary flow', () => {
     await user.click(await screen.findByRole('button', { name: 'Отменить' }));
     await waitFor(async () => expect((await db.log.toArray()).map((e) => e.id)).toEqual(['y1']));
     await waitFor(() => expect(screen.queryByText('Овсянка')).not.toBeInTheDocument());
-    await openTray(user, 'Завтрак');
-    await user.click(screen.getByRole('button', { name: 'Повторить как вчера' }));
+    await again();
     expect(await screen.findByText('Овсянка')).toBeInTheDocument();
 
-    // «Очистить всё» empties the meal, «Отменить» brings it back
-    await openTray(user, 'Завтрак');
-    await user.click(screen.getByRole('button', { name: 'Очистить: Завтрак' }));
+    // «Очистить завтрак» empties the meal, «Отменить» brings it back
+    await mealAction(user, 'Завтрак', 'Очистить завтрак');
     await waitFor(() =>
       expect(screen.getByRole('status')).toHaveTextContent('Очищено: Завтрак (1)'),
     );
@@ -874,8 +883,7 @@ describe('sets «Наборы» (phase 5)', () => {
     await db.log.bulkAdd([entry('e1', 'Овсянка', 379, 50, 1), entry('e2', 'Банан', 89, 120, 2)]);
     renderAt('/');
     await screen.findByText('Овсянка');
-    await openTray(user, 'Завтрак');
-    await user.click(screen.getByRole('button', { name: 'Сохранить как набор' }));
+    await mealAction(user, 'Завтрак', 'Сохранить как набор');
     expect(screen.getByLabelText('Название набора')).toHaveValue('Мой завтрак');
     await user.click(screen.getByRole('button', { name: 'Сохранить' }));
     expect(await screen.findByRole('status')).toHaveTextContent(
@@ -1377,18 +1385,17 @@ describe('page scroll (review fix)', () => {
   it('a new screen starts at the top; «Назад» returns to the old position', async () => {
     const user = userEvent.setup();
     await saveProfileWithWeight(db, example, 80, localDateString());
-    const { container } = renderAt('/');
-    await screen.findByTestId('water-total');
+    const { container } = renderAt('/add?meal=lunch');
+    const quick = await screen.findByRole('link', { name: 'Быстрая запись' });
     const main = container.querySelector('main');
     if (!main) throw new Error('no main');
     main.scrollTop = 300;
     main.dispatchEvent(new Event('scroll'));
-    await openTray(user, 'Обед');
-    await user.click(screen.getByRole('link', { name: /^Быстрая запись/ }));
+    await user.click(quick);
     await screen.findByLabelText('Калории');
     expect(main.scrollTop).toBe(0);
     await user.click(screen.getByRole('button', { name: 'Назад' }));
-    await screen.findByTestId('water-total');
+    await screen.findByRole('radio', { name: 'Обед' });
     await waitFor(() => expect(main.scrollTop).toBe(300));
   });
 });

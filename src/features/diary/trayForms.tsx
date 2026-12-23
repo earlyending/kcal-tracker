@@ -3,7 +3,7 @@ import { inputClass } from '../../ui/buttonVariants';
 import { cn } from '../../ui/cn';
 import { Pill, Pills } from '../../ui/Pills';
 
-/** Takes the place of the pills in a tray. No field gets the focus by itself. */
+/** Under the name of a meal, or in place of the pills in a tray. No field gets the focus by itself. */
 function TrayForm({
   label,
   action,

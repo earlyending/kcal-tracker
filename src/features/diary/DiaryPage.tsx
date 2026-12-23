@@ -109,7 +109,6 @@ function DayView({
         meals={MEAL_ORDER.filter((m) => !filled.includes(m))}
         isOver={(m) => isMealOver(m, isToday ? hour : date < today ? 24 : 0)}
         date={date}
-        today={today}
       />
       {entries.length > 0 && (
         <DayTotal

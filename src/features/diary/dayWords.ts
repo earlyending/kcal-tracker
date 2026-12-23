@@ -102,7 +102,7 @@ export function writtenAt(createdAt: number, date: string, today: string): strin
   return `Записано ${day === date ? '' : `${formatShortDate(day, today)} `}в ${time}`;
 }
 
-/** The quiet line in the tray of a meal: when it was written, its protein, fat and carbs far above an even share (§15). */
+/** The quiet line in the menu of a meal: when it was written, its protein, fat and carbs far above an even share (§15). */
 export function mealLine(
   {
     meal,

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { CalendarPlus, Ellipsis, Layers, Plus, Repeat2, Trash2 } from 'lucide-react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { addDays } from '../../lib/date';
 import { db } from '../../lib/db/db';
@@ -14,9 +15,10 @@ import type { LogEntry, Meal, Nutrients } from '../../lib/db/types';
 import { formatGrouped } from '../../lib/format';
 import { scaleNutrients } from '../../lib/nutrition/entries';
 import { cn } from '../../ui/cn';
-import { Fold, TrayText } from '../../ui/Fold';
+import { LineContent } from '../../ui/Line';
+import { Menu, MenuItem, MenuNote, MenuSeparator } from '../../ui/menu';
 import { Panel } from '../../ui/Panel';
-import { Pill, Pills } from '../../ui/Pills';
+import { revealInPage } from '../../ui/scroll';
 import { SwipeRow } from '../../ui/SwipeRow';
 import { useToast } from '../../ui/Toast';
 import { useOnce } from '../../ui/useOnce';
@@ -73,22 +75,33 @@ function FoodRow({ entry }: { entry: LogEntry }) {
   );
 }
 
-type MealProps = { meal: Meal; entries: LogEntry[]; date: string; today: string };
-
-/** Everything that can be done with a meal. The frequent three are in the lower row, «Очистить» is far from the finger. */
-function MealTray({
+/** The name of a meal with «⋯» after it: everything rare is in its menu, the forms open under this strip. */
+function MealStrip({
   meal,
   entries,
   date,
   today,
+  kcal,
   line,
-  close,
-}: MealProps & { line?: string; close: () => void }) {
+}: {
+  meal: Meal;
+  entries: LogEntry[];
+  date: string;
+  today: string;
+  kcal: string;
+  line: string;
+}) {
   const toast = useToast();
   const [form, setForm] = useState<'copy' | 'set'>();
   const [busy, once] = useOnce();
+  const strip = useRef<HTMLHeadingElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const title = mealTitle(meal);
-  const back = () => setForm(undefined);
+  const close = () => setForm(undefined);
+
+  useLayoutEffect(() => {
+    if (form && strip.current && box.current) revealInPage(strip.current, box.current);
+  }, [form]);
 
   async function repeatYesterday() {
     const copies = await copyEntries(db, { date: addDays(date, -1), meal }, { date, meal });
@@ -97,7 +110,6 @@ function MealTray({
       return;
     }
     toast({ text: `Добавлено записей: ${copies.length}`, ...undoCopy(copies) });
-    close();
   }
 
   async function copyTo(target: string) {
@@ -123,70 +135,96 @@ function MealTray({
     });
   }
 
-  if (form === 'copy') {
-    return (
-      <CopyToForm
-        label={`${title}: копировать на дату`}
-        defaultDate={addDays(date, 1)}
-        onCopy={(d) => void copyTo(d)}
-        onCancel={back}
-      />
-    );
-  }
-  if (form === 'set') {
-    return (
-      <SaveSetForm
-        defaultName={`Мой ${title.toLowerCase()}`}
-        onSave={(name) => void saveAsSet(name)}
-        onCancel={back}
-      />
-    );
-  }
   return (
-    <>
-      {line && <TrayText>{line}</TrayText>}
-      <div className="grid gap-2">
-        {entries.length > 0 && (
-          <Pills>
-            <Pill onClick={() => setForm('copy')} label="Копировать на другую дату">
-              Копировать
-            </Pill>
-            <Pill onClick={() => setForm('set')} label="Сохранить как набор">
-              В набор
-            </Pill>
-            <Pill danger onClick={() => void clearAll()} label={`Очистить: ${title}`}>
-              Очистить
-            </Pill>
-          </Pills>
-        )}
-        <Pills>
-          <Pill to={`/add${diaryQuery(date, meal)}`} label={`Добавить: ${title}`}>
-            Добавить
-          </Pill>
-          <Pill
-            onClick={() => void once(repeatYesterday)}
-            disabled={busy}
-            label="Повторить как вчера"
-          >
-            Как вчера
-          </Pill>
-          <Pill to={`/sets${diaryQuery(date, meal)}`}>Из набора</Pill>
-        </Pills>
-        <Pill to={`/quick${diaryQuery(date, meal)}`}>Быстрая запись, только калории</Pill>
-      </div>
-    </>
+    <div>
+      <h2
+        ref={strip}
+        className="has-[button:active]:bg-pressed has-[[data-state=open]]:bg-pressed flex items-center pr-3.5 transition-colors duration-150"
+      >
+        <Menu
+          label={`${title}: действия`}
+          align="start"
+          alignOffset={36}
+          trigger={
+            <button
+              type="button"
+              aria-label={`${title}: действия`}
+              className="narrow:gap-2 flex min-h-11 min-w-0 flex-1 items-center gap-3 pl-3.5 text-left"
+            >
+              <LineContent
+                icon={MEAL_ICONS[meal]}
+                tint={meal}
+                title={title}
+                arrow={
+                  <Ellipsis
+                    className="text-muted -ml-0.5 size-[18px] shrink-0 self-center"
+                    aria-hidden="true"
+                  />
+                }
+              />
+            </button>
+          }
+        >
+          <MenuNote>{line}</MenuNote>
+          <MenuItem icon={<CalendarPlus />} onSelect={() => setForm('copy')}>
+            Копировать на другой день
+          </MenuItem>
+          <MenuItem icon={<Layers />} onSelect={() => setForm('set')}>
+            Сохранить как набор
+          </MenuItem>
+          <MenuItem icon={<Repeat2 />} onSelect={() => !busy && void once(repeatYesterday)}>
+            {date === today ? 'Добавить как вчера' : 'Добавить как накануне'}
+          </MenuItem>
+          <MenuSeparator />
+          <MenuItem icon={<Trash2 />} destructive onSelect={() => void clearAll()}>
+            Очистить {title.toLowerCase()}
+          </MenuItem>
+        </Menu>
+        <b className="narrow:text-body shrink-0 pl-2 text-base font-semibold">
+          {kcal}
+          <span className="sr-only"> ккал</span>
+        </b>
+      </h2>
+      {form && (
+        <div ref={box} className="bg-pressed border-border border-t px-3.5 pt-2.5 pb-3">
+          {form === 'copy' ? (
+            <CopyToForm
+              label={`${title}: копировать на дату`}
+              defaultDate={addDays(date, 1)}
+              onCopy={(d) => void copyTo(d)}
+              onCancel={close}
+            />
+          ) : (
+            <SaveSetForm
+              defaultName={`Мой ${title.toLowerCase()}`}
+              onSave={(name) => void saveAsSet(name)}
+              onCancel={close}
+            />
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
-/** A meal with its foods, always in sight. */
+/** A meal with its foods, always in sight; one action under them, the rare ones behind «⋯». */
 export function MealPanel({
-  kcal: exact,
+  meal,
+  entries,
+  date,
+  today,
+  kcal,
   line,
-  ...props
-}: MealProps & { kcal: number; /** The quiet line of the tray, see mealLine() */ line: string }) {
-  const { meal, entries } = props;
+}: {
+  meal: Meal;
+  entries: LogEntry[];
+  date: string;
+  today: string;
+  kcal: number;
+  /** The quiet line of the menu, see mealLine() */
+  line: string;
+}) {
   const toast = useToast();
-  const kcal = formatGrouped(exact);
 
   async function removeEntry(entry: LogEntry) {
     const deleted = await deleteEntry(db, entry.id);
@@ -200,15 +238,14 @@ export function MealPanel({
 
   return (
     <Panel noDaySwipe>
-      <Fold
-        icon={MEAL_ICONS[meal]}
-        tint={meal}
-        title={mealTitle(meal)}
-        answer={kcal}
-        answerLabel={`${kcal} ккал`}
-      >
-        {(close) => <MealTray {...props} line={line} close={close} />}
-      </Fold>
+      <MealStrip
+        meal={meal}
+        entries={entries}
+        date={date}
+        today={today}
+        kcal={formatGrouped(kcal)}
+        line={line}
+      />
       <ul className="divide-border divide-y">
         {entries.map((e) => (
           <li key={e.id}>
@@ -218,35 +255,47 @@ export function MealPanel({
           </li>
         ))}
       </ul>
+      <Link
+        to={`/add${diaryQuery(date, meal)}`}
+        aria-label={`Добавить продукт в ${mealTitle(meal).toLowerCase()}`}
+        className="text-accent text-body active:bg-pressed flex min-h-11 items-center gap-2 px-3.5 font-medium transition-colors duration-150"
+      >
+        <Plus className="size-[18px] shrink-0" aria-hidden="true" />
+        Добавить продукт
+      </Link>
     </Panel>
   );
 }
 
-/** Meals without foods stand together, one low row each. «не записан»: its time is over. */
+/** Meals without foods stand together, one low row each; the whole row opens «Добавить». «не записан»: its time is over. */
 export function EmptyMeals({
   meals,
   isOver,
   date,
-  today,
 }: {
   meals: readonly Meal[];
   isOver: (meal: Meal) => boolean;
   date: string;
-  today: string;
 }) {
   if (meals.length === 0) return null;
   return (
     <Panel dashed>
       {meals.map((meal) => (
-        <Fold
-          key={meal}
-          icon={MEAL_ICONS[meal]}
-          tint={meal}
-          title={mealTitle(meal)}
-          note={isOver(meal) ? 'не записан' : undefined}
-        >
-          {(close) => <MealTray meal={meal} entries={[]} date={date} today={today} close={close} />}
-        </Fold>
+        <h2 key={meal}>
+          <Link
+            to={`/add${diaryQuery(date, meal)}`}
+            aria-label={`${mealTitle(meal)}${isOver(meal) ? ' не записан' : ''}: добавить продукт`}
+            className="active:bg-pressed narrow:gap-2 flex min-h-11 items-center gap-3 px-3.5 transition-colors duration-150"
+          >
+            <LineContent
+              icon={MEAL_ICONS[meal]}
+              tint={meal}
+              title={mealTitle(meal)}
+              note={isOver(meal) ? 'не записан' : undefined}
+            />
+            <Plus className="text-accent size-5 shrink-0" aria-hidden="true" />
+          </Link>
+        </h2>
       ))}
     </Panel>
   );

@@ -2,7 +2,7 @@
 // The database lives only in this browser window: the owner's data is never touched.
 import fs from 'node:fs'; import path from 'node:path'; import { createServer } from 'vite'; import { chromium, ROOT } from './lib.mjs';
 export const SHOTS = path.join(ROOT, 'shots'); fs.mkdirSync(SHOTS, { recursive: true });
-const PORT = 5194, base = `http://localhost:${PORT}/kcal-tracker/`;
+const PORT = 5200 + (process.pid % 700), base = `http://localhost:${PORT}/kcal-tracker/`;
 const seed = fs.readFileSync(path.join(ROOT, 'tools/app.mjs'), 'utf8').match(/page\.evaluate\(async \(\) => \{([\s\S]*?)\n\}\);/)[1];
 
 /** Runs `work(browser)` and always closes the browser and the server. */
