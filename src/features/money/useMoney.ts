@@ -10,16 +10,23 @@ import { parsePeriodParam, periodOf, periodParam, type Period } from '../../lib/
 import { currentBalances } from '../../lib/finance/balances';
 import { FIXES_KEY, applyFixes, readFixes } from '../../lib/finance/fixes';
 import { PRICES_KEY, type PricesState } from '../../lib/finance/prices';
+import { START_KEY, readStart, sinceStart, type MoneyStart } from '../../lib/finance/start';
 import type { FinAccount, FinBalance, FinImport, FinTx } from '../../lib/finance/types';
 
 export type MoneyData = {
+  /** Only what counts since the start of the history (FINANCE_MATH §12), as everything below */
   accounts: FinAccount[];
   txs: FinTx[];
+  start: MoneyStart;
+  /** Hidden ones too: their ids must not be used again */
+  allAccounts: FinAccount[];
+  hiddenTxs: number;
+  outdated: Set<string>;
   /** Rates for operations: the package's one wins on the same day */
   book: RateBook;
   /** Rates for today's capital: the fresh one from the internet wins */
   nowBook: RateBook;
-  /** Every saved balance, also the old ones (history of the capital) */
+  /** Every balance of the shown accounts, also the old ones (history of the capital) */
   allBalances: FinBalance[];
   /** Import id → when it was loaded */
   importedAt: Map<string, number>;
@@ -35,19 +42,32 @@ export type MoneyData = {
 /** All money data, live (a few thousand operations fit in memory easily). undefined while loading. */
 export function useMoneyData(): MoneyData | undefined {
   const raw = useLiveQuery(async () => {
-    const [accounts, txs, rates, balances, imports, backup, prices, fixes] = await Promise.all([
-      db.finAccounts.toArray(),
-      db.finTx.toArray(),
-      db.finRates.toArray(),
-      db.finBalances.toArray(),
-      db.finImports.orderBy('importedAt').toArray(),
-      db.settings.get(LAST_BACKUP_KEY),
-      db.settings.get(PRICES_KEY),
-      db.settings.get(FIXES_KEY),
-    ]);
+    const [allAccounts, allTxs, rates, saved, imports, backup, prices, fixes, startValue] =
+      await Promise.all([
+        db.finAccounts.toArray(),
+        db.finTx.toArray(),
+        db.finRates.toArray(),
+        db.finBalances.toArray(),
+        db.finImports.orderBy('importedAt').toArray(),
+        db.settings.get(LAST_BACKUP_KEY),
+        db.settings.get(PRICES_KEY),
+        db.settings.get(FIXES_KEY),
+        db.settings.get(START_KEY),
+      ]);
+    const start = readStart(startValue?.value);
+    const { accounts, txs, balances, hiddenTxs, outdated } = sinceStart(
+      allAccounts,
+      allTxs,
+      saved,
+      start,
+    );
     const importedAt = new Map(imports.map((i) => [i.id, i.importedAt]));
     return {
       accounts,
+      allAccounts,
+      start,
+      hiddenTxs,
+      outdated,
       txs: applyFixes(txs, readFixes(fixes?.value)),
       rates,
       allBalances: balances,
@@ -62,6 +82,10 @@ export function useMoneyData(): MoneyData | undefined {
     if (!raw) return undefined;
     return {
       accounts: raw.accounts.sort((a, b) => a.name.localeCompare(b.name, 'ru')),
+      allAccounts: raw.allAccounts.sort((a, b) => a.name.localeCompare(b.name, 'ru')),
+      start: raw.start,
+      hiddenTxs: raw.hiddenTxs,
+      outdated: raw.outdated,
       txs: raw.txs,
       book: makeRateBook(raw.rates),
       nowBook: makeRateBook(raw.rates, 'online'),

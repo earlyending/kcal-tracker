@@ -12,7 +12,13 @@ import { useMoneySetting } from './useMoney';
  * The text for the Claude chat. The owner's own rules (who is who) are typed here, kept only on
  * the phone and added to the text together with the accounts.
  */
-export function ClaudeInstruction({ accounts }: { accounts: FinAccount[] }) {
+export function ClaudeInstruction({
+  accounts,
+  start,
+}: {
+  accounts: FinAccount[];
+  start: string | null;
+}) {
   const toast = useToast();
   const [saved] = useMoneySetting(MY_RULES_KEY, cleanMyRules);
   /** What is typed; undefined: nothing was changed since the last save */
@@ -21,6 +27,7 @@ export function ClaudeInstruction({ accounts }: { accounts: FinAccount[] }) {
   const instruction = claudeInstruction(
     accounts.filter((a) => a.id !== MANUAL_ACCOUNT),
     draft ?? saved,
+    start,
   );
 
   async function store(value: string): Promise<boolean> {

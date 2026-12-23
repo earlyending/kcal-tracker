@@ -159,8 +159,14 @@ export function cleanMyRules(value: unknown): string {
 export function claudeInstruction(
   accounts: readonly Pick<FinAccount, 'id' | 'name' | 'kind' | 'currency'>[] = [],
   myRules = '',
+  start: string | null = null,
 ): string {
   const parts = [RULES];
+  if (start) {
+    parts.push(
+      `НАЧАЛО УЧЁТА\nСчитаю деньги с ${start}. Более ранние операции в файл не пиши, период счёта начинай не раньше этого дня. При сверке остатков кошельков ранние операции учитывай.`,
+    );
+  }
   if (accounts.length > 0) {
     const list = accounts.map(
       (a) => `- ${a.id} — ${a.name}, kind ${a.kind} (${ACCOUNT_KIND_LABEL[a.kind]}), ${a.currency}`,

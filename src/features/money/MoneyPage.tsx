@@ -27,6 +27,7 @@ import { ImportCard } from './ImportCard';
 import { MonthsCard } from './MonthsCard';
 import { PeriodBar } from './PeriodBar';
 import { RecurringCard } from './RecurringCard';
+import { StartCard } from './StartCard';
 import { TxList, type TxContext } from './TxList';
 import { byNewest, usedCategories } from './txUtils';
 import {
@@ -223,7 +224,14 @@ export function MoneyPage() {
   return (
     <section>
       <PageTitle>Деньги</PageTitle>
-      {!hasData && <EmptyState />}
+      {!hasData && data.hiddenTxs === 0 && <EmptyState />}
+      {!hasData && data.hiddenTxs > 0 && (
+        <Card>
+          <p className="text-sm">
+            Все операции раньше начала учёта, поэтому они скрыты. Дату можно изменить внизу.
+          </p>
+        </Card>
+      )}
       {hasData && (
         <>
           <div className="mb-2">
@@ -294,11 +302,13 @@ export function MoneyPage() {
       )}
       {(tab === 'spending' || !hasData) && (
         <ImportCard
-          accounts={data.accounts}
+          accounts={data.allAccounts}
+          start={data.start.from}
           lastImport={data.lastImport}
           lastBackupAt={data.lastBackupAt}
         />
       )}
+      {(tab === 'spending' || !hasData) && data.allAccounts.length > 0 && <StartCard data={data} />}
     </section>
   );
 }

@@ -106,9 +106,12 @@ export function CapitalSection({
 
   const { holdings, history } = useMemo(() => {
     const args = [data.accounts, data.allBalances, data.importedAt, data.nowBook] as const;
+    const { from } = data.start;
     return {
       holdings: holdingsOn(today, ...args, ctx.currency),
-      history: capitalHistory(today, ...args, data.onlineDates, ctx.currency, countDebts),
+      history: capitalHistory(today, ...args, data.onlineDates, ctx.currency, countDebts).filter(
+        (p) => from === null || p.date >= from,
+      ),
     };
   }, [data, today, ctx.currency, countDebts]);
 

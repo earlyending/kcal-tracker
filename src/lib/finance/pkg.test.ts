@@ -397,6 +397,8 @@ describe('parsePackage', () => {
     expect(text.endsWith('\nТелефон …1234 — брат\n\nТакси — $& не трата')).toBe(true);
     expect(text.indexOf('МОИ СЧЕТА В ТРЕКЕРЕ')).toBeLessThan(text.indexOf('МОИ ПРАВИЛА'));
     expect(claudeInstruction(accounts, ' \n ')).toBe(claudeInstruction(accounts));
+    expect(claudeInstruction(accounts, '', null)).not.toContain('НАЧАЛО УЧЁТА');
+    expect(claudeInstruction(accounts, '', '2026-12-01')).toContain('Считаю деньги с 2026-12-01');
     expect([undefined, 5, null, {}].map(cleanMyRules)).toEqual(['', '', '', '']);
     // tidying twice changes nothing: «is it saved» compares tidied texts
     expect(cleanMyRules(cleanMyRules(rules))).toBe(cleanMyRules(rules));

@@ -215,6 +215,12 @@ function ManualForm({ data, previous }: { data: MoneyData; previous?: FinTx }) {
               invalid={showErrors && Boolean(dateError)}
             />
             <FieldError>{showErrors ? dateError : undefined}</FieldError>
+            {data.start.from && date && date < data.start.from && (
+              <p className="text-warning mt-1.5 text-sm">
+                Это раньше начала учёта ({formatShortDate(data.start.from, today)}): запись
+                сохранится, но будет скрыта.
+              </p>
+            )}
           </div>
           <div>
             <FieldLabel htmlFor="mt-note">Заметка (необязательно)</FieldLabel>

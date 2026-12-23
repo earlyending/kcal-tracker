@@ -1671,6 +1671,7 @@ describe('money (phase 9)', () => {
   });
 
   it('chart by month, savings, big purchases and subscriptions on the main screen', async () => {
+    await db.settings.put({ key: 'moneyStart', value: { from: null, hidden: [] } });
     const user = userEvent.setup();
     const today = localDateString();
     const month = (back: number) => {
@@ -1720,7 +1721,67 @@ describe('money (phase 9)', () => {
     expect(await screen.findByTestId('recurring-total')).toBeInTheDocument();
   });
 
+  it('older money is hidden until the start date is changed, nothing is deleted', async () => {
+    const user = userEvent.setup();
+    const op = (account: string, date: string, amount: number) => ({
+      account,
+      date,
+      amount,
+      kind: 'expense',
+      category: 'Продукты',
+    });
+    setClipboard(() =>
+      Promise.resolve(
+        JSON.stringify({
+          app: 'tracker-finance',
+          accounts: [
+            { id: 'card', name: 'Карта', kind: 'card', currency: 'RUB' },
+            { id: 'abroad', name: 'Старый счёт', kind: 'bank', currency: 'RUB' },
+            { id: 'cash', name: 'Копилка', kind: 'savings', currency: 'RUB' },
+          ],
+          transactions: [
+            op('card', '2026-11-02', -700),
+            op('card', '2026-11-03', -100),
+            op('abroad', '2026-10-05', -5000),
+          ],
+          balances: [
+            { account: 'card', amount: 1000, date: '2026-12-01' },
+            { account: 'abroad', amount: 90000, date: '2026-10-09' },
+            { account: 'cash', amount: 500, date: '2026-12-01' },
+          ],
+        }),
+      ),
+    );
+    renderAt('/money');
+    await user.click(await screen.findByRole('button', { name: 'Вставить' }));
+    await user.click(await screen.findByRole('button', { name: 'Сохранить' }));
+    await waitFor(() => expect(screen.getByTestId('money-spent')).toHaveTextContent(/^100 ₽$/));
+    expect(screen.getByTestId('money-start')).toHaveTextContent('с 3 ноября');
+    expect(screen.getByTestId('money-start')).toHaveTextContent('Скрыто операций: 2');
+    expect(await db.finTx.count()).toBe(3);
+    // Claude still gets the id of the hidden account and learns the first day
+    expect(screen.getByText(/Считаю деньги с 2026-11-03/)).toHaveTextContent('- abroad — Старый');
+    await user.click(screen.getByRole('radio', { name: 'Капитал' }));
+    expect(await screen.findByTestId('capital-total')).toHaveTextContent(/^1\s500 ₽$/);
+    expect(screen.queryByText('Старый счёт')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('radio', { name: 'Траты' }));
+    await user.click(screen.getByRole('button', { name: 'Изменить' }));
+    expect(screen.queryByRole('switch', { name: 'Старый счёт' })).toBeNull();
+    await user.click(screen.getByRole('switch', { name: 'Копилка' }));
+    await user.click(screen.getByRole('button', { name: 'Показать всё время' }));
+    await waitFor(() => expect(screen.getByTestId('money-spent')).toHaveTextContent(/^800 ₽$/));
+    expect(screen.getByRole('switch', { name: 'Старый счёт' })).toBeChecked();
+    await user.click(screen.getByRole('radio', { name: 'Капитал' }));
+    expect(await screen.findByTestId('capital-total')).toHaveTextContent(/^91\s000 ₽$/);
+    await user.click(screen.getByRole('radio', { name: 'Траты' }));
+    await user.click(screen.getByRole('button', { name: 'Изменить' }));
+    fireEvent.change(screen.getByLabelText('Считать с даты'), { target: { value: '2026-11-03' } });
+    await waitFor(() => expect(screen.getByTestId('money-spent')).toHaveTextContent(/^100 ₽$/));
+  });
+
   it('capital with fresh prices, the debt switch, how long it lasts', async () => {
+    await db.settings.put({ key: 'moneyStart', value: { from: null, hidden: [] } });
     const user = userEvent.setup();
     const urls: string[] = [];
     const now = Math.floor(Date.now() / 1000);

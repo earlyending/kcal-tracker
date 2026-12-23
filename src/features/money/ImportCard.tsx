@@ -99,10 +99,14 @@ function PlanView({ plan }: { plan: ImportPlan }) {
 export function ImportCard({
   lastImport,
   accounts,
+  start,
   lastBackupAt,
 }: {
   lastImport?: FinImport;
+  /** All saved accounts, the hidden ones too */
   accounts: FinAccount[];
+  /** The first day that counts; null: everything */
+  start: string | null;
   lastBackupAt?: number;
 }) {
   const toast = useToast();
@@ -278,7 +282,7 @@ export function ImportCard({
         </div>
       )}
 
-      <ClaudeInstruction accounts={accounts} />
+      <ClaudeInstruction accounts={accounts} start={start} />
 
       <ConfirmDialog
         open={confirmRisk && incoming !== undefined}
