@@ -1,4 +1,4 @@
-import { ChartLine, Hourglass, Landmark, RefreshCw } from 'lucide-react';
+import { ChartLine, Landmark, RefreshCw } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { formatShortDate } from '../../lib/date';
 import { db } from '../../lib/db/db';
@@ -9,33 +9,23 @@ import {
   capitalOf,
   holdingsOn,
   monthChange,
-  monthsOfLife,
-  type Capital,
 } from '../../lib/finance/capital';
-import { formatAmount, formatLifetime, formatMoney } from '../../lib/finance/money';
-import { recentAverage } from '../../lib/finance/months';
+import { formatAmount, formatMoney } from '../../lib/finance/money';
 import { updatePrices, type PricesState } from '../../lib/finance/prices';
-import { addMonths } from '../../lib/finance/recurring';
 import { Button } from '../../ui/button';
 import { cn } from '../../ui/cn';
-import { Card, Segmented, Switch } from '../../ui/controls';
+import { Card, Switch } from '../../ui/controls';
 import { IconTile } from '../../ui/IconTile';
 import { useToday } from '../../ui/useToday';
 import { AccountsCard } from './AccountsCard';
 import { CapitalChart } from './CapitalChart';
+import { RunwayCard } from './RunwayCard';
 import type { TxContext } from './TxList';
 import { useMoneySetting, type MoneyData } from './useMoney';
 
 /** Prices younger than this are not asked for again by themselves */
 const FRESH_MS = 15 * 60_000;
 const ASSETS_SHOWN = 6;
-
-type Basis = '3' | '6' | '12';
-const BASIS: { value: Basis; title: string }[] = [
-  { value: '3', title: '3 месяца' },
-  { value: '6', title: '6 месяцев' },
-  { value: '12', title: '12 месяцев' },
-];
 
 function PricesLine({
   state,
@@ -77,113 +67,6 @@ function PricesLine({
         Обновить
       </Button>
     </div>
-  );
-}
-
-const MONTHS_OF =
-  'января февраля марта апреля мая июня июля августа сентября октября ноября декабря'.split(' ');
-const monthUntil = (date: string) =>
-  `${MONTHS_OF[Number(date.slice(5, 7)) - 1] ?? ''} ${date.slice(0, 4)}`;
-
-function RunwayRow({ title, months, today }: { title: string; months: number; today: string }) {
-  return (
-    <li className="border-border flex items-baseline gap-3 border-t py-2.5">
-      <span className="min-w-0 flex-1 text-sm">{title}</span>
-      <span className="shrink-0 text-right">
-        <span className="block font-semibold tabular-nums">{formatLifetime(months)}</span>
-        {months >= 1 && months < 600 && (
-          <span className="text-muted block text-xs">
-            до {monthUntil(addMonths(today, Math.floor(months)))}
-          </span>
-        )}
-      </span>
-    </li>
-  );
-}
-
-function RunwayCard({
-  capital,
-  data,
-  ctx,
-  oldest,
-  newest,
-  cryptoPrices,
-}: {
-  capital: Capital;
-  data: MoneyData;
-  ctx: TxContext;
-  oldest: string;
-  newest: string;
-  /** Biggest coin first, price in the view currency */
-  cryptoPrices: { asset: string; price: number }[];
-}) {
-  const today = useToday();
-  const [basis, setBasis] = useMoneySetting<Basis>('moneyRunwayMonths', (v) =>
-    v === '6' || v === '12' ? v : '3',
-  );
-  const average = recentAverage(data.txs, oldest, newest, Number(basis), ctx.currency, data.book);
-  const spent = average?.spent ?? 0;
-  const life = (sum: number) => monthsOfLife(sum, spent) ?? 0;
-  const net = average ? average.earned - average.spent : 0;
-  const coin = cryptoPrices[0];
-  return (
-    <Card>
-      <div className="mb-3 flex items-center gap-3">
-        <IconTile icon={Hourglass} tone="emerald" size="sm" />
-        <h2 className="font-semibold">На сколько хватит</h2>
-      </div>
-      {!average || !(spent > 0) ? (
-        <p className="text-muted text-sm">
-          Нужен хотя бы один полный месяц операций, чтобы знать обычные траты.
-        </p>
-      ) : (
-        <>
-          <Segmented
-            label="Считать по тратам за"
-            size="sm"
-            value={basis}
-            options={BASIS}
-            onChange={setBasis}
-          />
-          <p className="mt-3 mb-3 text-sm" data-testid="runway-basis">
-            Если не зарабатывать и тратить как обычно:{' '}
-            <b className="tabular-nums">{formatMoney(spent, ctx.currency)}</b> в месяц
-            {average.months < Number(basis) && (
-              <span className="text-muted"> (полных месяцев пока {average.months})</span>
-            )}
-          </p>
-          <ul data-testid="runway">
-            <RunwayRow title="Всего капитала" months={life(capital.total)} today={today} />
-            {capital.crypto > 0 && (
-              <>
-                <RunwayRow
-                  title="Без крипты: деньги и стейблкоины"
-                  months={life(capital.calm)}
-                  today={today}
-                />
-                <RunwayRow
-                  title="Если крипта упадёт на 30 %"
-                  months={life(capital.total - capital.crypto * 0.3)}
-                  today={today}
-                />
-                <RunwayRow
-                  title="Если крипта упадёт на 50 %"
-                  months={life(capital.total - capital.crypto * 0.5)}
-                  today={today}
-                />
-              </>
-            )}
-          </ul>
-          <p className="text-muted border-border border-t pt-3 text-sm">
-            {net >= 0
-              ? `С обычными доходами капитал растёт примерно на ${formatMoney(net, ctx.currency)} в месяц.`
-              : `С обычными доходами не хватает ${formatMoney(-net, ctx.currency)} в месяц: капитала хватит на ${formatLifetime(Math.max(0, capital.total) / -net)}.`}
-            {coin &&
-              ` Обычный месяц стоит примерно ${formatAmount(Number((spent / coin.price).toPrecision(3)), coin.asset)}.`}
-          </p>
-        </>
-      )}
-    </Card>
   );
 }
 
@@ -357,16 +240,13 @@ export function CapitalSection({
         </Card>
       )}
 
-      {oldest && newest && (
-        <RunwayCard
-          capital={capital}
-          data={data}
-          ctx={ctx}
-          oldest={oldest}
-          newest={newest}
-          cryptoPrices={cryptoPrices}
-        />
-      )}
+      <RunwayCard
+        capital={capital}
+        data={data}
+        ctx={ctx}
+        {...(oldest && newest ? { oldest, newest } : {})}
+        cryptoPrices={cryptoPrices}
+      />
 
       {history.length > 1 && (
         <Card>

@@ -6,7 +6,9 @@ import {
   capitalOf,
   holdingsOn,
   monthChange,
+  convertPlan,
   monthsOfLife,
+  readSpendPlan,
 } from './capital';
 import { makeRateBook } from './convert';
 import { formatLifetime } from './money';
@@ -131,6 +133,20 @@ describe('capital (FINANCE_MATH §9)', () => {
     expect(monthChange(points)).toEqual({ from: points[0], delta: 180000 });
     expect(monthChange(points.slice(1))).toBeUndefined();
     expect(capitalHistory('2026-12-23', accounts, [], imports, book, [], 'RUB', false)).toEqual([]);
+  });
+
+  it('the planned month: junk is not a plan, another currency needs a rate', () => {
+    const plan = { amount: 100000, currency: 'RUB' } as const;
+    expect(readSpendPlan({ ...plan, extra: 1 })).toEqual(plan);
+    for (const junk of [null, undefined, 5, {}, { ...plan, amount: 0 }, { ...plan, amount: '5' }])
+      expect(readSpendPlan(junk)).toBeNull();
+    expect(readSpendPlan({ amount: NaN, currency: 'RUB' })).toBeNull();
+    expect(readSpendPlan({ amount: 5, currency: 'BTC' })).toBeNull();
+    expect(convertPlan(plan, 'RUB', undefined)).toBe(100000);
+    expect(convertPlan(plan, 'USD', 0.0125)).toBe(1250);
+    expect(convertPlan({ amount: 1250, currency: 'USD' }, 'RUB', 0.0125)).toBe(100000);
+    expect(convertPlan(plan, 'USD', undefined)).toBeUndefined();
+    expect(convertPlan(plan, 'USD', 0)).toBeUndefined();
   });
 
   it('how long it lasts', () => {

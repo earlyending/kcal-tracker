@@ -1780,6 +1780,38 @@ describe('money (phase 9)', () => {
       expect.stringContaining('6,4 месяца'),
       expect.stringContaining('5,3 месяца'),
     ]);
+    // the own sum instead of the average: counted while typing, kept, shown in dollars too
+    const lasts = () =>
+      within(screen.getByTestId('runway'))
+        .getAllByRole('listitem')
+        .map((r) => /(меньше |[\d,]+ )(месяцев|месяца|месяц)/.exec(r.textContent)?.[0]);
+    await user.click(screen.getByRole('radio', { name: 'Своя' }));
+    expect(screen.queryByTestId('runway')).toBeNull();
+    const plan = () => screen.getByLabelText('Планирую тратить в месяц');
+    await user.type(plan(), '100 000');
+    expect(lasts()).toEqual(['6 месяцев', '2 месяца', '4,8 месяца', '4 месяца']);
+    expect(screen.getByTestId('runway-basis')).toHaveTextContent(/в среднем уходит 75\s000 ₽/);
+    await waitFor(async () =>
+      expect((await db.settings.get('moneyRunwayPlan'))?.value).toEqual({
+        amount: 100000,
+        currency: 'RUB',
+      }),
+    );
+    await user.click(screen.getByRole('radio', { name: '$ доллары' }));
+    await waitFor(() => expect(plan()).toHaveValue('1250'));
+    expect(lasts()[0]).toBe('6 месяцев');
+    await user.click(screen.getByRole('radio', { name: '₽ рубли' }));
+    await waitFor(() => expect(plan()).toHaveValue('100 000'));
+    await user.clear(plan());
+    await user.type(plan(), '0');
+    expect(screen.getByText(/Введите сумму больше нуля/)).toBeInTheDocument();
+    expect(screen.queryByTestId('runway')).toBeNull();
+    await user.clear(plan());
+    await user.type(plan(), '1200000');
+    expect(lasts()[0]).toBe('меньше месяца');
+    await user.click(screen.getByRole('radio', { name: '3 мес' }));
+    expect(lasts()[0]).toBe('8 месяцев');
+
     await user.click(screen.getByRole('switch', { name: /Считать долг вам/ }));
     await waitFor(() =>
       expect(screen.getByTestId('capital-total')).toHaveTextContent(/690\s000 ₽/),

@@ -149,6 +149,27 @@ export function monthsOfLife(sum: number, spentPerMonth: number): number | undef
   return Math.max(0, sum) / spentPerMonth;
 }
 
+/** What the owner plans to spend a month, in the currency it was typed in */
+export type SpendPlan = { amount: number; currency: ViewCurrency };
+
+export function readSpendPlan(value: unknown): SpendPlan | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const { amount, currency } = value as Record<string, unknown>;
+  if (typeof amount !== 'number' || !Number.isFinite(amount) || !(amount > 0)) return null;
+  return currency === 'RUB' || currency === 'USD' ? { amount, currency } : null;
+}
+
+/** The plan in the currency on the screen; undefined: no rate between the two. */
+export function convertPlan(
+  plan: SpendPlan,
+  view: ViewCurrency,
+  usdPerRub: number | undefined,
+): number | undefined {
+  if (plan.currency === view) return plan.amount;
+  if (usdPerRub === undefined || !(usdPerRub > 0)) return undefined;
+  return view === 'USD' ? plan.amount * usdPerRub : plan.amount / usdPerRub;
+}
+
 export type CapitalPoint = { date: string; value: number };
 
 /**
