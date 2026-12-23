@@ -1,5 +1,5 @@
 // How much protein, fat and carbs for one meal (docs/NUTRITION_MATH.md §15).
-// The diary shows it in the tray of a meal; «Добавить» and the settings in «Профиль» follow (docs/PLAN.md, phase 11).
+// The diary shows it in the tray of a meal; the settings are on /profile/portion.
 import type { Meal } from '../db/types';
 import { PORTION, PROTEIN_PER_MEAL_G_PER_KG } from './constants';
 import { computeNorms, type Norms } from './norms';
@@ -9,7 +9,7 @@ export type PortionKey = 'protein' | 'fat' | 'carbs';
 const KEYS: readonly PortionKey[] = ['protein', 'fat', 'carbs'];
 
 /**
- * Future optional field `portion` of the profile (nothing writes it yet).
+ * Optional field `portion` of the profile, written by /profile/portion.
  * Absent = 3 main meals and a snack, calculated grams.
  */
 export type PortionSettings = {

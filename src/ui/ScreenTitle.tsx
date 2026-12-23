@@ -1,11 +1,74 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { BackButton } from './BackButton';
 import { Button } from './button';
 import { cn } from './cn';
 import { FoldArrow, Tray, type TrayChildren } from './Fold';
 import { useFold } from './useFold';
 
 type Turn = { label: string; onClick: () => void; disabled?: boolean };
+
+const SIZE = 'text-title narrow:text-[22px] font-semibold tracking-[-0.01em]';
+
+/** The arrows to the day, week or month before and after. */
+function Turns({ back, forth }: { back?: Turn; forth?: Turn }) {
+  return [back, forth].map(
+    (turn, i) =>
+      turn && (
+        <Button
+          key={i}
+          variant="ghost"
+          size="icon"
+          aria-label={turn.label}
+          onClick={turn.onClick}
+          disabled={turn.disabled}
+          className="text-muted"
+        >
+          {i === 0 ? (
+            <ChevronLeft className="size-[22px]" aria-hidden="true" />
+          ) : (
+            <ChevronRight className="size-[22px]" aria-hidden="true" />
+          )}
+        </Button>
+      ),
+  );
+}
+
+/**
+ * The head of an inner screen: «‹ Профиль» with the arrows at the right, below it the name.
+ * A long name keeps its words, the date goes to the next line.
+ */
+export function InnerTitle({
+  from,
+  to,
+  title,
+  date,
+  back,
+  forth,
+}: {
+  /** Where the way back leads: «Профиль» */
+  from: string;
+  to: string;
+  title: string;
+  date?: ReactNode;
+  back?: Turn;
+  forth?: Turn;
+}) {
+  return (
+    <header className="pb-2.5">
+      <div className="flex items-center justify-between">
+        <BackButton to={to} label={from} />
+        <div className="-mr-3 flex shrink-0">
+          <Turns back={back} forth={forth} />
+        </div>
+      </div>
+      <div className="flex flex-wrap items-baseline gap-x-2">
+        <h1 className={SIZE}>{title}</h1>
+        {date && <p className="text-muted text-sm whitespace-nowrap">{date}</p>}
+      </div>
+    </header>
+  );
+}
 
 /**
  * The first line of a screen, 48 px: its name, a date in second colour, arrows at the right.
@@ -29,18 +92,17 @@ export function ScreenTitle({
   tray?: TrayChildren;
 }) {
   const fold = useFold();
-  const size = 'text-title narrow:text-[22px] font-semibold tracking-[-0.01em]';
   return (
     <header>
       <div className="flex h-12 items-center gap-2">
         <div className="flex min-w-0 flex-1 items-baseline gap-2">
-          <h1 className={cn(size, 'whitespace-nowrap')}>
+          <h1 className={cn(SIZE, 'whitespace-nowrap')}>
             {tray ? (
               <button
                 type="button"
                 {...fold.toggle}
                 className={cn(
-                  size,
+                  SIZE,
                   'active:bg-pressed -mr-2 -ml-1 flex h-12 items-center gap-1.5 rounded-xl pr-2 pl-1',
                 )}
               >
@@ -55,26 +117,7 @@ export function ScreenTitle({
         </div>
         <div className="-mr-3 flex shrink-0">
           {aside}
-          {[back, forth].map(
-            (turn, i) =>
-              turn && (
-                <Button
-                  key={i}
-                  variant="ghost"
-                  size="icon"
-                  aria-label={turn.label}
-                  onClick={turn.onClick}
-                  disabled={turn.disabled}
-                  className="text-muted"
-                >
-                  {i === 0 ? (
-                    <ChevronLeft className="size-[22px]" aria-hidden="true" />
-                  ) : (
-                    <ChevronRight className="size-[22px]" aria-hidden="true" />
-                  )}
-                </Button>
-              ),
-          )}
+          <Turns back={back} forth={forth} />
         </div>
       </div>
       {tray && (

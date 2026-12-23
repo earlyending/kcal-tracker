@@ -16,6 +16,7 @@ import { StatsPage } from '../features/stats/StatsPage';
 import { ProfilePage } from '../features/profile/ProfilePage';
 import { ProfileEditPage } from '../features/profile/ProfileEditPage';
 import { NormsSettingsPage } from '../features/profile/NormsSettingsPage';
+import { PortionPage } from '../features/profile/PortionPage';
 import { Onboarding } from '../features/profile/Onboarding';
 import { useProfileData } from '../features/profile/useProfileData';
 import { DiagnosticsPage } from '../features/diagnostics/DiagnosticsPage';
@@ -111,6 +112,7 @@ export function App() {
           <Route path="profile" element={<ProfilePage />} />
           <Route path="profile/edit" element={<ProfileEditPage />} />
           <Route path="profile/norms" element={<NormsSettingsPage />} />
+          <Route path="profile/portion" element={<PortionPage />} />
           <Route path="profile/diagnostics" element={<DiagnosticsPage />} />
           <Route path="profile/data" element={<DataPage />} />
           <Route path="profile/about" element={<AboutPage />} />

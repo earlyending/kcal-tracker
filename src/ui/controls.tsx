@@ -189,9 +189,12 @@ export function TextInput({
 }
 
 /** A quiet warning: yellow icon, plain words. */
-export function Warning({ children }: { children: ReactNode }) {
+export function Warning({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div role="note" className="surface-card mb-3 flex gap-3 rounded-xl p-3 text-sm">
+    <div
+      role="note"
+      className={cn('surface-card mb-3 flex gap-3 rounded-xl p-3 text-sm', className)}
+    >
       <CircleAlert className="text-warning mt-0.5 size-4 shrink-0" aria-hidden="true" />
       <div>{children}</div>
     </div>

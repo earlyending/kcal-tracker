@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { BackButton } from '../../ui/BackButton';
 import { useNavigate } from 'react-router';
 import { db } from '../../lib/db/db';
 import { saveProfileWithWeight } from '../../lib/db/profileRepo';
 import type { Profile } from '../../lib/nutrition/types';
-import { Card, PrimaryButton } from '../../ui/controls';
-import { PageTitle } from '../../ui/Placeholder';
+import { PrimaryButton } from '../../ui/controls';
+import { Panel, PanelStrip } from '../../ui/Panel';
+import { InnerTitle } from '../../ui/ScreenTitle';
 import { useToday } from '../../ui/useToday';
 import { AboutFields, ActivityField, GoalField } from './ProfileFields';
 import {
@@ -53,22 +53,29 @@ function EditForm({ profile, weightKg }: { profile: Profile; weightKg: number | 
 
   return (
     <div>
-      <BackButton to="/profile" label="Профиль" />
-      <PageTitle>Изменить данные</PageTitle>
-      <Card>
-        <AboutFields {...fieldProps} />
-        <p className="text-muted mt-3 text-xs">
-          Новый вес запишется как вес на сегодня. Норма пересчитается сама.
-        </p>
-      </Card>
-      <Card>
-        <h2 className="mb-3 font-semibold">Активность</h2>
-        <ActivityField {...fieldProps} />
-      </Card>
-      <Card>
-        <h2 className="mb-3 font-semibold">Цель</h2>
-        <GoalField {...fieldProps} />
-      </Card>
+      <InnerTitle from="Профиль" to="/profile" title="Изменить данные" />
+      <div className="mb-3 space-y-2.5">
+        <Panel label="О себе">
+          <div className="p-3.5">
+            <AboutFields {...fieldProps} />
+            <p className="text-note text-muted mt-3">
+              Новый вес запишется как вес на сегодня. Норма пересчитается сама.
+            </p>
+          </div>
+        </Panel>
+        <Panel>
+          <PanelStrip title="Активность" />
+          <div className="p-3.5">
+            <ActivityField {...fieldProps} />
+          </div>
+        </Panel>
+        <Panel>
+          <PanelStrip title="Цель" />
+          <div className="p-3.5">
+            <GoalField {...fieldProps} />
+          </div>
+        </Panel>
+      </div>
       {saveError && <p className="text-danger mb-3 text-sm">{saveError}</p>}
       {showErrors && Object.keys(errors).length > 0 && (
         <p className="text-danger mb-3 text-sm">Проверьте поля, отмеченные красным.</p>

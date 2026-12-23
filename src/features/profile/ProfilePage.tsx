@@ -1,65 +1,40 @@
-import { Link } from 'react-router';
 import {
-  ChevronRight,
+  Calculator,
   DatabaseBackup,
+  FlaskConical,
   Info,
   Pill,
   SlidersHorizontal,
-  UserPen,
   UserRound,
+  Utensils,
   Watch,
-  type LucideIcon,
 } from 'lucide-react';
-import { formatNum } from '../../lib/format';
+import { formatGrouped, formatNum } from '../../lib/format';
 import { ACTIVITY_OPTIONS, GOAL_OPTIONS, MIN_SAFE_KCAL } from '../../lib/nutrition/constants';
 import type { NormKey, Norms } from '../../lib/nutrition/norms';
 import type { Profile } from '../../lib/nutrition/types';
-import { Card, Warning } from '../../ui/controls';
-import { IconTile } from '../../ui/IconTile';
-import type { Tone } from '../../ui/tones';
-import { PageTitle } from '../../ui/Placeholder';
+import { plural } from '../../lib/plural';
+import { Answer } from '../../ui/Answer';
+import { ButtonLink } from '../../ui/button';
+import { Cell, Cells } from '../../ui/Cells';
+import { Warning } from '../../ui/controls';
+import { Fold, TrayText } from '../../ui/Fold';
+import { LowLine } from '../../ui/Line';
+import { EmptyPanel, Panel, PanelStrip } from '../../ui/Panel';
+import { ScreenTitle } from '../../ui/ScreenTitle';
+import type { Tint } from '../../ui/tint';
 import { useToday } from '../../ui/useToday';
 import { useDayNorms } from '../health/useDayNorms';
 
-const NORM_ROWS: { key: NormKey; label: string; unit: string; dot: string }[] = [
-  { key: 'kcal', label: 'Калории', unit: 'ккал', dot: 'bg-accent' },
-  { key: 'protein', label: 'Белки', unit: 'г', dot: 'bg-protein' },
-  { key: 'fat', label: 'Жиры', unit: 'г', dot: 'bg-fat' },
-  { key: 'carbs', label: 'Углеводы', unit: 'г', dot: 'bg-carbs' },
-  { key: 'fiber', label: 'Клетчатка', unit: 'г', dot: 'bg-muted' },
+const MACROS: { key: Exclude<NormKey, 'kcal'>; label: string; tint: Tint }[] = [
+  { key: 'protein', label: 'Белки', tint: 'protein' },
+  { key: 'fat', label: 'Жиры', tint: 'fat' },
+  { key: 'carbs', label: 'Углеводы', tint: 'carbs' },
+  { key: 'fiber', label: 'Клетчатка', tint: 'muted' },
 ];
 
-function Explained({
-  label,
-  value,
-  line,
-  manual,
-  dot,
-}: {
-  label: string;
-  value: string;
-  line: string;
-  manual?: boolean;
-  dot?: string;
-}) {
-  return (
-    <div className="border-t border-border py-3 first:border-t-0 first:pt-0">
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="flex items-center gap-2">
-          {dot && <span className={`size-2 rounded-full ${dot}`} aria-hidden="true" />}
-          {label}
-          {manual && (
-            <span className="border-input text-muted ml-2 rounded-full border px-2 py-0.5 text-xs font-medium">
-              вручную
-            </span>
-          )}
-        </span>
-        <span className="text-lg font-semibold tabular-nums">{value}</span>
-      </div>
-      <p className="text-muted mt-0.5 text-xs">{line}</p>
-    </div>
-  );
-}
+const kcalText = (v: number) => `${formatGrouped(v)}\u00a0ккал`;
+const gramsText = (v: number) => `${formatGrouped(v)}\u00a0г`;
 
 function NormWarnings({ norms, profile }: { norms: Norms; profile: Profile }) {
   const items: string[] = [];
@@ -88,7 +63,7 @@ function NormWarnings({ norms, profile }: { norms: Norms; profile: Profile }) {
   }
   if (items.length === 0) return null;
   return (
-    <Warning>
+    <Warning className="mb-2.5">
       <ul className="space-y-1">
         {items.map((t) => (
           <li key={t}>{t}</li>
@@ -98,47 +73,54 @@ function NormWarnings({ norms, profile }: { norms: Norms; profile: Profile }) {
   );
 }
 
-type NavItem = { to: string; label: string; icon: LucideIcon; tone: Tone };
-
-const NAV: NavItem[] = [
-  { to: '/profile/edit', label: 'Изменить данные', icon: UserPen, tone: 'blue' },
-  { to: '/profile/watch', label: 'Apple Watch и Здоровье', icon: Watch, tone: 'rose' },
-  {
-    to: '/profile/norms',
-    label: 'Настроить норму вручную',
-    icon: SlidersHorizontal,
-    tone: 'amber',
-  },
-  { to: '/profile/data', label: 'Данные и резервная копия', icon: DatabaseBackup, tone: 'emerald' },
-  { to: '/profile/about', label: 'О приложении', icon: Info, tone: 'violet' },
-];
-
-/** Kept, but not finished in the new design; the owner agreed to move it out of the diary (docs/REDESIGN.md). */
-const IN_PROGRESS: NavItem[] = [
-  { to: '/micros', label: 'Витамины и минералы', icon: Pill, tone: 'emerald' },
-];
-
-/** iOS-settings-like group of links, each with its own colour (DESIGN.md «Icon tile»). */
-function NavGroup({ label, items }: { label: string; items: NavItem[] }) {
+/** The line says «задано вручную» itself. */
+function Explained({ label, value, line }: { label: string; value: string; line: string }) {
   return (
-    <nav
-      aria-label={label}
-      className="surface-card overflow-hidden rounded-xl [&>a:last-child>span:last-child]:border-b-0"
-    >
-      {items.map(({ to, label, icon, tone }) => (
-        <Link
-          key={to}
-          to={to}
-          className="flex min-h-[52px] items-center gap-3 pl-4 transition-colors active:bg-surface-2"
-        >
-          <IconTile icon={icon} tone={tone} size="sm" />
-          <span className="flex min-h-[52px] flex-1 items-center justify-between border-b border-border pr-3">
-            {label}
-            <ChevronRight aria-hidden="true" className="text-muted/70 size-4" />
-          </span>
-        </Link>
-      ))}
-    </nav>
+    <li className="px-3.5 py-[9px]">
+      <p className="text-body flex items-baseline justify-between gap-2">
+        <span className="min-w-0">{label}</span>
+        <b className="shrink-0 font-semibold">{value}</b>
+      </p>
+      <p className="text-note text-muted text-pretty wrap-anywhere">{line}</p>
+    </li>
+  );
+}
+
+/** What the norm is made of: the data of the owner, then every number with its line. */
+function HowCounted({ norms, profile }: { norms: Norms; profile: Profile }) {
+  const activity = ACTIVITY_OPTIONS.find((a) => a.value === profile.activity)?.title ?? '';
+  const goal = GOAL_OPTIONS.find((g) => g.value === profile.goal)?.title ?? '';
+  const { values, explanations } = norms;
+  return (
+    <>
+      <TrayText>
+        {profile.sex === 'male' ? 'Мужчина' : 'Женщина'}, активность: {activity.toLowerCase()},
+        цель: {goal.toLowerCase()}
+        {profile.goal !== 'maintain' && `, ${formatNum(norms.rateKgPerWeek, 2)}\u00a0кг/нед`}
+        {profile.watch?.enabled && '. Apple Watch включены'}
+      </TrayText>
+      <ul className="divide-border border-border -mx-3.5 -mb-3 divide-y border-t">
+        <Explained
+          label="Базовый обмен (BMR)"
+          value={kcalText(norms.bmr)}
+          line={`Миффлин — Сан Жеор: ${explanations.bmr}`}
+        />
+        <Explained
+          label="Расход за день (TDEE)"
+          value={kcalText(norms.tdee)}
+          line={explanations.tdee}
+        />
+        <Explained label="Калории" value={kcalText(values.kcal)} line={explanations.kcal} />
+        {MACROS.map(({ key, label }) => (
+          <Explained
+            key={key}
+            label={label}
+            value={gramsText(values[key])}
+            line={explanations[key]}
+          />
+        ))}
+      </ul>
+    </>
   );
 }
 
@@ -148,80 +130,106 @@ export function ProfilePage() {
   const day = useDayNorms(today, today);
   if (day.status === 'loading' || !day.profile || !day.result) return null;
   const { profile, weightKg } = day;
-  const result = day.result;
-
-  const goalTitle = GOAL_OPTIONS.find((g) => g.value === profile.goal)?.title ?? '';
-  const activityTitle = ACTIVITY_OPTIONS.find((a) => a.value === profile.activity)?.title ?? '';
+  const norms = day.result.ok ? day.result.norms : undefined;
 
   return (
     <section>
-      <PageTitle>Профиль</PageTitle>
-      <Card className="flex items-center gap-4">
-        <IconTile icon={UserRound} tone="blue" size="lg" className="rounded-full" />
-        <div className="min-w-0">
-          <h2 className="font-semibold">
-            {profile.sex === 'male' ? 'Мужчина' : 'Женщина'}
-            {result.ok ? `, ${result.norms.ageYears} лет` : ''}
-          </h2>
-          <p className="text-muted text-sm">
-            {profile.heightCm} см ·{' '}
-            {weightKg === undefined ? 'вес не указан' : `${formatNum(weightKg)} кг`}
-          </p>
-          <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
-            <span className="border-input rounded-full border px-2.5 py-0.5">{activityTitle}</span>
-            {profile.watch?.enabled && (
-              <span className="rounded-full bg-rose-400/15 px-2.5 py-0.5 text-rose-300">
-                Apple Watch
-              </span>
-            )}
-            <span className="bg-accent/15 text-accent rounded-full px-2.5 py-0.5">
-              {goalTitle}
-              {profile.goal !== 'maintain' && result.ok
-                ? `, ${formatNum(result.norms.rateKgPerWeek, 2)} кг/нед`
-                : ''}
-            </span>
-          </div>
-        </div>
-      </Card>
-
-      {result.ok ? (
-        <>
-          <NormWarnings norms={result.norms} profile={profile} />
-          <Card>
-            <h2 className="mb-3 font-semibold">Норма на день</h2>
-            {NORM_ROWS.map((row) => (
-              <Explained
-                key={row.key}
-                label={row.label}
-                value={`${formatNum(result.norms.values[row.key], 0)} ${row.unit}`}
-                line={result.norms.explanations[row.key]}
-                manual={result.norms.overridden[row.key]}
-                dot={row.dot}
-              />
-            ))}
-          </Card>
-          <Card>
-            <h2 className="mb-3 font-semibold">Как считали калории</h2>
-            <Explained
-              label="Базовый обмен (BMR)"
-              value={`${formatNum(result.norms.bmr, 0)} ккал`}
-              line={`Миффлин — Сан Жеор: ${result.norms.explanations.bmr}`}
+      <ScreenTitle title="Профиль" />
+      <div className="space-y-2.5">
+        {norms ? (
+          <>
+            <Answer
+              label="Норма на день, ккал"
+              side={norms.overridden.kcal ? 'задана вручную' : undefined}
+              value={formatGrouped(norms.values.kcal)}
+              testId="norm-kcal"
+              cells={
+                <Cells named>
+                  {MACROS.map(({ key, label, tint }) => (
+                    <Cell key={key} tint={tint} value={gramsText(norms.values[key])} name={label} />
+                  ))}
+                </Cells>
+              }
             />
-            <Explained
-              label="Расход за день (TDEE)"
-              value={`${formatNum(result.norms.tdee, 0)} ккал`}
-              line={result.norms.explanations.tdee}
-            />
-          </Card>
-        </>
-      ) : (
-        <Warning>Не хватает данных для расчёта. Откройте «Изменить данные».</Warning>
-      )}
+            <NormWarnings norms={norms} profile={profile} />
+          </>
+        ) : (
+          <EmptyPanel
+            action={
+              <ButtonLink to="/profile/edit" size="sm" variant="secondary">
+                Изменить данные
+              </ButtonLink>
+            }
+          >
+            Нормы пока нет: не хватает данных для расчёта.
+          </EmptyPanel>
+        )}
 
-      <NavGroup label="Настройки" items={NAV} />
-      <h2 className="text-muted mt-5 mb-1.5 px-1 text-sm font-medium">В разработке</h2>
-      <NavGroup label="В разработке" items={IN_PROGRESS} />
-      <p className="text-muted mt-6 text-center text-xs">Версия {__APP_VERSION__}</p>
+        <Panel lines label="Норма">
+          <LowLine
+            to="/profile/edit"
+            icon={UserRound}
+            tint="accent"
+            title="Обо мне"
+            hint={
+              <>
+                {norms && (
+                  <span className="narrow:hidden">
+                    {norms.ageYears} {plural(norms.ageYears, 'год', 'года', 'лет')},{' '}
+                  </span>
+                )}
+                {profile.heightCm} см,{' '}
+                {weightKg === undefined ? 'вес не указан' : `${formatNum(weightKg)} кг`}
+              </>
+            }
+          />
+          <LowLine
+            to="/profile/norms"
+            icon={SlidersHorizontal}
+            tint="breakfast"
+            title="Настроить норму вручную"
+          />
+          <LowLine
+            to="/profile/portion"
+            icon={Utensils}
+            tint="protein"
+            title="Порция за один раз"
+          />
+          {norms && (
+            <Fold icon={Calculator} title="Как посчитана норма">
+              <HowCounted norms={norms} profile={profile} />
+            </Fold>
+          )}
+        </Panel>
+
+        <nav aria-label="Настройки">
+          <Panel lines>
+            <LowLine to="/profile/watch" icon={Watch} tint="move" title="Apple Watch и Здоровье" />
+            <LowLine
+              to="/profile/data"
+              icon={DatabaseBackup}
+              tint="ok"
+              title="Данные и резервная копия"
+            />
+            <LowLine
+              to="/profile/about"
+              icon={Info}
+              tint="dinner"
+              title="О приложении"
+              // the owner checks the version here after every update
+              hint={`версия ${__APP_VERSION__}`}
+            />
+          </Panel>
+        </nav>
+
+        {/* kept, but not finished in the new design (docs/REDESIGN.md) */}
+        <nav aria-label="В разработке">
+          <Panel lines>
+            <PanelStrip icon={FlaskConical} title="В разработке" />
+            <LowLine to="/micros" icon={Pill} tint="vitamin" title="Витамины и минералы" />
+          </Panel>
+        </nav>
+      </div>
     </section>
   );
 }

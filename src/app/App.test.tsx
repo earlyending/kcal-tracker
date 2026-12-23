@@ -163,7 +163,10 @@ describe('with a saved profile', () => {
   });
 
   it('profile explains every number', async () => {
+    const user = userEvent.setup();
     renderAt('/profile');
+    expect(await screen.findByTestId('norm-kcal')).toHaveTextContent('2 210');
+    await openTray(user, 'Как посчитана норма');
     expect(
       await screen.findByText('Миффлин — Сан Жеор: 10×80 + 6,25×180 − 5×30 + 5 = 1780 ккал'),
     ).toBeInTheDocument();
@@ -183,8 +186,9 @@ describe('with a saved profile', () => {
     await user.type(kcal, '1400');
     await user.click(screen.getByRole('button', { name: 'Сохранить' }));
 
-    expect(await screen.findByText('вручную')).toBeInTheDocument();
-    expect(screen.getByText('1400 ккал')).toBeInTheDocument();
+    expect(await screen.findByText('задана вручную')).toBeInTheDocument();
+    expect(screen.getByTestId('norm-kcal')).toHaveTextContent('1 400');
+    await openTray(user, 'Как посчитана норма');
     expect(screen.getByText('задано вручную (по расчёту было бы 2210 ккал)')).toBeInTheDocument();
     const warning = screen.getByRole('note');
     expect(within(warning).getByText(/ниже 1500 ккал/)).toBeInTheDocument();
@@ -193,8 +197,9 @@ describe('with a saved profile', () => {
     await user.click(screen.getByRole('link', { name: /Настроить норму вручную/ }));
     await user.click(await screen.findByRole('button', { name: 'вернуть расчёт' }));
     await user.click(screen.getByRole('button', { name: 'Сохранить' }));
-    expect(await screen.findByText('2210 ккал')).toBeInTheDocument();
-    expect(screen.queryByText('вручную')).not.toBeInTheDocument();
+    expect(await screen.findByTestId('norm-kcal')).toHaveTextContent('2 210');
+    await openTray(user, 'Как посчитана норма');
+    expect(screen.queryByText(/^задан[ао] вручную/)).not.toBeInTheDocument();
   });
 
   it('editing the weight records today’s weight and recalculates', async () => {
@@ -205,7 +210,8 @@ describe('with a saved profile', () => {
     await user.type(weight, '90');
     await user.click(screen.getByRole('button', { name: 'Сохранить' }));
     // BMR 1880 × 1.55 = 2914 − 550 = 2364 → 2360; protein 1.8 × 90 = 162
-    expect(await screen.findByText('2360 ккал')).toBeInTheDocument();
+    expect(await screen.findByTestId('norm-kcal')).toHaveTextContent('2 360');
+    await openTray(user, 'Как посчитана норма');
     expect(screen.getByText('1,8 г × 90 кг = 162 г')).toBeInTheDocument();
     expect(await db.weights.count()).toBe(1); // same day → replaced
   });
@@ -1258,17 +1264,17 @@ describe('vitamins and minerals (phase 7)', () => {
     const group = await screen.findByRole('navigation', { name: 'В разработке' });
     await user.click(within(group).getByRole('link', { name: /Витамины и минералы/ }));
     expect(await screen.findByTestId('micro-coverage')).toHaveTextContent(
-      'Данные есть для 40 % съеденных калорий',
+      '40 %калорий с данными о витаминах. Где «≥», может быть больше.',
     );
-    expect(screen.getByTestId('micro-iron_mg')).toHaveTextContent('≥ 100 %'); // 14 mg of 14
-    expect(screen.getByTestId('micro-vitC_mg')).toHaveTextContent('≥ 100 %'); // 80 mg of 80
-    expect(screen.getByTestId('micro-sugar')).toHaveTextContent('≥ 100 %'); // 90 g of 90
+    expect(screen.getByTestId('micro-iron_mg')).toHaveTextContent('≥ 14 из 14 мг');
+    expect(screen.getByTestId('micro-vitC_mg')).toHaveTextContent('≥ 80 из 80 мг');
+    expect(screen.getByTestId('micro-sugar')).toHaveTextContent('≥ 90 из 90 г');
     expect(screen.queryByTestId('micro-zinc_mg')).toBeNull(); // nobody has zinc → «нет данных»
     expect(screen.getAllByText('нет данных').length).toBeGreaterThan(0);
 
     // the vitamins of another day stay reachable without the entrance from its diary
     await user.click(screen.getByRole('button', { name: 'Предыдущий день' }));
-    expect(await screen.findByText('Вчера')).toBeInTheDocument();
+    expect(await screen.findByText(formatLongDate(addDays(today, -1), today))).toBeInTheDocument();
     expect(await screen.findByText('В этот день записей нет.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Следующий день' }));
     expect(await screen.findByTestId('micro-coverage')).toBeInTheDocument();

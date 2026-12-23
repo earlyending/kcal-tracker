@@ -1,58 +1,68 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { ChevronLeft, ChevronRight, Info } from 'lucide-react';
+import { Flag, Pill } from 'lucide-react';
 import { useNavigate } from 'react-router';
-import { addDays, formatDayTitle } from '../../lib/date';
+import { addDays, formatLongDate } from '../../lib/date';
 import { db } from '../../lib/db/db';
 import { entriesForDay } from '../../lib/db/diaryRepo';
-import { formatNum } from '../../lib/format';
+import { formatGrouped } from '../../lib/format';
 import { microReport, type MicroRow } from '../../lib/nutrition/micros';
-import { useDayNorms } from '../health/useDayNorms';
-import { BackButton } from '../../ui/BackButton';
-import { Button } from '../../ui/button';
 import { cn } from '../../ui/cn';
-import { Card, ProgressBar } from '../../ui/controls';
-import { PageTitle } from '../../ui/Placeholder';
+import { Fold, TrayText } from '../../ui/Fold';
+import { EmptyPanel, Panel, PanelStrip } from '../../ui/Panel';
+import { InnerTitle } from '../../ui/ScreenTitle';
+import { Segments } from '../../ui/Segments';
 import { diaryQuery, useDiaryParams } from '../diary/diaryParams';
+import { useDayNorms } from '../health/useDayNorms';
 
-const amountText = (v: number) => formatNum(v, v > 0 && v < 10 ? 1 : 0);
+const fewDigits = (v: number) => formatGrouped(v, v > 0 && v < 10 ? 1 : 0);
 
+/** The words say the amount, the row the share. «≥»: a part of the records has no data. */
 function Row({ row, limit }: { row: MicroRow; limit?: boolean }) {
-  const pct = row.share === undefined ? undefined : Math.round(row.share * 100);
+  const known = row.share !== undefined;
+  // whole percents: 100,4 % is not over
+  const over = limit && known && Math.round((row.share ?? 0) * 100) > 100;
   return (
-    <li className="border-t border-border py-3 first:border-t-0 first:pt-0 last:pb-0">
-      <div className="mb-1.5 flex items-baseline justify-between gap-2">
-        <span className="text-[15px]">{row.title}</span>
-        {pct === undefined ? (
-          <span className="text-muted text-sm">нет данных</span>
-        ) : (
-          <span
-            className={cn(
-              'text-sm font-semibold tabular-nums',
-              limit && pct > 100 && 'text-danger',
-            )}
-            data-testid={`micro-${row.key}`}
-          >
-            {row.partial ? '≥ ' : ''}
-            {pct} %
+    <li>
+      <p className="text-body flex items-baseline justify-between gap-2">
+        <span className="min-w-0">{row.title}</span>
+        {known ? (
+          <span className="text-muted text-sm whitespace-nowrap" data-testid={`micro-${row.key}`}>
+            <b className={cn('text-base font-semibold', over ? 'text-danger' : 'text-text')}>
+              {row.partial && '≥\u00a0'}
+              {fewDigits(row.amount)}
+            </b>{' '}
+            из {fewDigits(row.target)}
+            {'\u00a0'}
+            {row.unit}
           </span>
+        ) : (
+          <span className="text-note text-muted shrink-0">нет данных</span>
         )}
-      </div>
-      {row.share !== undefined && (
-        <>
-          <ProgressBar
-            value={row.amount}
-            max={row.target}
-            label={row.title}
-            color={limit ? 'bg-fat' : 'bg-chart'}
-          />
-          <p className="text-muted mt-1 text-xs tabular-nums">
-            {row.partial ? 'не меньше ' : ''}
-            {amountText(row.amount)} {row.unit} {limit ? 'из максимума' : 'из'}{' '}
-            {formatNum(row.target, row.target < 10 ? 1 : 0)} {row.unit}
-          </p>
-        </>
+      </p>
+      {known && (
+        <Segments
+          size="list"
+          parts={[
+            {
+              tint: limit ? 'muted' : 'vitamin',
+              value: over ? row.amount : Math.min(row.amount, row.target), // more vitamins than the norm is fine
+            },
+          ]}
+          goal={row.target}
+          className="mt-1.5"
+        />
       )}
     </li>
+  );
+}
+
+function Rows({ rows, limit }: { rows: MicroRow[]; limit?: boolean }) {
+  return (
+    <ul className="grid gap-[15px] px-3.5 pt-2.5 pb-3.5">
+      {rows.map((r) => (
+        <Row key={r.key} row={r} limit={limit} />
+      ))}
+    </ul>
   );
 }
 
@@ -75,89 +85,62 @@ export function MicrosPage() {
     report.kcalCoverage === undefined ? undefined : Math.round(report.kcalCoverage * 100);
 
   return (
-    <div>
-      <div className="flex items-center justify-between">
-        <BackButton />
-        {/* the entrance from the diary of a day is gone: other days are reached here */}
-        <div className="-mr-3 flex">
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Предыдущий день"
-            onClick={() => go(addDays(date, -1))}
-          >
-            <ChevronLeft className="size-5" aria-hidden="true" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Следующий день"
-            onClick={() => go(addDays(date, 1))}
-          >
-            <ChevronRight className="size-5" aria-hidden="true" />
-          </Button>
-        </div>
-      </div>
-      <PageTitle>Витамины и минералы</PageTitle>
-      <p className="text-muted -mt-3 mb-4 text-sm first-letter:uppercase">
-        {formatDayTitle(date, today)}
-      </p>
-
-      {entries.length === 0 ? (
-        <Card>
-          <p className="text-muted">В этот день записей нет.</p>
-        </Card>
-      ) : (
-        <>
-          <Card className="">
-            <p className="text-muted text-sm font-medium">Полнота данных</p>
-            <p className="mt-1 text-[15px]" data-testid="micro-coverage">
-              {coverage === undefined ? (
-                'Калорий в этот день нет — долю посчитать не из чего.'
-              ) : (
-                <>
-                  Данные есть для{' '}
-                  <span className="text-2xl font-bold tabular-nums">{coverage} %</span> съеденных
-                  калорий
-                </>
+    <section>
+      <InnerTitle
+        from="Профиль"
+        to="/profile"
+        title="Витамины и минералы"
+        date={formatLongDate(date, today)}
+        back={{ label: 'Предыдущий день', onClick: () => go(addDays(date, -1)) }}
+        forth={{ label: 'Следующий день', onClick: () => go(addDays(date, 1)) }}
+      />
+      <div className="space-y-2.5">
+        {entries.length === 0 ? (
+          <EmptyPanel>В этот день записей нет.</EmptyPanel>
+        ) : (
+          <>
+            <Panel label="Полнота данных">
+              <div className="flex items-center gap-3.5 px-3.5 py-3" data-testid="micro-coverage">
+                {coverage !== undefined && (
+                  <b className="text-[32px] leading-none font-medium whitespace-nowrap">
+                    {coverage}&nbsp;%
+                  </b>
+                )}
+                <p className="text-muted text-sm text-pretty">
+                  {coverage === undefined
+                    ? 'Калорий в этот день нет, долю посчитать не из чего.'
+                    : `калорий с данными о витаминах.${coverage < 100 ? ' Где «≥», может быть больше.' : ''}`}
+                </p>
+              </div>
+              {coverage !== undefined && coverage < 100 && (
+                <Fold title={`Почему не 100\u00a0%`}>
+                  <TrayText>
+                    У быстрых записей и многих магазинных товаров витаминов в данных нет. Такие
+                    продукты не считаются нулём, поэтому настоящие значения могут быть выше — они
+                    помечены «≥».
+                  </TrayText>
+                </Fold>
               )}
-            </p>
-            {coverage !== undefined && coverage < 100 && (
-              <p className="text-muted mt-2 text-xs">
-                У быстрых записей и многих магазинных товаров витаминов в данных нет. Такие продукты
-                не считаются нулём, поэтому настоящие значения могут быть выше — они помечены «≥».
-              </p>
-            )}
-          </Card>
-
-          <Card>
-            <h2 className="mb-3 font-semibold">Норма за день</h2>
-            <ul>
-              {report.goals.map((r) => (
-                <Row key={r.key} row={r} />
-              ))}
-            </ul>
-          </Card>
-
-          <Card>
-            <h2 className="font-semibold">Что ограничивать</h2>
-            <p className="text-muted mb-3 text-xs">Доля от дневного максимума</p>
-            <ul>
-              {report.limits.map((r) => (
-                <Row key={r.key} row={r} limit />
-              ))}
-            </ul>
-          </Card>
-        </>
-      )}
-
-      <p className="text-muted flex gap-2 px-1 text-xs">
-        <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-        <span>
+            </Panel>
+            <Panel>
+              <PanelStrip icon={Pill} tint="vitamin" title="Норма за день" />
+              <Rows rows={report.goals} />
+            </Panel>
+            <Panel>
+              <PanelStrip
+                icon={Flag}
+                title="Что ограничивать"
+                note={<span className="narrow:hidden">не больше, чем</span>}
+              />
+              <Rows rows={report.limits} limit />
+            </Panel>
+          </>
+        )}
+        <p className="text-note text-muted px-0.5 text-pretty">
           Нормы: справочные значения ЕС для взрослых (NRV и Reference Intakes, Регламент 1169/2011),
-          клетчатка — из вашего профиля. Это ориентир, а не медицинская рекомендация.
-        </span>
-      </p>
-    </div>
+          клетчатка из вашего профиля. Это ориентир, а не медицинская рекомендация.
+        </p>
+      </div>
+    </section>
   );
 }

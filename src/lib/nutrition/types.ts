@@ -1,3 +1,5 @@
+import type { PortionSettings } from './portion';
+
 export type Sex = 'male' | 'female';
 export type Activity = 'sedentary' | 'light' | 'moderate' | 'active' | 'very_active';
 export type Goal = 'lose' | 'maintain' | 'gain';
@@ -36,4 +38,6 @@ export type Profile = {
   waterGoalMl?: number;
   /** Apple Watch Active Energy drives the norm on days with data (phase 8, NUTRITION_MATH §13). */
   watch?: WatchSettings;
+  /** «Порция за один раз» (NUTRITION_MATH §15). Absent = 3 meals and a snack, calculated grams. */
+  portion?: Partial<PortionSettings>;
 };

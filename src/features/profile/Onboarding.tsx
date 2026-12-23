@@ -4,6 +4,7 @@ import { saveProfileWithWeight } from '../../lib/db/profileRepo';
 import { useToday } from '../../ui/useToday';
 import { isStandalone, requestPersistentStorage } from '../../lib/platform';
 import { PrimaryButton, SecondaryButton, Warning } from '../../ui/controls';
+import { Panel } from '../../ui/Panel';
 import { AboutFields, ActivityField, GoalField } from './ProfileFields';
 import {
   EMPTY_DRAFT,
@@ -73,16 +74,20 @@ export function Onboarding() {
       <p className="text-muted text-sm">
         Шаг {step + 1} из {STEPS.length}
       </p>
-      <h1 className="mb-1 text-2xl font-bold">{current.title}</h1>
+      <h1 className="text-title mb-1 font-semibold tracking-[-0.01em]">{current.title}</h1>
       {step === 0 && (
         <p className="text-muted mb-4 text-sm">
           Нужно для расчёта нормы калорий. Всё хранится только на этом телефоне.
         </p>
       )}
       <div className="mb-6 mt-2 flex-1">
-        {step === 0 && <AboutFields {...fieldProps} />}
-        {step === 1 && <ActivityField {...fieldProps} />}
-        {step === 2 && <GoalField {...fieldProps} />}
+        <Panel label={current.title}>
+          <div className="p-3.5">
+            {step === 0 && <AboutFields {...fieldProps} />}
+            {step === 1 && <ActivityField {...fieldProps} />}
+            {step === 2 && <GoalField {...fieldProps} />}
+          </div>
+        </Panel>
       </div>
       {saveError && <p className="text-danger mb-3 text-sm">{saveError}</p>}
       <div className="space-y-2">

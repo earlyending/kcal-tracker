@@ -99,6 +99,7 @@ type Profile = {
   overrides?: { kcal?: number; protein?: number; fat?: number; carbs?: number; fiber?: number };
   targetWeightKg?: number;     // фаза 6
   waterGoalMl?: number;        // фаза 7; нет — цель по умолчанию (NUTRITION_MATH §11)
+  portion?: { meals: 1 | 2 | 3; snack: boolean; protein?: number; fat?: number; carbs?: number }; // порция за один раз (§15)
 };
 
 type WaterEntry = { id: string; date: string; ml: number; createdAt: number }; // фаза 7, схема v3

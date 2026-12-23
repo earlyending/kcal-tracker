@@ -1,3 +1,4 @@
+import { readPortion, type PortionSettings } from '../nutrition/portion';
 import type { Profile } from '../nutrition/types';
 import type { TrackerDB } from './db';
 import type { ProfileRecord, WeightEntry } from './types';
@@ -66,6 +67,16 @@ export async function updateProfile(db: TrackerDB, patch: Partial<Profile>): Pro
     const current = await getProfile(db);
     if (!current) throw new Error('Profile does not exist yet');
     await saveProfile(db, { ...current, ...patch });
+  });
+}
+
+/** Changes a part of «Порция за один раз»; an own amount set to undefined is calculated again. */
+export async function updatePortion(db: TrackerDB, patch: Partial<PortionSettings>): Promise<void> {
+  await db.transaction('rw', db.profile, async () => {
+    const current = await getProfile(db);
+    if (!current) throw new Error('Profile does not exist yet');
+    const portion = readPortion({ ...readPortion(current.portion), ...patch });
+    await saveProfile(db, { ...current, portion });
   });
 }
 
