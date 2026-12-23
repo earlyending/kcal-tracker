@@ -147,3 +147,18 @@ describe('withoutStaleDay', () => {
     expect(withoutStaleDay('?p=2026-12', '2026-12-21')).toBeUndefined();
   });
 });
+
+it('the food base that arrives after the app is closed touches nothing', async () => {
+  let arrive: (r: Response) => void = () => undefined;
+  const fetched = vi.fn(() => new Promise<Response>((resolve) => (arrive = resolve)));
+  vi.stubGlobal('fetch', fetched);
+  const { unmount } = renderAt('/');
+  await waitFor(() => expect(fetched).toHaveBeenCalled());
+  unmount();
+  const removed = vi.spyOn(window, 'removeEventListener');
+  arrive(new Response(foodsJson, { status: 200 }));
+  await waitFor(async () => expect(await db.foods.count()).toBeGreaterThan(0));
+  await new Promise((r) => setTimeout(r, 300));
+  expect(removed.mock.calls.filter(([type]) => type === 'online')).toEqual([]);
+  removed.mockRestore();
+});

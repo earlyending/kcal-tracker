@@ -59,14 +59,22 @@ export function App() {
   // Load the bundled food base into IndexedDB once per base version (works offline via the SW cache)
   // If the very first start is offline, try again as soon as the network is back.
   useEffect(() => {
+    let closed = false; // the base may arrive after the screen is gone
     const load = () =>
       ensureLocalBase(db).then(
-        () => window.removeEventListener('online', load),
-        (error: unknown) => console.error('Local food base', error),
+        () => {
+          if (!closed) window.removeEventListener('online', load);
+        },
+        (error: unknown) => {
+          if (!closed) console.error('Local food base', error);
+        },
       );
     window.addEventListener('online', load);
     void load();
-    return () => window.removeEventListener('online', load);
+    return () => {
+      closed = true;
+      window.removeEventListener('online', load);
+    };
   }, []);
 
   let content;
