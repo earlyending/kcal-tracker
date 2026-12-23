@@ -147,3 +147,32 @@ it('the chosen meal and the open day go along to every way of adding', async () 
   await waitFor(async () => expect(await onDay('2026-12-21')).toHaveLength(1));
   expect(await onDay(TODAY)).toHaveLength(0);
 });
+
+it('the page of a food: millilitres and portions step by their own amounts and are written with their words', async () => {
+  await db.foods.put({
+    id: 'own-kefir',
+    source: 'custom',
+    name: 'Кефир',
+    per100g: { kcal: 40 },
+    servings: [{ label: 'стакан', grams: 200 }],
+    densityGPerMl: 1.03,
+    updatedAt: 1,
+  });
+  const user = open('/food/own-kefir?meal=snack');
+  expect(await screen.findByLabelText('Сколько граммов')).toHaveValue('100');
+  await user.click(screen.getByRole('radio', { name: 'мл' }));
+  await user.click(screen.getByRole('button', { name: 'Больше на 50 мл' }));
+  expect(screen.getByLabelText('Сколько мл')).toHaveValue('300');
+  expect(screen.getByText('≈ 309 г')).toBeInTheDocument();
+  expect(screen.getByTestId('dish-kcal')).toHaveTextContent('124');
+
+  await user.click(screen.getByRole('radio', { name: 'Порции' }));
+  await user.click(screen.getByRole('button', { name: 'Больше на 1 порцию' }));
+  await user.click(screen.getByRole('button', { name: 'Записать в перекус' }));
+  await waitFor(async () => expect(await onDay(TODAY)).toHaveLength(1));
+  expect((await onDay(TODAY))[0]).toMatchObject({
+    meal: 'snack',
+    grams: 400,
+    amountLabel: '2 × стакан',
+  });
+});

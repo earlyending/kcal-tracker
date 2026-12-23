@@ -258,7 +258,7 @@ describe('diary flow', () => {
     await user.type(amount, '150');
     // 346 × 1.5 = 519
     expect(screen.getByText('519 ккал')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Добавить в дневник' }));
+    await user.click(screen.getByRole('button', { name: /^Записать в / }));
 
     expect(await screen.findByRole('heading', { name: 'Сегодня' })).toBeInTheDocument();
     expect(await screen.findByText('Гречка (крупа, сухая)')).toBeInTheDocument();
@@ -462,7 +462,7 @@ describe('barcode and Open Food Facts', () => {
     expect(screen.getByLabelText('Порция')).toHaveDisplayValue(/порция: 15 g/);
     // 1 × 15 g × 539 / 100 = 80.85 → 81
     expect(screen.getByText('81 ккал')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Добавить в дневник' }));
+    await user.click(screen.getByRole('button', { name: /^Записать в / }));
     // the first-run food base import may still hold the foods table: wait for the diary itself
     expect(
       await screen.findByRole('heading', { name: 'Сегодня' }, { timeout: 5000 }),
@@ -535,7 +535,7 @@ describe('barcode and Open Food Facts', () => {
     expect(screen.getByText('нет калорий')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Йогурт клубничный/ }));
     expect(await screen.findByRole('heading', { name: 'Йогурт клубничный' })).toBeInTheDocument();
-    expect(screen.getByText(/Простоквашино · штрихкод 4607001771111/)).toBeInTheDocument();
+    expect(screen.getByText(/Простоквашино, штрихкод 4607001771111/)).toBeInTheDocument();
   });
 
   it('OFF error is shown with «Повторить»', async () => {
@@ -585,7 +585,7 @@ describe('own products (phase 5)', () => {
   it('pasted text fills the form; nothing found → clear message', async () => {
     const user = userEvent.setup();
     renderAt('/food/new');
-    await user.click(await screen.findByRole('button', { name: 'Вставить текст…' }));
+    await user.click(await screen.findByRole('button', { name: 'Вставить текст' }));
     await user.type(screen.getByLabelText('Текст с КБЖУ'), 'просто текст');
     await user.click(screen.getByRole('button', { name: 'Заполнить из текста' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Не нашёл чисел КБЖУ');
@@ -640,7 +640,7 @@ describe('own products (phase 5)', () => {
       updatedAt: 1,
     });
     renderAt('/food/off-1');
-    await user.click(await screen.findByRole('link', { name: 'Сделать своим (копия для правки)' }));
+    await user.click(await screen.findByRole('link', { name: 'Сделать своим, чтобы поправить' }));
     expect(await screen.findByLabelText('Название')).toHaveValue('Творог 5% (моё)');
     expect(screen.getByLabelText('Белки')).toHaveValue('17,2');
     await user.click(screen.getByRole('button', { name: 'Сохранить продукт' }));
@@ -810,7 +810,7 @@ describe('recipes (phase 5)', () => {
     await user.click(await screen.findByText(/Состав \(2\)/));
     expect(screen.getByText('Гречка варёная')).toBeInTheDocument();
     await user.click(screen.getByRole('radio', { name: 'Порции' }));
-    await user.click(screen.getByRole('button', { name: 'Добавить в дневник' }));
+    await user.click(screen.getByRole('button', { name: /^Записать в / }));
     await screen.findByRole('heading', { name: 'Сегодня' });
     const [entry] = await db.log.toArray();
     expect(entry?.grams).toBe(105);

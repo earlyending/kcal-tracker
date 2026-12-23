@@ -6,8 +6,11 @@ import { Button } from '../../ui/button';
 import { inputClass } from '../../ui/buttonVariants';
 import { Key } from '../../ui/Segments';
 
-const STEP_G = 10;
 export const MAX_G = 5000;
+
+/** What one press on «−» and «+» means */
+export type AmountUnit = { suffix: string; step: number; stepName: string };
+const GRAMS: AmountUnit = { suffix: 'г', step: 10, stepName: '10 г' };
 
 /** «− 170 г +» and the kcal of this amount. */
 export function AmountRow({
@@ -16,12 +19,14 @@ export function AmountRow({
   invalid,
   label = 'Сколько граммов',
   kcal,
+  unit = GRAMS,
 }: {
   text: string;
   onChange: (text: string) => void;
   invalid: boolean;
   label?: string;
   kcal: number | undefined;
+  unit?: AmountUnit;
 }) {
   const step = (by: number) =>
     onChange(formatNum(Math.min(MAX_G, Math.max(0, (parseDecimal(text) ?? 0) + by))));
@@ -30,8 +35,8 @@ export function AmountRow({
       <Button
         variant="secondary"
         size="icon"
-        aria-label={`Меньше на ${STEP_G} г`}
-        onClick={() => step(-STEP_G)}
+        aria-label={`Меньше на ${unit.stepName}`}
+        onClick={() => step(-unit.step)}
       >
         <Minus className="size-5" aria-hidden="true" />
       </Button>
@@ -52,14 +57,14 @@ export function AmountRow({
           className="text-muted pointer-events-none absolute inset-y-0 right-4 flex items-center"
           aria-hidden="true"
         >
-          г
+          {unit.suffix}
         </span>
       </label>
       <Button
         variant="secondary"
         size="icon"
-        aria-label={`Больше на ${STEP_G} г`}
-        onClick={() => step(STEP_G)}
+        aria-label={`Больше на ${unit.stepName}`}
+        onClick={() => step(unit.step)}
       >
         <Plus className="size-5" aria-hidden="true" />
       </Button>

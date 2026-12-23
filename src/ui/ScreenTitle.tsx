@@ -47,6 +47,7 @@ export function InnerTitle({
   date,
   back,
   forth,
+  aside,
 }: {
   /** Where the way back leads: «Профиль» */
   from?: string;
@@ -56,12 +57,15 @@ export function InnerTitle({
   date?: ReactNode;
   back?: Turn;
   forth?: Turn;
+  /** Other round buttons at the right edge */
+  aside?: ReactNode;
 }) {
   return (
     <header className="pb-2.5">
       <div className="flex items-center justify-between">
         <BackButton to={to} label={from} onClick={onBack} />
         <div className="-mr-3 flex shrink-0">
+          {aside}
           <Turns back={back} forth={forth} />
         </div>
       </div>

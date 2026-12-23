@@ -31,13 +31,14 @@ export function NutrientRow({
   return (
     <tr className="border-border border-t">
       <td className="py-2">{label}</td>
-      <td className={`py-2 text-right tabular-nums ${per100 === undefined ? 'text-muted' : ''}`}>
+      <td className={`py-2 pl-2 text-right ${per100 === undefined ? 'text-muted' : ''}`}>
         {f(per100)}
       </td>
       <td
-        className={`py-2 text-right font-semibold tabular-nums ${portion === undefined ? 'text-muted font-normal' : ''}`}
+        className={`py-2 pl-2 text-right ${portion === undefined ? 'text-muted' : 'font-semibold'}`}
       >
-        {f(portion)}
+        {/* «нет данных» is said once in a row */}
+        {per100 === undefined && portion === undefined ? '—' : f(portion)}
       </td>
     </tr>
   );

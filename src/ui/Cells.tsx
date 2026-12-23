@@ -128,7 +128,7 @@ export function ChoiceCells<T extends string>({
           )}
         >
           <Icon
-            className="narrow:hidden size-5 shrink-0"
+            className="narrow:hidden size-5 min-w-0 shrink"
             style={{ color: tintColor(tint) }}
             aria-hidden="true"
           />

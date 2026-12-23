@@ -1,21 +1,21 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { cn } from '../../ui/cn';
-import { inputClass } from '../../ui/buttonVariants';
-import { useDeferredValue, useMemo, useState } from 'react';
+import { Check } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { db } from '../../lib/db/db';
 import { saveRecipe } from '../../lib/db/recipeRepo';
 import type { Food, Recipe, RecipeIngredient } from '../../lib/db/types';
 import { formatNum, parseDecimal } from '../../lib/format';
-import { searchFoods } from '../../lib/foods/search';
 import { computeRecipe } from '../../lib/nutrition/recipes';
-import { Card, FieldError, FieldLabel, PrimaryButton, TextInput } from '../../ui/controls';
-import { PageTitle } from '../../ui/Placeholder';
+import { WideButton } from '../../ui/button';
+import { FieldError, FieldLabel, TextInput } from '../../ui/controls';
+import { EmptyPanel, Panel, PanelStrip } from '../../ui/Panel';
+import { InnerTitle } from '../../ui/ScreenTitle';
 import { useOnce } from '../../ui/useOnce';
 import { diaryQuery, useDiaryParams } from '../diary/diaryParams';
 import { fmtKcal, fmtMacro } from '../diary/fmt';
 import { useFoods } from '../foods/useFoods';
-import { BackButton } from '../../ui/BackButton';
+import { FoodPicker, IngredientRow } from '../search/ingredients';
 
 type Row = RecipeIngredient & { gramsText: string };
 
@@ -54,7 +54,12 @@ export function RecipeEditPage() {
   const recipe = useLiveQuery(async () => (id ? ((await db.recipes.get(id)) ?? null) : null), [id]);
   if (recipe === undefined) return null;
   if (recipe === null || recipe.builtIn) {
-    return <p className="text-muted">Этот рецепт нельзя изменить. Сделайте свою копию.</p>;
+    return (
+      <>
+        <InnerTitle title="Рецепт" />
+        <EmptyPanel>Этот рецепт нельзя изменить. Сделайте свою копию.</EmptyPanel>
+      </>
+    );
   }
   return (
     <RecipeForm
@@ -89,22 +94,14 @@ function RecipeForm({
   const [rows, setRows] = useState<Row[]>(initial.rows);
   const [cooked, setCooked] = useState(initial.cooked);
   const [servings, setServings] = useState(initial.servings);
-  const [query, setQuery] = useState('');
-  const deferred = useDeferredValue(query);
   const [showErrors, setShowErrors] = useState(false);
   const [busy, once] = useOnce();
 
   const ownFoodId = existingId ? `recipe-${existingId}` : undefined;
-  const results = useMemo(
-    () =>
-      foods && deferred.trim()
-        ? searchFoods(
-            foods.filter((f) => f.per100g.kcal !== undefined && f.id !== ownFoodId),
-            deferred,
-            8,
-          )
-        : [],
-    [foods, deferred, ownFoodId],
+  // without calories it would spoil the sum, and a recipe cannot hold itself
+  const pickable = useMemo(
+    () => foods?.filter((f) => f.per100g.kcal !== undefined && f.id !== ownFoodId),
+    [foods, ownFoodId],
   );
 
   // Validation
@@ -140,7 +137,6 @@ function RecipeForm({
       ...rs,
       { foodId: food.id, name: food.name, per100g: food.per100g, grams: 100, gramsText: '100' },
     ]);
-    setQuery('');
   }
 
   async function save() {
@@ -164,187 +160,162 @@ function RecipeForm({
   }
 
   return (
-    <div>
-      <BackButton />
-      <PageTitle>{title}</PageTitle>
-      <Card>
-        <FieldLabel htmlFor="rc-name">Название</FieldLabel>
-        <TextInput
-          id="rc-name"
-          value={name}
-          onChange={setName}
-          placeholder="Суп мамин"
-          invalid={Boolean(shown.name)}
-        />
-        <FieldError>{shown.name}</FieldError>
-      </Card>
+    <section className="flex flex-col gap-2.5">
+      <InnerTitle title={title} />
+      <Panel>
+        <div className="px-3.5 pt-2.5 pb-3.5">
+          <FieldLabel htmlFor="rc-name">Название</FieldLabel>
+          <TextInput
+            id="rc-name"
+            value={name}
+            onChange={setName}
+            placeholder="Суп мамин"
+            invalid={Boolean(shown.name)}
+          />
+          <FieldError>{shown.name}</FieldError>
+        </div>
+      </Panel>
 
-      <Card>
-        <h2 className="mb-2 font-semibold">Продукты</h2>
-        {rows.length === 0 && (
-          <p className="text-muted mb-2 text-sm">
-            Найдите и добавьте продукты ниже. Вес — сырой, как кладёте.
-          </p>
-        )}
-        <ul>
-          {rows.map((r, i) => {
-            const g = rowGrams[i];
-            const kcal =
-              g !== undefined && r.per100g.kcal !== undefined
-                ? (r.per100g.kcal * g) / 100
-                : undefined;
-            return (
-              <li
+      <Panel>
+        <PanelStrip title="Продукты" note="вес сырой, как кладёте" />
+        {rows.length > 0 && (
+          <ul className="divide-border divide-y">
+            {rows.map((r, i) => (
+              <IngredientRow
                 key={`${r.foodId}-${i}`}
-                className="border-border flex items-center gap-2 border-t py-2"
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm">{r.name}</span>
-                  <span className="text-muted text-xs tabular-nums">{fmtKcal(kcal)} ккал</span>
-                </span>
-                <label className="sr-only" htmlFor={`rc-g-${i}`}>
-                  Граммы: {r.name}
-                </label>
-                <input
-                  id={`rc-g-${i}`}
-                  inputMode="decimal"
-                  autoComplete="off"
-                  value={r.gramsText}
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    setRows((rs) => rs.map((x, j) => (j === i ? { ...x, gramsText: v } : x)));
-                  }}
-                  onFocus={(e) => e.target.select()}
-                  className={`bg-surface-2 min-h-11 w-20 rounded-full border px-3 text-right ${shown[`row${i}`] ? 'border-danger' : 'border-border'}`}
-                />
-                <span className="text-muted text-sm">г</span>
-                <button
-                  type="button"
-                  aria-label={`Убрать: ${r.name}`}
-                  onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}
-                  className="text-muted min-h-11 min-w-9 text-xl"
-                >
-                  ×
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-        <FieldError>{shown.rows}</FieldError>
-        <input
-          type="search"
-          aria-label="Добавить продукт в рецепт"
-          placeholder="+ Добавить продукт: картофель, фарш…"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          className={cn(inputClass(), 'mt-2')}
-        />
-        {results.length > 0 && (
-          <ul className="mt-1">
-            {results.map((f) => (
-              <li key={f.id}>
-                <button
-                  type="button"
-                  onClick={() => addFood(f)}
-                  className="border-border flex min-h-11 w-full items-center gap-2 border-t py-1 text-left text-sm"
-                >
-                  <span className="min-w-0 flex-1 truncate">{f.name}</span>
-                  <span className="text-muted tabular-nums">
-                    {fmtKcal(f.per100g.kcal)} ккал/100 г
-                  </span>
-                </button>
-              </li>
+                id={`rc-g-${i}`}
+                name={r.name}
+                kcal={
+                  rowGrams[i] !== undefined && r.per100g.kcal !== undefined
+                    ? (r.per100g.kcal * rowGrams[i]) / 100
+                    : undefined
+                }
+                gramsText={r.gramsText}
+                onGrams={(v) =>
+                  setRows((rs) => rs.map((x, j) => (j === i ? { ...x, gramsText: v } : x)))
+                }
+                invalid={Boolean(shown[`row${i}`])}
+                onRemove={() => setRows((rs) => rs.filter((_, j) => j !== i))}
+              />
             ))}
           </ul>
         )}
-      </Card>
+        <FoodPicker label="Добавить продукт в рецепт" foods={pickable} onAdd={addFood} />
+        {shown.rows && (
+          <div className="px-3.5 pb-3">
+            <FieldError>{shown.rows}</FieldError>
+          </div>
+        )}
+      </Panel>
 
-      <Card>
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <FieldLabel htmlFor="rc-cooked">Вес готового блюда</FieldLabel>
-            <TextInput
-              id="rc-cooked"
-              inputMode="decimal"
-              suffix="г"
-              value={cooked}
-              onChange={setCooked}
-              invalid={Boolean(shown.cooked)}
-            />
-            <FieldError>{shown.cooked}</FieldError>
+      <Panel>
+        <div className="px-3.5 pt-2.5 pb-3.5">
+          <div className="narrow:grid-cols-[1.4fr_1fr] grid grid-cols-2 gap-3">
+            <div>
+              <FieldLabel htmlFor="rc-cooked">Вес готового блюда</FieldLabel>
+              <TextInput
+                id="rc-cooked"
+                inputMode="decimal"
+                suffix="г"
+                value={cooked}
+                onChange={setCooked}
+                invalid={Boolean(shown.cooked)}
+              />
+              <FieldError>{shown.cooked}</FieldError>
+            </div>
+            <div>
+              <FieldLabel htmlFor="rc-servings">Порций</FieldLabel>
+              <TextInput
+                id="rc-servings"
+                inputMode="numeric"
+                value={servings}
+                onChange={setServings}
+                invalid={Boolean(shown.servings)}
+              />
+              <FieldError>{shown.servings}</FieldError>
+            </div>
           </div>
-          <div>
-            <FieldLabel htmlFor="rc-servings">Порций</FieldLabel>
-            <TextInput
-              id="rc-servings"
-              inputMode="numeric"
-              value={servings}
-              onChange={setServings}
-              invalid={Boolean(shown.servings)}
-            />
-            <FieldError>{shown.servings}</FieldError>
-          </div>
+          <p className="text-muted text-note mt-2 text-pretty">
+            Вес готового необязателен, но с ним точнее: взвесьте кастрюлю с едой и вычтите вес
+            пустой. Без него считаем по сумме сырых весов
+            {result.ok ? ` (${formatNum(result.rawWeightG, 0)}\u00a0г)` : ''}.
+          </p>
         </div>
-        <p className="text-muted mt-2 text-xs">
-          Вес готового блюда — необязательно, но точнее: взвесьте кастрюлю с едой и вычтите вес
-          пустой кастрюли. Без него считаем по сумме сырых весов
-          {result.ok ? ` (${formatNum(result.rawWeightG, 0)} г)` : ''}.
-        </p>
-      </Card>
+      </Panel>
 
       {result.ok && (
-        <Card>
-          <h2 className="mb-2 font-semibold">Итого</h2>
-          <table className="w-full text-sm tabular-nums">
-            <thead>
-              <tr className="text-muted text-xs">
-                <th className="text-left font-normal" />
-                <th className="text-right font-normal">ккал</th>
-                <th className="text-right font-normal">Б</th>
-                <th className="text-right font-normal">Ж</th>
-                <th className="text-right font-normal">У</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr className="border-border border-t">
-                <td className="py-1">На 100 г</td>
-                <td className="text-right">{fmtKcal(result.per100g.kcal)}</td>
-                <td className="text-right">{fmtMacro(result.per100g.protein)}</td>
-                <td className="text-right">{fmtMacro(result.per100g.fat)}</td>
-                <td className="text-right">{fmtMacro(result.per100g.carbs)}</td>
-              </tr>
-              {result.perServing && (
-                <tr className="border-border border-t">
-                  <td className="py-1">Порция ≈ {formatNum(result.servingG ?? 0, 0)} г</td>
-                  <td className="text-right">{fmtKcal(result.perServing.kcal)}</td>
-                  <td className="text-right">{fmtMacro(result.perServing.protein)}</td>
-                  <td className="text-right">{fmtMacro(result.perServing.fat)}</td>
-                  <td className="text-right">{fmtMacro(result.perServing.carbs)}</td>
+        <Panel>
+          <PanelStrip title="Итого" />
+          <div className="px-3.5 pt-2 pb-1.5">
+            <table className="narrow:text-note w-full text-sm">
+              <thead>
+                <tr className="text-muted text-xs">
+                  <th className="text-left font-normal" />
+                  <th className="pl-2 text-right font-normal">ккал</th>
+                  <th className="pl-2 text-right font-normal">Б</th>
+                  <th className="pl-2 text-right font-normal">Ж</th>
+                  <th className="pl-2 text-right font-normal">У</th>
                 </tr>
-              )}
-              <tr className="border-border border-t">
-                <td className="py-1">Всё блюдо, {formatNum(result.finalWeightG, 0)} г</td>
-                <td className="text-right">{fmtKcal(result.totals.values.kcal)}</td>
-                <td className="text-right">
-                  {fmtMacro(
-                    result.totals.missing.protein ? undefined : result.totals.values.protein,
-                  )}
-                </td>
-                <td className="text-right">
-                  {fmtMacro(result.totals.missing.fat ? undefined : result.totals.values.fat)}
-                </td>
-                <td className="text-right">
-                  {fmtMacro(result.totals.missing.carbs ? undefined : result.totals.values.carbs)}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </Card>
+              </thead>
+              <tbody>
+                <tr className="border-border border-t">
+                  <td className="py-2">На 100 г</td>
+                  <td className="pl-2 text-right whitespace-nowrap">
+                    {fmtKcal(result.per100g.kcal)}
+                  </td>
+                  <td className="pl-2 text-right whitespace-nowrap">
+                    {fmtMacro(result.per100g.protein)}
+                  </td>
+                  <td className="pl-2 text-right whitespace-nowrap">
+                    {fmtMacro(result.per100g.fat)}
+                  </td>
+                  <td className="pl-2 text-right whitespace-nowrap">
+                    {fmtMacro(result.per100g.carbs)}
+                  </td>
+                </tr>
+                {result.perServing && (
+                  <tr className="border-border border-t">
+                    <td className="py-2">Порция ≈ {formatNum(result.servingG ?? 0, 0)} г</td>
+                    <td className="pl-2 text-right whitespace-nowrap">
+                      {fmtKcal(result.perServing.kcal)}
+                    </td>
+                    <td className="pl-2 text-right whitespace-nowrap">
+                      {fmtMacro(result.perServing.protein)}
+                    </td>
+                    <td className="pl-2 text-right whitespace-nowrap">
+                      {fmtMacro(result.perServing.fat)}
+                    </td>
+                    <td className="pl-2 text-right whitespace-nowrap">
+                      {fmtMacro(result.perServing.carbs)}
+                    </td>
+                  </tr>
+                )}
+                <tr className="border-border border-t">
+                  <td className="py-2">Всё блюдо, {formatNum(result.finalWeightG, 0)} г</td>
+                  <td className="pl-2 text-right whitespace-nowrap">
+                    {fmtKcal(result.totals.values.kcal)}
+                  </td>
+                  <td className="pl-2 text-right whitespace-nowrap">
+                    {fmtMacro(
+                      result.totals.missing.protein ? undefined : result.totals.values.protein,
+                    )}
+                  </td>
+                  <td className="pl-2 text-right whitespace-nowrap">
+                    {fmtMacro(result.totals.missing.fat ? undefined : result.totals.values.fat)}
+                  </td>
+                  <td className="pl-2 text-right whitespace-nowrap">
+                    {fmtMacro(result.totals.missing.carbs ? undefined : result.totals.values.carbs)}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </Panel>
       )}
 
-      <PrimaryButton onClick={() => void once(save)} disabled={busy}>
+      <WideButton icon={Check} onClick={() => void once(save)} disabled={busy}>
         Сохранить рецепт
-      </PrimaryButton>
-    </div>
+      </WideButton>
+    </section>
   );
 }

@@ -1,8 +1,6 @@
 import { useState } from 'react';
-import { ScanText } from 'lucide-react';
-import { buttonVariants } from '../../ui/buttonVariants';
-import { cn } from '../../ui/cn';
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Check, ScanText } from 'lucide-react';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { db } from '../../lib/db/db';
 import { newId } from '../../lib/db/diaryRepo';
 import type { Food, Nutrients } from '../../lib/db/types';
@@ -21,21 +19,17 @@ import {
 } from '../../lib/foods/customFood';
 import { parseLabelText, type LabelParse } from '../../lib/foods/labelParse';
 import { qualityFlag } from '../../lib/nutrition/entries';
-import {
-  Card,
-  FieldError,
-  FieldLabel,
-  PrimaryButton,
-  Segmented,
-  TextInput,
-  Warning,
-} from '../../ui/controls';
-import { PageTitle } from '../../ui/Placeholder';
+import { WideButton } from '../../ui/button';
+import { FieldError, FieldLabel, Segmented, TextInput, Warning } from '../../ui/controls';
+import { FileButton } from '../../ui/FileButton';
+import { Fold } from '../../ui/Fold';
+import { EmptyPanel, Panel, PanelStrip } from '../../ui/Panel';
+import { Pill } from '../../ui/Pills';
+import { InnerTitle } from '../../ui/ScreenTitle';
 import { useToast } from '../../ui/Toast';
 import { useOnce } from '../../ui/useOnce';
 import { diaryQuery, useDiaryParams } from '../diary/diaryParams';
 import { useFood } from './useFoods';
-import { BackButton } from '../../ui/BackButton';
 
 /** Router state for prefilling from partial data (e.g. an OFF product without energy). */
 export type CustomFoodPrefill = { name?: string; brand?: string; per100g?: Nutrients };
@@ -78,7 +72,14 @@ export function CustomFoodEditPage() {
   const food = useFood(id);
   if (food === undefined) return null;
   if (food === null || food.source !== 'custom') {
-    return <p className="text-muted">Изменять можно только свои продукты.</p>;
+    return (
+      <>
+        <InnerTitle title="Продукт" />
+        <EmptyPanel action={<Pill to="/foods">Мои продукты</Pill>}>
+          Изменять можно только свои продукты.
+        </EmptyPanel>
+      </>
+    );
   }
   return (
     <CustomFoodForm
@@ -115,7 +116,6 @@ function CustomFoodForm({
   const [draft, setDraft] = useState(initial);
   const [showErrors, setShowErrors] = useState(false);
   const [recognize, setRecognize] = useState<RecognizeState>({ status: 'idle' });
-  const [pasteOpen, setPasteOpen] = useState(false);
   const [pasteText, setPasteText] = useState('');
   const [busy, once] = useOnce();
 
@@ -188,11 +188,10 @@ function CustomFoodForm({
   }
 
   return (
-    <div>
-      <BackButton />
-      <PageTitle>{title}</PageTitle>
-      <Card>
-        <div className="space-y-3">
+    <section className="flex flex-col gap-2.5">
+      <InnerTitle title={title} />
+      <Panel>
+        <div className="grid gap-3 px-3.5 pt-2.5 pb-3.5">
           <div>
             <FieldLabel htmlFor="cf-name">Название</FieldLabel>
             <TextInput
@@ -225,78 +224,52 @@ function CustomFoodForm({
             <FieldError>{errors.barcode}</FieldError>
           </div>
         </div>
-      </Card>
+      </Panel>
 
-      <Card>
-        <h2 className="mb-1 font-semibold">Заполнить автоматически</h2>
-        <p className="text-muted mb-3 text-sm">
-          Скриншот из приложения магазина или фото этикетки, где видны ккал и Б/Ж/У. Цифры потом
-          проверьте.
-        </p>
-        <label
-          className={cn(
-            buttonVariants({ variant: 'secondary', size: 'lg', block: true }),
-            'cursor-pointer',
+      <Panel>
+        <PanelStrip icon={ScanText} title="Заполнить автоматически" />
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 px-3.5 pt-2.5 pb-3.5">
+          <p className="text-muted text-sm text-pretty">
+            Скриншот из приложения магазина или фото этикетки, где видны ккал и Б/Ж/У. Цифры потом
+            проверьте.
+          </p>
+          <FileButton icon={ScanText} accept="image/*" onPick={(file) => void readImage(file)}>
+            Распознать скриншот или фото
+          </FileButton>
+          {recognize.status === 'working' && (
+            <p className="text-muted text-sm" role="status">
+              Распознаю… {Math.round(recognize.progress * 100)}%
+            </p>
           )}
-        >
-          <ScanText aria-hidden="true" />
-          Распознать скриншот или фото
-          <input
-            type="file"
-            accept="image/*"
-            className="sr-only"
-            onChange={(e) => {
-              void readImage(e.target.files?.[0]);
-              e.target.value = '';
-            }}
-          />
-        </label>
-        <button
-          type="button"
-          className="text-accent mt-2 min-h-11 text-sm"
-          aria-expanded={pasteOpen}
-          onClick={() => setPasteOpen(!pasteOpen)}
-        >
-          Вставить текст…
-        </button>
-        {pasteOpen && (
-          <div className="mt-1">
-            <label htmlFor="cf-paste" className="sr-only">
-              Текст с КБЖУ
-            </label>
+          {recognize.status === 'done' && (
+            <p className="text-ok text-sm" role="status">
+              Заполнено: {recognize.found.map((f) => FIELD_TITLE[f]).join(', ')}. Проверьте цифры
+              ниже.
+            </p>
+          )}
+          {recognize.status === 'error' && (
+            <p className="text-danger text-sm" role="alert">
+              {recognize.message}
+            </p>
+          )}
+        </div>
+        <Fold title="Вставить текст">
+          <div className="grid gap-2.5">
             <textarea
-              id="cf-paste"
+              aria-label="Текст с КБЖУ"
               rows={4}
               value={pasteText}
               onChange={(e) => setPasteText(e.target.value)}
               placeholder="Пищевая ценность на 100 г: белки 9 г, жиры 7 г, углеводы 18 г, 175 ккал"
-              className="bg-surface-2 border-border w-full rounded-lg border p-3.5"
+              className="bg-bg border-edge placeholder:text-axis focus:border-ring focus:ring-ring w-full rounded-2xl border p-3.5 outline-none focus:ring-1"
             />
-            <PrimaryButton onClick={() => apply(parseLabelText(pasteText))}>
-              Заполнить из текста
-            </PrimaryButton>
+            <Pill onClick={() => apply(parseLabelText(pasteText))}>Заполнить из текста</Pill>
           </div>
-        )}
-        {recognize.status === 'working' && (
-          <p className="text-muted mt-2 text-sm" role="status">
-            Распознаю… {Math.round(recognize.progress * 100)}%
-          </p>
-        )}
-        {recognize.status === 'done' && (
-          <p className="text-ok mt-2 text-sm" role="status">
-            Заполнено: {recognize.found.map((f) => FIELD_TITLE[f]).join(', ')}. Проверьте цифры
-            ниже.
-          </p>
-        )}
-        {recognize.status === 'error' && (
-          <p className="text-danger mt-2 text-sm" role="alert">
-            {recognize.message}
-          </p>
-        )}
-      </Card>
+        </Fold>
+      </Panel>
 
-      <Card>
-        <div className="mb-3">
+      <Panel>
+        <div className="grid gap-3 px-3.5 py-3.5">
           <Segmented
             label="Значения указаны"
             value={draft.basis}
@@ -306,47 +279,47 @@ function CustomFoodForm({
             ]}
             onChange={(basis) => set({ basis })}
           />
-        </div>
-        {draft.basis === 'portion' && (
-          <div className="mb-3">
-            <FieldLabel htmlFor="cf-portion">Вес порции</FieldLabel>
-            <TextInput
-              id="cf-portion"
-              inputMode="decimal"
-              suffix="г"
-              value={draft.portionGrams}
-              onChange={(portionGrams) => set({ portionGrams })}
-              invalid={Boolean(errors.portionGrams)}
-            />
-            <FieldError>{errors.portionGrams}</FieldError>
-          </div>
-        )}
-        <p className="text-muted mb-3 text-sm">
-          {draft.basis === 'portion'
-            ? 'Введите значения на порцию — я пересчитаю на 100 г.'
-            : 'Значения на 100 г, как на упаковке.'}{' '}
-          Пустое поле = «нет данных».
-        </p>
-        <div className="grid grid-cols-2 gap-3">
-          {FIELDS.map((f) => (
-            <div
-              key={f.key}
-              className={`${f.key === 'kcal' ? 'col-span-2' : ''} ${found.includes(f.key) ? 'rounded-lg ring-2 ring-ok/60' : ''}`}
-            >
-              <FieldLabel htmlFor={`cf-${f.key}`}>{f.label}</FieldLabel>
+          {draft.basis === 'portion' && (
+            <div>
+              <FieldLabel htmlFor="cf-portion">Вес порции</FieldLabel>
               <TextInput
-                id={`cf-${f.key}`}
+                id="cf-portion"
                 inputMode="decimal"
-                suffix={f.suffix}
-                value={draft.values[f.key]}
-                onChange={(v) => setDraft((d) => ({ ...d, values: { ...d.values, [f.key]: v } }))}
-                invalid={Boolean(errors[f.key])}
+                suffix="г"
+                value={draft.portionGrams}
+                onChange={(portionGrams) => set({ portionGrams })}
+                invalid={Boolean(errors.portionGrams)}
               />
-              <FieldError>{errors[f.key]}</FieldError>
+              <FieldError>{errors.portionGrams}</FieldError>
             </div>
-          ))}
+          )}
+          <p className="text-muted text-sm text-pretty">
+            {draft.basis === 'portion'
+              ? 'Введите значения на порцию, на 100 г они пересчитаются сами.'
+              : 'Значения на 100 г, как на упаковке.'}{' '}
+            Пустое поле значит «нет данных».
+          </p>
+          <div className="grid grid-cols-2 gap-3">
+            {FIELDS.map((f) => (
+              <div
+                key={f.key}
+                className={`${f.key === 'kcal' ? 'col-span-2' : ''} ${found.includes(f.key) ? 'rounded-2xl ring-ok/60 ring-2 ring-offset-4 ring-offset-surface' : ''}`}
+              >
+                <FieldLabel htmlFor={`cf-${f.key}`}>{f.label}</FieldLabel>
+                <TextInput
+                  id={`cf-${f.key}`}
+                  inputMode="decimal"
+                  suffix={f.suffix}
+                  value={draft.values[f.key]}
+                  onChange={(v) => setDraft((d) => ({ ...d, values: { ...d.values, [f.key]: v } }))}
+                  invalid={Boolean(errors[f.key])}
+                />
+                <FieldError>{errors[f.key]}</FieldError>
+              </div>
+            ))}
+          </div>
         </div>
-        <div className="mt-3">
+        <div className="px-3.5 pt-2.5 pb-3.5">
           <FieldLabel htmlFor="cf-package">Вес упаковки (необязательно)</FieldLabel>
           <TextInput
             id="cf-package"
@@ -357,45 +330,36 @@ function CustomFoodForm({
             invalid={Boolean(errors.packageGrams)}
           />
           <FieldError>{errors.packageGrams}</FieldError>
-          <p className="text-muted mt-1 text-xs">
-            Тогда в дневник можно добавить «1 упаковка» одним выбором.
+          <p className="text-muted text-note mt-1.5">
+            Тогда в дневник можно записать «1 упаковка» одним выбором.
           </p>
         </div>
-      </Card>
+      </Panel>
 
       {suspicious && (
-        <Warning>
-          Калории не сходятся с белками, жирами и углеводами больше чем на 20%. Проверьте цифры.
+        <Warning className="mb-0">
+          Калории не сходятся с белками, жирами и углеводами больше чем на 20 %. Проверьте цифры.
         </Warning>
       )}
       {losesHidden && (
-        <p className="text-muted mb-3 px-1 text-sm" data-testid="hidden-lost">
+        <p className="text-muted px-1 text-sm text-pretty" data-testid="hidden-lost">
           Калории или БЖУ сильно отличаются от исходного продукта, поэтому его витамины и минералы
           не сохранятся: они были бы неверными.
         </p>
       )}
-      <div className="space-y-2">
-        <PrimaryButton onClick={() => void once(save)} disabled={busy}>
-          Сохранить продукт
-        </PrimaryButton>
-        {previous && (
-          <button
-            type="button"
-            onClick={() => void remove()}
-            className={buttonVariants({ variant: 'destructive', size: 'lg', block: true })}
-          >
+      <WideButton icon={Check} onClick={() => void once(save)} disabled={busy}>
+        Сохранить продукт
+      </WideButton>
+      {previous && (
+        <>
+          <Pill danger onClick={() => void remove()}>
             Удалить продукт
-          </button>
-        )}
-        {previous && (
-          <p className="text-muted text-center text-xs">
-            Записи в дневнике не изменятся: они хранят свои цифры.{' '}
-            <Link to="/foods" className="underline">
-              Мои продукты
-            </Link>
+          </Pill>
+          <p className="text-muted text-note px-1">
+            Записи в дневнике не изменятся: они хранят свои цифры.
           </p>
-        )}
-      </div>
-    </div>
+        </>
+      )}
+    </section>
   );
 }

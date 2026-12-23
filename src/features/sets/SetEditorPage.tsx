@@ -1,22 +1,22 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { cn } from '../../ui/cn';
-import { buttonVariants, inputClass } from '../../ui/buttonVariants';
-import { useDeferredValue, useMemo, useState } from 'react';
+import { Check } from 'lucide-react';
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { db } from '../../lib/db/db';
 import { deleteSet, restoreSet, saveSet, setKcal } from '../../lib/db/setRepo';
 import type { Food, MealSet, MealSetItem } from '../../lib/db/types';
-import { formatNum, parseDecimal } from '../../lib/format';
-import { searchFoods } from '../../lib/foods/search';
-import { Card, FieldError, FieldLabel, PrimaryButton, TextInput } from '../../ui/controls';
-import { PageTitle } from '../../ui/Placeholder';
+import { formatGrouped, formatNum, parseDecimal } from '../../lib/format';
+import { WideButton } from '../../ui/button';
+import { FieldError, FieldLabel, TextInput } from '../../ui/controls';
+import { EmptyPanel, Panel, PanelStrip } from '../../ui/Panel';
+import { Pill } from '../../ui/Pills';
+import { InnerTitle } from '../../ui/ScreenTitle';
 import { useToast } from '../../ui/Toast';
 import { useOnce } from '../../ui/useOnce';
 import { useDiaryParams } from '../diary/diaryParams';
-import { fmtKcal } from '../diary/fmt';
 import { useFoods } from '../foods/useFoods';
+import { FoodPicker, IngredientRow } from '../search/ingredients';
 import { useAddSet } from './useAddSet';
-import { BackButton } from '../../ui/BackButton';
 
 type Row = { item: MealSetItem; gramsText: string };
 
@@ -31,7 +31,14 @@ export function SetEditPage() {
   const { id } = useParams();
   const set = useLiveQuery(async () => (id ? ((await db.sets.get(id)) ?? null) : null), [id]);
   if (set === undefined) return null;
-  if (set === null) return <p className="text-muted">Набор не найден.</p>;
+  if (set === null) {
+    return (
+      <>
+        <InnerTitle title="Набор" />
+        <EmptyPanel>Набор не найден.</EmptyPanel>
+      </>
+    );
+  }
   return (
     <SetForm
       key={set.id}
@@ -60,16 +67,9 @@ function SetForm({
   const foods = useFoods();
   const [name, setName] = useState(initialName);
   const [rows, setRows] = useState<Row[]>(initialRows);
-  const [query, setQuery] = useState('');
-  const deferred = useDeferredValue(query);
   const [showErrors, setShowErrors] = useState(false);
   const [busy, once] = useOnce();
   const addSet = useAddSet(date, meal);
-
-  const results = useMemo(
-    () => (foods && deferred.trim() ? searchFoods(foods, deferred, 8) : []),
-    [foods, deferred],
-  );
 
   const grams = rows.map((r) => (r.item.quick ? r.item.grams : parseDecimal(r.gramsText)));
   const errors: Record<string, string> = {};
@@ -105,7 +105,6 @@ function SetForm({
         gramsText: '100',
       },
     ]);
-    setQuery('');
   }
 
   async function save(): Promise<MealSet | undefined> {
@@ -129,106 +128,60 @@ function SetForm({
     }
   }
 
+  const waiting = busy || addSet.busy;
   return (
-    <div>
-      <BackButton />
-      <PageTitle>{title}</PageTitle>
-      <Card>
-        <FieldLabel htmlFor="set-name">Название</FieldLabel>
-        <TextInput
-          id="set-name"
-          value={name}
-          onChange={setName}
-          placeholder="Мой обычный завтрак"
-          invalid={Boolean(shown.name)}
-        />
-        <FieldError>{shown.name}</FieldError>
-      </Card>
-
-      <Card>
-        <div className="mb-1 flex items-baseline">
-          <h2 className="flex-1 font-semibold">Продукты</h2>
-          <span className="text-muted text-sm tabular-nums">{fmtKcal(setKcal(items))} ккал</span>
+    <section className="flex flex-col gap-2.5">
+      <InnerTitle title={title} />
+      <Panel>
+        <div className="px-3.5 pt-2.5 pb-3.5">
+          <FieldLabel htmlFor="set-name">Название</FieldLabel>
+          <TextInput
+            id="set-name"
+            value={name}
+            onChange={setName}
+            placeholder="Мой обычный завтрак"
+            invalid={Boolean(shown.name)}
+          />
+          <FieldError>{shown.name}</FieldError>
         </div>
-        <ul>
-          {rows.map((r, i) => {
-            const label = r.item.snapshot.name;
-            return (
-              <li
+      </Panel>
+
+      <Panel>
+        <PanelStrip title="Продукты" answer={formatGrouped(setKcal(items) ?? 0)} unit="ккал" />
+        {rows.length > 0 && (
+          <ul className="divide-border divide-y">
+            {rows.map((r, i) => (
+              <IngredientRow
                 key={`${r.item.foodId ?? 'q'}-${i}`}
-                className="border-border flex items-center gap-2 border-t py-2"
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm">{label}</span>
-                  <span className="text-muted text-xs tabular-nums">
-                    {fmtKcal(setKcal([items[i] as MealSetItem]))} ккал
-                  </span>
-                </span>
-                {r.item.quick ? (
-                  <span className="text-muted text-xs">быстрая запись</span>
-                ) : (
-                  <>
-                    <label className="sr-only" htmlFor={`set-g-${i}`}>
-                      Граммы: {label}
-                    </label>
-                    <input
-                      id={`set-g-${i}`}
-                      inputMode="decimal"
-                      autoComplete="off"
-                      value={r.gramsText}
-                      onChange={(e) => {
-                        const v = e.target.value;
-                        setRows((rs) => rs.map((x, j) => (j === i ? { ...x, gramsText: v } : x)));
-                      }}
-                      onFocus={(e) => e.target.select()}
-                      className={`bg-surface-2 min-h-11 w-20 rounded-full border px-3 text-right ${shown[`row${i}`] ? 'border-danger' : 'border-border'}`}
-                    />
-                    <span className="text-muted text-sm">г</span>
-                  </>
-                )}
-                <button
-                  type="button"
-                  aria-label={`Убрать: ${label}`}
-                  onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}
-                  className="text-muted min-h-11 min-w-9 text-xl"
-                >
-                  ×
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-        <FieldError>{shown.rows}</FieldError>
-        <input
-          type="search"
-          aria-label="Добавить продукт в набор"
-          placeholder="+ Добавить продукт"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          className={cn(inputClass(), 'mt-2')}
-        />
-        {results.length > 0 && (
-          <ul className="mt-1">
-            {results.map((f) => (
-              <li key={f.id}>
-                <button
-                  type="button"
-                  onClick={() => addFood(f)}
-                  className="border-border flex min-h-11 w-full items-center gap-2 border-t py-1 text-left text-sm"
-                >
-                  <span className="min-w-0 flex-1 truncate">{f.name}</span>
-                  <span className="text-muted tabular-nums">
-                    {fmtKcal(f.per100g.kcal)} ккал/100 г
-                  </span>
-                </button>
-              </li>
+                id={`set-g-${i}`}
+                name={r.item.snapshot.name}
+                kcal={setKcal([items[i] as MealSetItem])}
+                gramsText={r.gramsText}
+                onGrams={(v) =>
+                  setRows((rs) => rs.map((x, j) => (j === i ? { ...x, gramsText: v } : x)))
+                }
+                invalid={Boolean(shown[`row${i}`])}
+                onRemove={() => setRows((rs) => rs.filter((_, j) => j !== i))}
+                instead={
+                  r.item.quick && (
+                    <span className="text-muted text-note shrink-0">быстрая запись</span>
+                  )
+                }
+              />
             ))}
           </ul>
         )}
-      </Card>
+        <FoodPicker label="Добавить продукт в набор" foods={foods} onAdd={addFood} />
+        {shown.rows && (
+          <div className="px-3.5 pb-3">
+            <FieldError>{shown.rows}</FieldError>
+          </div>
+        )}
+      </Panel>
 
-      <PrimaryButton
-        disabled={busy || addSet.busy}
+      <WideButton
+        icon={Check}
+        disabled={waiting}
         onClick={() =>
           void once(async () => {
             const saved = await save();
@@ -237,33 +190,27 @@ function SetForm({
         }
       >
         Сохранить набор
-      </PrimaryButton>
-      <button
-        type="button"
-        disabled={busy || addSet.busy}
+      </WideButton>
+      <Pill
+        disabled={waiting}
         onClick={() =>
           void once(async () => {
             const saved = await save();
             if (saved) await addSet.add(saved);
           })
         }
-        className={cn(buttonVariants({ variant: 'outline', size: 'lg', block: true }), 'mt-3')}
       >
         Сохранить и добавить в дневник
-      </button>
+      </Pill>
       {existing && (
-        <button
-          type="button"
-          onClick={() => void remove()}
-          className="text-danger mt-4 min-h-11 w-full"
-        >
+        <Pill danger onClick={() => void remove()}>
           Удалить набор
-        </button>
+        </Pill>
       )}
-      <p className="text-muted mt-4 text-xs">
+      <p className="text-muted text-note px-1 text-pretty">
         При добавлении берутся текущие значения продуктов: если вы поправили продукт, в дневник
         попадут исправленные цифры. Уже сделанные записи не меняются.
       </p>
-    </div>
+    </section>
   );
 }

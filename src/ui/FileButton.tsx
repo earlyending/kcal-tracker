@@ -19,7 +19,7 @@ export function FileButton({
     <label
       className={cn(
         buttonVariants({ variant: 'outline', block: true }),
-        'has-focus-visible:outline-ring relative cursor-pointer has-focus-visible:outline-2',
+        'has-focus-visible:outline-ring relative h-auto min-w-0 cursor-pointer py-2 text-center whitespace-normal has-focus-visible:outline-2',
       )}
     >
       <Icon aria-hidden="true" />
