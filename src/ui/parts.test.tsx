@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import { BottomNav } from '../app/BottomNav';
 import { Answer } from './Answer';
+import { Bar } from './Bar';
 import { Cell, Cells, ChoiceCells } from './Cells';
 import { cn } from './cn';
 import { Segments } from './Segments';
@@ -54,6 +55,23 @@ describe('Segments', () => {
     rerender(water(500));
     expect(fresh()).toBe(4);
   });
+});
+
+it('Bar: its length stays between empty and full, a broken number is empty', () => {
+  render(
+    <>
+      {[0, 55, 140, -3, NaN].map((percent, i) => (
+        <Bar key={i} tint="water" percent={percent} />
+      ))}
+    </>,
+  );
+  expect(screen.getAllByTestId('bar').map((b) => b.style.width)).toEqual([
+    '0%',
+    '55%',
+    '100%',
+    '0%',
+    '0%',
+  ]);
 });
 
 describe('Answer, Cells', () => {

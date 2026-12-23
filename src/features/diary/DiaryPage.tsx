@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router';
 import { addDays } from '../../lib/date';
 import { db } from '../../lib/db/db';
 import { entriesForDay } from '../../lib/db/diaryRepo';
-import type { ActivityRecord, LogEntry, WaterEntry } from '../../lib/db/types';
+import type { ActivityRecord, LogEntry, Meal, WaterEntry } from '../../lib/db/types';
 import { waterForDay } from '../../lib/db/waterRepo';
 import { formatGrouped } from '../../lib/format';
 import { watchEnabled } from '../../lib/health/activity';
@@ -22,7 +22,7 @@ import { useBackupReminder } from '../backup/useBackupReminder';
 import { useDayNorms, type DayNorms } from '../health/useDayNorms';
 import { activityExplained } from '../health/watchTexts';
 import { WaterRow } from '../water/WaterRow';
-import { DayAnswer, DayMacros, type DayMeals } from './DaySummary';
+import { DayCard } from './DaySummary';
 import { DayTotal } from './DayTotal';
 import { dayHead, mealLine } from './dayWords';
 import { diaryPath, diaryQuery, mealTitle, useDiaryParams } from './diaryParams';
@@ -79,7 +79,7 @@ function DayView({
       const own = entries.filter((e) => e.meal === meal);
       return [meal, { entries: own, totals: totalsOf(own) }];
     }),
-  ) as DayMeals;
+  ) as Record<Meal, { entries: LogEntry[]; totals: Totals }>;
   const filled = MEAL_ORDER.filter((m) => meals[m].entries.length > 0);
   const next = nextMeal(new Set(filled), isToday ? hour : undefined);
   const portion = profile && mealPortion(profile, weightKg, today);
@@ -89,11 +89,10 @@ function DayView({
 
   return (
     <>
-      <DayAnswer meals={meals} eaten={totals.values.kcal} target={norms?.values.kcal} date={date} />
+      <DayCard totals={totals} norms={norms} />
       <WideButton to={`/add${diaryQuery(date, next)}`}>
         Записать {mealTitle(next).toLowerCase()}
       </WideButton>
-      <DayMacros totals={totals} norms={norms} />
       {profile && <WaterRow date={date} drinks={drinks} goalMl={waterGoalMl(profile)} />}
       {filled.map((meal) => (
         <MealPanel

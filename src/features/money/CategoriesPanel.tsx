@@ -3,11 +3,12 @@ import { periodParam, periodRange, type Period } from '../../lib/finance/period'
 import { SPENDING_KINDS, categoryOf, type CategoryRow } from '../../lib/finance/summary';
 import type { FinTx } from '../../lib/finance/types';
 import { plural } from '../../lib/plural';
+import { Bar } from '../../ui/Bar';
 import { cn } from '../../ui/cn';
 import { FoldArrow } from '../../ui/Fold';
 import { Panel } from '../../ui/Panel';
 import { SCROLL_TARGET } from '../../ui/scroll';
-import { tintColor, type Tint } from '../../ui/tint';
+import { tintColor } from '../../ui/tint';
 import { useFold } from '../../ui/useFold';
 import { categoryLook } from './look';
 import { PanelFoot, TextLink } from './parts';
@@ -18,21 +19,6 @@ import { categoryId, moneyText, operations } from './words';
 
 const SHOWN = 6;
 const OPS_INLINE = 5;
-
-/** How big a sum is beside the largest one, which takes the whole width. */
-function Bar({ tint, percent }: { tint: Tint; percent: number }) {
-  return (
-    <span aria-hidden="true" className="bg-segment mt-1.5 block h-1 overflow-hidden rounded-full">
-      {percent > 0 && (
-        <span
-          data-testid="category-bar"
-          className="block h-full min-w-1 rounded-full"
-          style={{ width: `${percent}%`, backgroundColor: tintColor(tint) }}
-        />
-      )}
-    </span>
-  );
-}
 
 /** One category: a press opens its share, its count and its last operations right here. */
 function Category({
@@ -93,7 +79,7 @@ function Category({
               {moneyText(row.total, ctx.currency)}
             </b>
           </span>
-          <Bar tint={tint} percent={bar} />
+          <Bar tint={tint} percent={bar} className="mt-1.5" />
         </span>
       </button>
       <div {...fold.tray} className="narrow:pl-[60px] pr-3.5 pb-1.5 pl-[66px]">

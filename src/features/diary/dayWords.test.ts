@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { LogEntry, Meal, Nutrients } from '../../lib/db/types';
 import { sumEntries } from '../../lib/nutrition/entries';
 import type { MealPortion } from '../../lib/nutrition/portion';
-import { dayHead, macroWords, mealLine, wholeGrams, writtenAt } from './dayWords';
+import { dayHead, eatenShare, macroWords, mealLine, wholeGrams, writtenAt } from './dayWords';
 import { isMealOver, nextMeal } from './meals';
 
 const plain = (s: string) => s.replaceAll('\u00a0', ' ');
@@ -18,6 +18,17 @@ describe('dayHead', () => {
   ])('%s', (date, title, wide, narrow) =>
     expect(dayHead(date, today)).toEqual({ title, date: wide, dateNarrow: narrow }),
   );
+});
+
+it('eatenShare: never 100 % while something is left or is already over, silent about 0', () => {
+  const share = (eaten: number, target = 2150) => eatenShare(eaten, target)?.replace('\u00a0', ' ');
+  expect(share(1188)).toBe('55 %');
+  expect(share(2149)).toBe('99 %');
+  expect(share(2150.3)).toBe('100 %');
+  expect(share(2152)).toBe('101 %');
+  expect(share(5)).toBe('1 %');
+  expect(share(0)).toBeUndefined();
+  expect(share(300, 0)).toBeUndefined();
 });
 
 describe('macroWords', () => {

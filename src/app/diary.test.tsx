@@ -171,18 +171,16 @@ describe('the day in words', () => {
     const macros = screen.getByRole('region', { name: 'Белки, жиры, углеводы' });
     const words = (t: string) => within(macros).getByText(t).closest('li') as HTMLElement;
     expect(words('Белки')).toHaveTextContent('норма есть, +11 г');
-    expect(words('Белки').querySelector('.more')).toBeNull();
     expect(words('Жиры')).toHaveTextContent('на 19 г больше');
-    expect(words('Жиры').querySelector('.more')).not.toBeNull();
+    expect(within(words('Жиры')).getByTestId('bar')).toHaveStyle({ width: '100%' });
     expect(words('Углеводы')).toHaveTextContent('ещё 14 г');
-    // the numbers of the meals stand in the legend
-    expect(screen.getByRole('button', { name: /^Завтрак, 1\s318 ккал/ })).toBeInTheDocument();
+    expect(within(answer).getByText(/^съедено/)).toHaveTextContent('съедено 108 %');
     // dinner is written, breakfast too, the time of lunch is over
     expect(screen.getByRole('link', { name: 'Записать перекус' })).toBeInTheDocument();
     expect(screen.getByText('не записан')).toBeInTheDocument();
   });
 
-  it('an empty day: every meal can be added from its cell and from its tray, no sums of nothing', async () => {
+  it('an empty day: every meal can be added from its tray, no sums of nothing', async () => {
     const user = userEvent.setup();
     renderAt('/');
     expect(await screen.findByTestId('balance')).toHaveTextContent('2 150');
@@ -190,12 +188,13 @@ describe('the day in words', () => {
       'href',
       `/add?date=${TODAY}&meal=dinner`,
     );
-    expect(screen.getByRole('link', { name: 'Обед, записей нет. Добавить' })).toHaveAttribute(
-      'href',
-      `/add?date=${TODAY}&meal=lunch`,
-    );
+    expect(screen.queryByText(/^съедено/)).not.toBeInTheDocument();
     expect(screen.queryByText('За день')).not.toBeInTheDocument();
     await tray(user, 'Перекус');
+    expect(screen.getByRole('link', { name: 'Добавить: Перекус' })).toHaveAttribute(
+      'href',
+      `/add?date=${TODAY}&meal=snack`,
+    );
     expect(screen.getByRole('link', { name: 'Из набора' })).toHaveAttribute(
       'href',
       `/sets?date=${TODAY}&meal=snack`,

@@ -6,17 +6,16 @@ import { addWater, deleteWater, restoreWater } from '../../lib/db/waterRepo';
 import { formatGrouped, parseDecimal } from '../../lib/format';
 import { WATER_GLASS_ML } from '../../lib/nutrition/constants';
 import { isValidDrinkMl, sumWaterMl } from '../../lib/nutrition/water';
+import { Bar } from '../../ui/Bar';
 import { Button } from '../../ui/button';
 import { inputClass } from '../../ui/buttonVariants';
 import { cn } from '../../ui/cn';
 import { FoldArrow, Tray } from '../../ui/Fold';
 import { Panel } from '../../ui/Panel';
 import { Pill } from '../../ui/Pills';
-import { Segments } from '../../ui/Segments';
 import { useToast } from '../../ui/Toast';
 import { useFold } from '../../ui/useFold';
 import { useRolling } from './useRolling';
-import { waterRowLength } from './waterLength';
 
 /** After the arrow back goes, its place takes no press: a quick one more must not hit what lies below. */
 const DEAD_MS = 1000;
@@ -154,14 +153,7 @@ export function WaterRow({
               </span>
               <FoldArrow open={fold.open} className="narrow:hidden -ml-0.5" />
             </span>
-            <Segments
-              parts={[{ tint: 'water', value: total }]}
-              goal={goalMl}
-              length={waterRowLength(goalMl)}
-              excess="fine"
-              lightNew
-              className="mt-[5px]"
-            />
+            <Bar tint="water" percent={(total / goalMl) * 100} className="mt-2 mb-1" />
           </button>
           {(lastMine ?? leaving) && (
             <button

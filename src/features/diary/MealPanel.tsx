@@ -17,14 +17,13 @@ import { cn } from '../../ui/cn';
 import { Fold, TrayText } from '../../ui/Fold';
 import { Panel } from '../../ui/Panel';
 import { Pill, Pills } from '../../ui/Pills';
-import { SCROLL_TARGET } from '../../ui/scroll';
 import { SwipeRow } from '../../ui/SwipeRow';
 import { useToast } from '../../ui/Toast';
 import { useOnce } from '../../ui/useOnce';
 import { copiedToast, undoCopy } from './copied';
 import { wholeGrams } from './dayWords';
 import { diaryQuery, mealTitle } from './diaryParams';
-import { MEAL_ICONS, mealPanelId } from './meals';
+import { MEAL_ICONS } from './meals';
 import { CopyToForm, SaveSetForm } from './trayForms';
 
 /** Columns of a food and of «За день»: the amount, Б, Ж and У under the kcal. */
@@ -200,28 +199,26 @@ export function MealPanel({
   }
 
   return (
-    <div id={mealPanelId(meal)} className={SCROLL_TARGET}>
-      <Panel noDaySwipe>
-        <Fold
-          icon={MEAL_ICONS[meal]}
-          tint={meal}
-          title={mealTitle(meal)}
-          answer={kcal}
-          answerLabel={`${kcal} ккал`}
-        >
-          {(close) => <MealTray {...props} line={line} close={close} />}
-        </Fold>
-        <ul className="divide-border divide-y">
-          {entries.map((e) => (
-            <li key={e.id}>
-              <SwipeRow label={e.snapshot.name} onDelete={() => void removeEntry(e)}>
-                <FoodRow entry={e} />
-              </SwipeRow>
-            </li>
-          ))}
-        </ul>
-      </Panel>
-    </div>
+    <Panel noDaySwipe>
+      <Fold
+        icon={MEAL_ICONS[meal]}
+        tint={meal}
+        title={mealTitle(meal)}
+        answer={kcal}
+        answerLabel={`${kcal} ккал`}
+      >
+        {(close) => <MealTray {...props} line={line} close={close} />}
+      </Fold>
+      <ul className="divide-border divide-y">
+        {entries.map((e) => (
+          <li key={e.id}>
+            <SwipeRow label={e.snapshot.name} onDelete={() => void removeEntry(e)}>
+              <FoodRow entry={e} />
+            </SwipeRow>
+          </li>
+        ))}
+      </ul>
+    </Panel>
   );
 }
 

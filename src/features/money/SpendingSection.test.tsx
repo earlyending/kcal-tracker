@@ -89,7 +89,7 @@ describe('«Траты»', () => {
       expect.stringContaining('kind=spending'),
     );
     // six at first, the largest takes the whole width
-    const bars = screen.getAllByTestId('category-bar').map((b) => parseFloat(b.style.width));
+    const bars = screen.getAllByTestId('bar').map((b) => parseFloat(b.style.width));
     expect(bars).toHaveLength(6);
     expect(bars[0]).toBe(100);
     expect(bars).toEqual([...bars].sort((a, b) => b - a));

@@ -49,7 +49,7 @@ export function Answer({
   value: string;
   /** «из 2 150» */
   after?: string;
-  /** Money */
+  /** Smaller type: money, an answer inside a card */
   sum?: boolean;
   /** Past the goal: the number is red */
   over?: boolean;

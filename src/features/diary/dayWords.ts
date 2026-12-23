@@ -81,6 +81,15 @@ export function macroWords(
   return { text: `на ${grams(-left)} больше`, state: 'over' };
 }
 
+/** «55 %» of the norm. Never 100 % while something is left or is already too much; nothing to say about 0. */
+export function eatenShare(eaten: number, target: number): string | undefined {
+  if (!(eaten > 0) || !(target > 0)) return undefined;
+  const exact = (eaten / target) * 100;
+  const left = Math.round(target) - Math.round(eaten);
+  const share = left > 0 ? Math.max(1, Math.floor(exact)) : left < 0 ? Math.ceil(exact) : 100;
+  return `${formatGrouped(share)}\u00a0%`;
+}
+
 /** Whole grams in the lists, one decimal only below 1 g; the exact number is in the entry. */
 export const wholeGrams = (v: number | undefined) =>
   v === undefined ? '—' : formatGrouped(v, v > 0 && v < 1 ? 1 : 0);

@@ -37,6 +37,3 @@ export function nextMeal(filled: ReadonlySet<Meal>, hour?: number): Meal {
 export function isMealOver(meal: Meal, hour: number): boolean {
   return MAIN_MEALS.some((m) => m.meal === meal && hour >= m.until);
 }
-
-/** The panel of a meal with foods; its cell in the legend leads there. */
-export const mealPanelId = (meal: Meal) => `meal-${meal}`;
