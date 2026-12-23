@@ -1,6 +1,7 @@
 // node design/tools/press.mjs: every screen and hour at three widths, every control is pressed
 import { chromium, serve, address, SCREENS, STEADY } from './lib.mjs';
 const { s, base } = await serve(); const b = await chromium.launch(); const jobs = []; let pressed = 0; const bad = new Set();
+SCREENS.push('review-empty'); STEADY.push('review-empty');
 for (const w of [320, 390, 430]) for (const x of SCREENS) for (const st of STEADY.includes(x) ? [''] : ['', 'morning', 'evening', 'over']) jobs.push([w, address(x, st)]);
 const work = async () => { for (let j; (j = jobs.pop()); ) { const [w, h] = j; const ctx = await b.newContext({ viewport: { width: w, height: 700 }, isMobile: true, hasTouch: true, locale: 'ru-RU' }); const p = await ctx.newPage();
   p.on('pageerror', (e) => bad.add(`${h} ${w}: ${e}`)); await p.goto(`${base}/mock/index.html${h}`); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(250);

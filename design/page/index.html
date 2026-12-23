@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Tracker «Пульт»</title>
-<meta name="claude:search" content="Макет нового вида личного трекера для iPhone: экраны «Дневник», «Траты», «Капитал», «Профиль» и «Витамины и минералы» утром, днём, вечером и при переборе. Данные выдуманы, они живые, кнопки нажимаются.">
+<meta name="claude:search" content="Макет нового вида личного трекера для iPhone: экраны «Дневник», «Добавить», «Статистика», «Траты», «Бюджет», «Капитал», «Разбор трат» и «Профиль» утром, днём, вечером и при переборе. Данные выдуманы, они живые, кнопки нажимаются.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 /* The page around the mock-up: a phone shows one hour, a wide window shows all four side by side. */
@@ -53,7 +53,8 @@ iframe{display:block;width:100%;height:844px;border:0;border-radius:44px;backgro
 {
   const HOURS = [['morning', 'Утро'], ['', 'День'], ['evening', 'Вечер'], ['over', 'Перебор']];
   // the last value: does the screen change during the day
-  const SCREENS = [['diary', 'Дневник', 1], ['spending', 'Траты', 1], ['capital', 'Капитал', 0], ['profile', 'Профиль', 0], ['micros', '', 1]];
+  // a screen without a name is opened by a tap inside the mock-up
+  const SCREENS = [['diary', 'Дневник', 1], ['add', '', 1], ['stats', '', 0], ['spending', 'Траты', 1], ['budget', '', 1], ['review', 'Разбор', 0], ['capital', 'Капитал', 0], ['profile', 'Профиль', 0], ['portion', '', 0], ['micros', '', 1]];
   const $ = (id) => document.getElementById(id), wide = matchMedia('(min-width:1000px)');
   let hour = '', screen = 'diary';
   const src = (h) => `mock.html#${screen}${h ? '-' + h : ''}`;

@@ -71,7 +71,7 @@
   const n = (v) => nf.format(v).replace(/\s/g, NB).replace('-', '−');
   const n1 = (v) => n(Math.round(v * 10) / 10);
   const RATE = 80; // demo rate: 1 500 $ = 120 000 ₽ in data.js
-  const S = { cur: '₽', debt: false, plan: null, basis: 0, ops: 'recent', week: 0 };
+  const S = { cur: '₽', debt: false, plan: null, basis: 0, ops: 'recent', week: 0, portion: { meals: 3, snack: true, own: {} }, meal: null, dish: null, stat: 'food', statWeek: 0, claude: false };
   const conv = (v) => (S.cur === '₽' ? v : Math.round(v / RATE));
   const m = (v) => `${n(conv(v))}${NB}${S.cur}`;
   const short = (v) => {
@@ -94,7 +94,7 @@
   // Equal cells: icon or colour, value, name. Under a row they are its legend.
   const cells = (list) => `<div class="cells">${list.map((x) => { const tag = x.attrs ? 'button type="button"' : 'div'; return `<${tag} class="cell"${x.attrs ? ` ${x.attrs}` : ''}>${x.icon ? ic(x.icon, x.color, 22) : `<i class="key" style="--c:var(--${x.color})"></i>`}${x.value ? `<b>${x.value}</b>` : ''}<span>${x.name}</span>${x.note ? `<small>${x.note}</small>` : ''}</${tag.split(' ')[0]}>`; }).join('')}</div>`;
   // ---- the row of segments ----------------------------------------------------------------------------------
-  // One colour is one thing, the colours stand side by side, what is left is dark. Past the goal: a small gap, then the excess.
+  // One colour is one thing, the colours stand side by side, what is left is dark.
   const N = 45; // a full row
   // Whole segments: the borders between the parts are rounded, so the sum is right and equal parts stand under each other in every row.
   // Whatever exists gets at least one, and while something is left at least one stays dark.
@@ -107,15 +107,21 @@
     return { each, lit, upTo: over && !grow ? Math.min(n - 1, Math.round(goal / per)) : n };
   };
   // parts [{ c, v }] against `goal` in `n` segments. `grow`: the goal keeps its n segments and the excess is added; otherwise all fits into n.
-  // `past` is the colour of the excess, null keeps the colour of the part. `total` pads a shorter row, so that rows under each other match.
-  const segs = ({ parts, goal, n = N, grow = false, past = 'over', total = 0, cls = '' }) => {
+  // Every colour keeps its full length; what lies past the goal stands after a small gap with a thin line under it. `mark` is the colour of this line, null means no line. `total` pads a shorter row, so that rows under each other match.
+  const segs = ({ parts, goal, n = N, grow = false, mark = 'over', total = 0, cls = '' }) => {
     const { each, upTo, lit } = count(parts, goal, n, grow), colours = parts.flatMap((p, i) => Array(each[i]).fill(p.c));
-    return `<span class="segs ${cls}" aria-hidden="true">${Array.from({ length: Math.max(upTo, lit, total) }, (_, i) => `<i${i < lit ? ` class="on${i === upTo ? ' past' : ''}" style="--c:var(--${i < upTo ? colours[i] : past ?? colours[i]});--i:${i}"` : ''}></i>`).join('')}</span>`;
+    return `<span class="segs ${cls}" aria-hidden="true">${Array.from({ length: Math.max(upTo, lit, total) }, (_, i) => { const more = i >= upTo && mark; return `<i${i < lit ? ` class="on${i === upTo ? ' past' : ''}${more ? ' more' : ''}" style="--c:var(--${colours[i]});--i:${i}${more ? `;--m:var(--${mark})` : ''}"` : ''}></i>`; }).join('')}</span>`;
   };
   // A short row in a list: as many segments as this thing has in the large row above it.
   const few = (c, k) => `<span class="segs low few" aria-hidden="true">${`<i class="on" style="--c:var(--${c})"></i>`.repeat(Math.max(1, Math.round(k)))}</span>`;
   // A round amount for one segment, so that a full row has about 40 to 50 of them.
   const unit = (goal) => { for (let p = 1; ; p *= 10) for (const k of [1, 2, 2.5, 5]) if (goal / (p * k) <= 50) return p * k; };
+  // Shares in whole percent that make exactly 100: the largest remainders are rounded up.
+  const shares = (list) => {
+    const all = list.reduce((a, v) => a + v, 0), raw = list.map((v) => (v / all) * 100), out = raw.map(Math.floor), miss = 100 - out.reduce((a, v) => a + v, 0);
+    raw.map((v, i) => [v - out[i], i]).sort((a, b) => b[0] - a[0]).slice(0, miss).forEach(([, i]) => { out[i] += 1; });
+    return out;
+  };
   const keys = (list) => `<p class="keys">${list.map(([c, t]) => `<span><i class="key" style="--c:var(--${c})"></i>${t}</span>`).join('')}</p>`;
 
   // The bottom bar: one set, drawn on a 24 grid. A line icon at rest, the same shape filled when the tab is open.
@@ -126,14 +132,14 @@
     profile: ['<circle cx="12" cy="7.2" r="4"/><path d="M4 18.9c.6-2.9 3.7-4.5 8-4.5s7.4 1.6 8 4.5c.2 1-.5 1.8-1.6 1.8H5.6c-1.1 0-1.8-.8-1.6-1.8Z"/>', '<circle class="f" cx="12" cy="7.2" r="4"/><path class="f" d="M4 18.9c.6-2.9 3.7-4.5 8-4.5s7.4 1.6 8 4.5c.2 1-.5 1.8-1.6 1.8H5.6c-1.1 0-1.8-.8-1.6-1.8Z"/>'],
   };
   const nav = (on) => `<nav class="bar" aria-label="Разделы">${[
-    ['diary', 'Дневник', 'data-go="diary"'], ['add', 'Добавить', soon('Добавить')], ['stats', 'Статистика', soon('Статистика')], ['money', 'Деньги', 'data-go="spending"'], ['profile', 'Профиль', 'data-go="profile"'],
+    ['diary', 'Дневник', 'data-go="diary"'], ['add', 'Добавить', 'data-go="add"'], ['stats', 'Статистика', 'data-go="stats"'], ['money', 'Деньги', 'data-go="spending"'], ['profile', 'Профиль', 'data-go="profile"'],
   ].map(([k, t, a]) => `<button type="button" ${a}${k === on ? ' aria-current="page"' : ''}${k === 'add' ? ' class="add"' : ''}>${k === 'add' ? `<i class="disc">${ic('plus', '', 22)}</i>`
     : `<svg class="ic" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${BAR[k][k === on ? 1 : 0]}</svg>`}<span>${t}</span></button>`).join('')}</nav>`;
   // All money tabs share this row. The file button stands between «Капитал» and the currency: a slip opens a harmless menu.
   const moneyTabs = (on) => {
     const f = D.spending.file, other = S.cur === '₽' ? 'долларах' : 'рублях';
     return `<div class="tabs"><nav class="tablist" aria-label="Деньги">${[
-      ['spending', 'Траты', 'data-go="spending"', 'receipt-text'], ['budget', 'Бюджет', soon('Бюджет'), 'flag'], ['capital', 'Капитал', 'data-go="capital"', 'landmark'],
+      ['spending', 'Траты', 'data-go="spending"', 'receipt-text'], ['budget', 'Бюджет', 'data-go="budget"', 'flag'], ['capital', 'Капитал', 'data-go="capital"', 'landmark'],
     ].map(([k, t, a, i]) => `<button type="button" class="tab"${k === on ? ' aria-current="page"' : ''} ${a}>${ic(i, '', 18)}${t}</button>`).join('')}</nav>
       <button type="button" class="icon file" data-file aria-expanded="false" aria-controls="file" aria-label="Данные за месяц: загрузить файл, инструкция, начало учёта">${ic('file-up', '', 22)}</button>
       <button type="button" class="icon cur" data-cur="${S.cur === '₽' ? '$' : '₽'}" aria-label="Суммы в ${S.cur === '₽' ? 'рублях' : 'долларах'}. Показать в ${other}"><span>${S.cur}</span></button>
@@ -151,24 +157,28 @@
   // What to say about a meal without records.
   const words = (k) => { const late = parseInt(D.today.now, 10); return k === 'snack' ? 'по желанию' : late >= { breakfast: 11, lunch: 16, dinner: 24 }[k] ? 'не записан' : 'впереди'; };
   // The answer in large type, under it a panel with the row and the cells that explain its colours.
-  const hero = (label, over, numbers, row, list, cls = '') => `<section class="inst ${cls}${over ? ' over' : ''}" aria-label="${label}"><div class="read">${numbers}</div><div class="panel whole">${row}${cells(list)}</div></section>`;
+  const hero = (label, over, numbers, row, list, cls = '') => `<section class="inst ${cls}${over ? ' over' : ''}" aria-label="${label}"><div class="read">${numbers}</div><div class="panel whole">${row}${list.length ? cells(list) : ''}</div></section>`;
   const dayHero = () => {
     const d = D.diary, over = d.left < 0, meals = ORDER.map((k) => d.meals.find((x) => x.key === k));
     return hero('Калории за день', over, `<div class="side"><span class="lab">Съедено</span><b class="mid">${n(d.eaten)}</b><span class="lab">из ${n(d.target)}</span></div>
       <div class="main end"><span class="lab">${over ? 'Перебор, ккал' : 'Осталось, ккал'}</span><b class="big">${over ? '+' : ''}${n(Math.abs(d.left))}</b></div>`,
     segs({ cls: 'tall', parts: meals.map((x) => ({ c: MEAL[x.key].c, v: x.kcal })), goal: d.target, n: Math.round(d.target / unit(d.target)), grow: true }),
-    meals.map((x) => { const say = words(x.key), full = x.items.length > 0; return { icon: MEAL[x.key].i, color: MEAL[x.key].c, name: x.name, value: full ? n(x.kcal) : '', note: full ? '' : say === 'впереди' ? say : 'пусто', attrs: full ? `data-jump="m-${x.key}" aria-label="${x.name}, ${x.kcal} ккал. Показать записи"` : `${soon('Добавить')} aria-label="${x.name}, ${say}. Добавить"` }; }), 'hero');
+    meals.map((x) => { const say = words(x.key), full = x.items.length > 0; return { icon: MEAL[x.key].i, color: MEAL[x.key].c, name: x.name, value: full ? n(x.kcal) : '', note: full ? '' : say === 'впереди' ? say : 'пусто', attrs: full ? `data-jump="m-${x.key}" aria-label="${x.name}, ${x.kcal} ккал. Показать записи"` : `data-go="add" data-meal="${x.key}" aria-label="${x.name}, ${say}. Добавить"` }; }), 'hero');
   };
-  // The four largest categories keep their colours, the small ones stand together as one quiet group.
-  const spendParts = () => { const c = D.spending.categories; return [...c.slice(0, 4).map((x) => ({ c: `c-${x.key}`, v: x.sum })), { c: 'c-rest', v: c.slice(4).reduce((a, x) => a + x.sum, 0) }]; };
+  // Names for a narrow cell; a name that is not here and does not fit ends with an ellipsis.
+  const SHORT = { 'Кафе и рестораны': 'Кафе', 'Доставка еды': 'Доставка', 'Связь и интернет': 'Связь', 'Связь и подписки': 'Связь', 'Здоровье и оптика': 'Здоровье', 'Дом и быт': 'Дом', 'Техника и электроника': 'Техника', 'Развлечения': 'Отдых', 'Путешествия': 'Поездки', 'Образование': 'Учёба', 'Переводы людям': 'Переводы', 'Налоги и госплатежи': 'Налоги', 'Прочие покупки': 'Прочее', 'Без категории': 'Неясно' };
+  const brief = (name) => SHORT[name] ?? name;
+  // The three largest categories keep their colours, the small ones stand together as one quiet group.
+  const TOP = 3;
+  const spendParts = () => { const c = D.spending.categories; return [...c.slice(0, TOP).map((x) => ({ c: `c-${x.key}`, v: x.sum })), { c: 'c-rest', v: c.slice(TOP).reduce((a, x) => a + x.sum, 0) }]; };
   const spendRow = () => { const goal = D.spending.budget.limit; return { parts: spendParts(), goal, n: Math.round(goal / unit(goal)), grow: true }; };
   const monthHero = () => {
-    const s = D.spending, b = s.budget, over = b.left < 0, days = `ещё ${b.daysLeft}${NB}${plural(b.daysLeft, 'день', 'дня', 'дней')}`, rest = spendParts().at(-1).v;
+    const s = D.spending, b = s.budget, over = b.left < 0, days = `ещё ${b.daysLeft}${NB}${plural(b.daysLeft, 'день', 'дня', 'дней')}`, rest = spendParts().at(-1).v, part = shares(s.categories.map((c) => c.sum));
     return hero('Траты за месяц', over, `<div class="main"><span class="lab">Потрачено по ${glue(s.coveredTo)}</span><b class="big money">${m(s.spent)}</b></div>
-      <div class="side end"><span class="lab">${over ? 'Перерасход' : 'До лимита'}</span><b class="mid">${over ? '+' : ''}${m(Math.abs(b.left))}</b>${over ? `<span class="lab">лимит ${m(b.limit)}</span><span class="lab">${days}</span>` : `<span class="lab">${days}</span><span class="lab">по <b>${m(b.perDay)}</b></span>`}</div>`,
-    segs({ cls: 'tall', ...spendRow() }),
-    [...s.categories.slice(0, 4).map((c) => ({ icon: CAT[c.key], color: `c-${c.key}`, name: c.name.split(' ')[0], value: `${c.share}${NB}%`, attrs: `data-show="${c.key}" aria-label="${c.name}, ${c.share} % трат. Показать операции"` })),
-      { icon: 'ellipsis', color: 'c-rest', name: 'Другое', value: `${Math.round((rest / s.spent) * 100)}${NB}%`, attrs: `data-jump="cats" aria-label="Другое, ${m(rest)}. Показать все категории"` }]);
+      <div class="side end"><span class="lab">${over ? 'Перерасход' : 'До лимита'}</span><b class="mid">${over ? '+' : ''}${m(Math.abs(b.left))}</b><span class="lab">${days}</span>${over ? '' : `<span class="lab">по <b>${m(b.perDay)}</b></span>`}</div>`,
+    `${segs({ cls: 'tall', ...spendRow() })}<p class="ends"><span>доли от трат</span><span>лимит ${m(b.limit)}</span></p>`,
+    [...s.categories.slice(0, TOP).map((c, i) => ({ icon: CAT[c.key], color: `c-${c.key}`, name: brief(c.name), value: `${part[i]}${NB}%`, attrs: `data-show="${c.key}" aria-label="${c.name}, ${part[i]} % трат. Показать операции"` })),
+      { icon: 'ellipsis', color: 'c-rest', name: 'Другое', value: `${part.slice(TOP).reduce((a, v) => a + v, 0)}${NB}%`, attrs: `data-jump="c-${s.categories[TOP].key}" aria-label="Другое, ${m(rest)}. Показать эти категории"` }]);
   };
 
   // ---- diary ----------------------------------------------------------------------------------------------
@@ -183,7 +193,27 @@
   const macro = (x) => {
     const eaten = Math.round(x.eaten), left = x.target - eaten, fine = left <= 0 && (x.key === 'protein' || -left <= x.target * 0.05);
     const say = left > 0 ? `<b>ещё ${left}${NB}г</b>` : fine ? `<b class="yes">${ic('check', '', 18)}норма есть${left ? `, +${-left}${NB}г` : ''}</b>` : `<b class="no">на ${-left}${NB}г больше</b>`;
-    return `<div class="macro"><p><span><i class="key" style="--c:var(--${x.key})"></i>${x.name}</span><small>${eaten} из ${x.target}<span class="w">${NB}г</span></small>${say}</p>${segs({ parts: [{ c: x.key, v: x.eaten }], goal: x.target, past: x.key === 'protein' ? null : 'over' })}</div>`;
+    return `<div class="macro"><p><span><i class="key" style="--c:var(--${x.key})"></i>${x.name}</span><small>${eaten} из ${x.target}<span class="w">${NB}г</span></small>${say}</p>${segs({ parts: [{ c: x.key, v: eaten }], goal: x.target, mark: fine ? null : 'over' })}</div>`;
+  };
+  // ---- the portion for one meal: design/ideas/portion.md. An even share of the day; for protein also the range from the studies -------------
+  const round5 = (v) => Math.max(5, Math.round(v / 5) * 5);
+  const portion = () => {
+    const { meals, snack, own } = S.portion, p = D.profile, norm = Object.fromEntries(D.diary.macros.map((x) => [x.key, x.target])), parts = meals + (snack ? 0.5 : 0);
+    const w = Math.min(p.weight, 30 * (p.height / 100) ** 2), from = round5(Math.min(norm.protein, 0.25 * w)), to = round5(Math.min(norm.protein, Math.max(0.55 * w, norm.protein / parts)));
+    const meal = {}, small = {};
+    for (const k of Object.keys(norm)) { meal[k] = own[k] || round5(k === 'protein' ? Math.max(norm[k] / parts, from) : norm[k] / parts); small[k] = own[k] ? Math.round(own[k] / 2) : round5(norm[k] / parts / 2); }
+    return { norm, meal, small, from, to, range: !own.protein && from < to };
+  };
+  // One quiet line about a meal. It never says «too much»: no limit was found. `adding`: the same meal with the dish that is being chosen.
+  const mealSay = (key, items, adding = false) => {
+    const P = portion(), snack = key === 'snack', g = (k) => Math.round(items.reduce((a, x) => a + x[k], 0)), p = g('p'), out = [], own = S.portion.own.protein, done = D.diary.macros[0].eaten >= P.norm.protein;
+    const head = `${adding ? 'С этим белка будет' : 'Белка'} ${p}${NB}г`;
+    if (p >= 5) out.push(snack ? head
+      : own ? (Math.abs(p - own) <= own * 0.25 ? `${head}: ваша порция` : `${head}, ваша порция ${own}${NB}г`)
+      : p < P.from ? (done ? head : `${head}, хорошая порция от ${P.from}${NB}г`)
+      : p <= P.to ? `${head}: хорошая порция` : `${head}, хорошая порция ${P.from}\u2060–\u2060${P.to}${NB}г. Можно и больше, усвоится`);
+    for (const [k, l, t, least] of [['fat', 'f', 'Жиров', 10], ['carbs', 'c', 'Углеводов', 30]]) { const v = g(l), even = (snack ? P.small : P.meal)[k]; if (v > even * 1.5 && v - even >= least) out.push(`${t} ${v}${NB}г, ровная доля дня ${even}${NB}г`); }
+    return out.length ? `<p class="say">${out.join('. ')}</p>` : '';
   };
   const diary = () => {
     const d = D.diary, over = d.left < 0;
@@ -193,21 +223,21 @@
       <span class="am">${it.amount.replace(/ (?=\S+$)/, NB)}</span>${[['protein', 'Б', it.p], ['fat', 'Ж', it.f], ['carbs', 'У', it.c]].map(([k, l, v]) => `<span class="bju"><i style="color:var(--${k})">${l}</i>${n1(v)}</span>`).join('')}</button>`;
     const menu = (x) => `<button type="button" class="icon" ${soon('Меню приёма пищи')} aria-label="${x.name}: повторить вчера, скопировать, сохранить как набор, очистить">${ic('ellipsis')}</button>`;
     const full = (x) => `<section class="panel meal" data-at="m-${x.key}">${strip(MEAL[x.key].i, x.name, x.time, `${x.kcal}<small>ккал</small>`, MEAL[x.key].c)}
-        ${x.items.map(item).join('')}
-        <div class="foot"><button type="button" class="link" ${soon('Добавить')}>${ic('plus', '', 18)}Добавить</button>${menu(x)}</div></section>`;
+        ${x.items.map(item).join('')}${mealSay(x.key, x.items)}
+        <div class="foot"><button type="button" class="link" data-go="add" data-meal="${x.key}">${ic('plus', '', 18)}Добавить</button>${menu(x)}</div></section>`;
     const room = over || !d.left ? 'Цель на сегодня уже набрана'
       : { breakfast: `Впереди весь день: <b>${n(d.left)}${NB}ккал</b>`, lunch: `До конца дня остаётся <b>${n(d.left)}${NB}ккал</b>`, dinner: `На ужин остаётся <b>${n(d.left)}${NB}ккал</b>`, snack: `Можно ещё <b>${n(d.left)}${NB}ккал</b>` }[now];
     const first = (x) => `<section class="panel empty">${strip(MEAL[x.key].i, x.name, 'пока пусто', '', MEAL[x.key].c)}
         <p>${room}</p>
-        <div class="pills"><button type="button" class="pill solid" ${soon('Добавить')}>${ic('plus', '', 18)}Добавить</button><button type="button" class="pill" ${soon('Повторить вчера')}>Как вчера</button><button type="button" class="pill" ${soon('Наборы')}>Набор</button></div></section>`;
-    const small = (x) => `<div class="row bare">${ic(MEAL[x.key].i, MEAL[x.key].c, 22)}<span class="t"><b>${x.name}</b><small>${words(x.key)}</small></span>${menu(x)}<button type="button" class="icon plus" ${soon('Добавить')} aria-label="${x.name}: добавить">${ic('plus', '', 20)}</button></div>`;
+        <div class="pills"><button type="button" class="pill solid" data-go="add" data-meal="${x.key}">${ic('plus', '', 18)}Добавить</button><button type="button" class="pill" ${soon('Повторить вчера')}>Как вчера</button><button type="button" class="pill" ${soon('Наборы')}>Набор</button></div></section>`;
+    const small = (x) => `<div class="row bare">${ic(MEAL[x.key].i, MEAL[x.key].c, 22)}<span class="t"><b>${x.name}</b><small>${words(x.key)}</small></span>${menu(x)}<button type="button" class="icon plus" data-go="add" data-meal="${x.key}" aria-label="${x.name}: добавить">${ic('plus', '', 20)}</button></div>`;
     // Empty meals that are not next stand together, one line each.
     const rest = meals.filter((x) => !x.items.length && (x.key !== now || now === 'snack')), kcal = d.activity.kcal;
     return `<div class="scr">
       <header class="top"><div><h1>${D.today.title}</h1><p>${D.today.sub}</p></div>
         <div class="acts"><button type="button" class="icon" ${soon('Вчера')} aria-label="Предыдущий день">${ic('chevron-left', '', 22)}</button><button type="button" class="icon" ${soon('Завтра')} aria-label="Следующий день">${ic('chevron-right', '', 22)}</button><button type="button" class="icon" ${soon('Меню дня')} aria-label="Меню дня">${ic('ellipsis', '', 22)}</button></div></header>
       ${dayHero()}
-      <button type="button" class="wide" ${soon('Добавить')}>${ic('plus', 'accent', 20)}Записать ${by[now].name.toLowerCase()}</button>
+      <button type="button" class="wide" data-go="add" data-meal="${now}">${ic('plus', 'accent', 20)}Записать ${by[now].name.toLowerCase()}</button>
       <section class="panel macros" aria-label="Белки, жиры, углеводы">${d.macros.map(macro).join('')}</section>
       <section class="panel water">${strip('droplet', 'Вода', '', `<span data-water></span><small>мл</small>`, 'water')}
         <div class="vessel" data-vessel><span class="sea" aria-hidden="true">${['back', 'front'].map((x) => `<svg class="${x}" viewBox="0 0 400 12" preserveAspectRatio="none"><path d="M0 6C25 0 75 0 100 6S175 12 200 6S275 0 300 6S375 12 400 6V12H0Z"/></svg>`).join('')}</span>
@@ -233,23 +263,24 @@
   const spending = () => {
     const s = D.spending;
     // One segment is the same sum here and in the large row; a very large first category is squeezed to fit its line.
-    const row = spendRow(), size = row.goal / row.n, k = Math.min(1, 19 / (s.categories[0].sum / size));
+    const row = spendRow(), size = row.goal / row.n, k = Math.min(1, 19 / (s.categories[0].sum / size)), large = count(row.parts, row.goal, row.n, true).each, part = shares(s.categories.map((c) => c.sum));
     const [pay, then] = s.recurring.items, less = s.change.percent < 0;
     const top = Math.max(...s.months.map((x) => Math.max(x.spent, x.earned)));
     // A month is as long as what came in: spent, then what stayed. Spent more than came in: a gap and red.
     const monthRow = (t, x, attrs) => { const tag = attrs ? 'button' : 'div'; return `<${tag} class="run"${attrs ? ` type="button" ${attrs}` : ''}><span class="t"><b>${t}</b><small>заработано ${m(x.earned)}</small></span><b class="sum">${m(x.spent)}</b>${segs(x.spent > x.earned
       ? { parts: [{ c: 'spent', v: x.spent }], goal: x.earned, n: Math.round((x.spent / top) * N), total: N, cls: 'open' } : { parts: [{ c: 'spent', v: x.spent }, { c: 'good', v: x.earned - x.spent }], goal: top, cls: 'open' })}</${tag}>`; };
     const all = [...s.recent, ...s.largest].filter((o, i, a) => a.findIndex((x) => x.name === o.name && x.date === o.date) === i);
-    const cat = (c) => {
+    const cat = (c, i) => {
       const list = all.filter((o) => o.category === c.name);
-      return `<div class="cat" data-k="${c.key}" style="--c:var(--c-${c.key})"><button type="button" class="row" data-open="${c.key}" aria-expanded="false">${ic(CAT[c.key], `c-${c.key}`, 22)}<span class="t"><b>${c.name}</b>${few(`c-${c.key}`, (c.sum / size) * k)}</span><span class="v"><b class="sum">${m(c.sum)}</b><small>${c.share}${NB}%<span class="w">, ${ops(c.count)}</span></small></span>${ic('chevron-down', 'dim', 18)}</button>
+      return `<div class="cat" data-k="${c.key}" data-at="c-${c.key}" style="--c:var(--c-${c.key})"><button type="button" class="row" data-open="${c.key}" aria-expanded="false">${ic(CAT[c.key], `c-${c.key}`, 22)}<span class="t"><b>${c.name}</b>${few(`c-${c.key}`, (i < TOP ? large[i] : c.sum / size) * k)}</span><span class="v"><b class="sum">${m(c.sum)}</b><small>${part[i]}${NB}%<span class="w">, ${ops(c.count)}</span></small></span>${ic('chevron-down', 'dim', 18)}</button>
         <div class="sub" hidden><ul>${list.map((o) => opRow(o, false)).join('') || '<li class="op"><span class="t"><small>Операции этой категории откроются списком</small></span></li>'}</ul>${c.count > list.length ? `<button type="button" class="link" ${soon('Операции')}>Все ${ops(c.count)}</button>` : ''}</div></div>`;
     };
     return `<div class="scr">${moneyTabs('spending')}<h1 class="vh">Траты</h1>
       <div class="period"><button type="button" class="icon" ${soon('Предыдущий месяц')} aria-label="Предыдущий месяц">${ic('chevron-left', '', 22)}</button><b><span class="full">${s.period}</span><span class="cut">Дек 2026</span></b><button type="button" class="icon" ${soon('Следующий месяц')} aria-label="Следующий месяц">${ic('chevron-right', '', 22)}</button>
         <div class="seg text" role="group" aria-label="Период"><button type="button" aria-pressed="true">Месяц</button><button type="button" aria-pressed="false" ${soon('Год')}>Год</button><button type="button" aria-pressed="false" ${soon('Всё время')} aria-label="Всё время">Всё</button></div></div>
       ${monthHero()}
-      <p class="delta${less ? '' : ' warn'}">${ic(less ? 'trending-down' : 'trending-up', less ? 'good' : 'warn', 22)}<span>${glue(s.change.text.replace(/^н/, 'Н'))}<small>обычно <b>${m(s.average.spent)}</b> за месяц</small></span></p>
+      <section class="panel" aria-label="Сравнение"><p class="delta${less ? '' : ' warn'}">${ic(less ? 'trending-down' : 'trending-up', less ? 'good' : 'warn', 22)}<span>${glue(s.change.text.replace(/^н/, 'Н'))}<small>обычно <b>${m(s.average.spent)}</b> за месяц</small></span></p>
+        <button type="button" class="row line" data-go="review">${ic('search', 'accent', 22)}<span class="t"><b>Разбор трат</b><small>где можно было потратить меньше</small></span>${next()}</button></section>
       <button type="button" class="wide" ${soon('Записать трату или доход')}>${ic('plus', 'accent', 20)}Записать трату или доход</button>
       <div class="two">
         <section class="panel">${strip('arrow-down-left', 'Заработано', '', '', 'good')}<div class="body"><b class="num">${m(s.earned)}</b><p class="cap">разница <b>+${m(s.net)}</b></p><p class="cap">сбережения <b>${s.savings}${NB}%</b></p></div></section>
@@ -267,7 +298,7 @@
       <section class="panel">${strip('chart-no-axes-column', 'По месяцам', '', '<small>потрачено</small>')}
         <div class="runs">${[...s.months].reverse().map((x) => { const name = NAMES[SH.indexOf(x.name)]; return monthRow(name, x, `${soon('Месяц')} aria-label="${name}: потрачено ${m(x.spent)}, заработано ${m(x.earned)}. Открыть этот месяц"`); }).join('')}
         ${monthRow(`В среднем за ${s.average.months}${NB}месяца`, s.average)}</div>
-        ${keys([['spent', 'Потрачено'], ['good', 'Осталось']])}</section>
+        ${keys([['spent', 'Потрачено'], ['good', 'Не потрачено']])}</section>
       <section class="panel">${strip('arrow-down-left', 'Доходы', '', `<small>${s.income.length} ${plural(s.income.length, 'поступление', 'поступления', 'поступлений')}</small>`, 'good')}<ul>${s.income.map((x) => `<li><button type="button" class="op" ${soon('Операция')}>${ic(x.name === 'Зарплата' ? 'banknote' : 'hand-coins', 'good', 22)}<span class="t"><b>${x.name}</b><small>${x.share}${NB}%, ${x.date.replace(' ', NB)}</small></span><b class="sum">${m(x.sum)}</b>${next()}</button></li>`).join('')}</ul></section>
       ${nav('money')}</div>`;
   };
@@ -286,6 +317,7 @@
   const GROUP = { fiat: ['a-rub', 'russian-ruble'], stable: ['a-usdt', 'tether'], crypto: ['a-btc', 'bitcoin'] };
   const past = () => D.spending.months.filter((x) => !x.current);
   const mean = (k) => { const list = past().slice(-k); return list.reduce((a, x) => a + x.spent, 0) / list.length; };
+  const enough = () => { const c = D.capital; return life((c.total + (S.debt ? c.debt : 0)) / (S.basis ? mean(S.basis) : plan())); };
   // Four rows on one axis of months. Dark is the time the money does not reach.
   const runway = () => {
     const c = D.capital, per = S.basis ? mean(S.basis) : plan(), g = Object.fromEntries(c.groups.map((x) => [x.key, x.sum]));
@@ -302,8 +334,8 @@
     const total = c.total + (S.debt ? c.debt : 0);
     const by = Object.fromEntries(c.assets.map((a) => [a.key, a])), size = total / N; // one segment is the same sum in the large row and in the list
     const order = ['rub', 'usd', 'usdt', 'btc', 'eth'].map((k) => by[k]);
-    const share = (v) => Math.round((v / total) * 100);
     const groups = c.groups.map((g) => ({ ...g, sum: g.sum + (g.key === 'fiat' && S.debt ? c.debt : 0) }));
+    const gs = shares(groups.map((g) => g.sum)), as = shares(order.map((a) => a.sum + (a.key === 'rub' && S.debt ? c.debt : 0)));
     const basis = c.runway.basis.filter((k) => k <= past().length); // a period longer than the data would only repeat a shorter one
     const h = c.history.map(([d, v]) => [new Date(d + 'T12:00').getTime(), v]);
     const x0 = h[0][0], x1 = h[h.length - 1][0], y0 = 1000000, y1 = 1300000;
@@ -312,15 +344,16 @@
     return `<div class="scr">${moneyTabs('capital')}<h1 class="vh">Капитал</h1>
       ${hero('Капитал', false, `<div class="main"><span class="lab">Капитал, остатки на ${glue(c.balancesAt)}</span><b class="big cap-sum">${m(total)}</b></div>`,
         segs({ cls: 'tall', parts: groups.map((g) => ({ c: GROUP[g.key][0], v: g.sum })), goal: total }),
-        groups.map((g) => ({ icon: GROUP[g.key][1], color: GROUP[g.key][0], value: `${share(g.sum)}${NB}%`, name: g.name, note: m(g.sum) })))}
-      <p class="delta">${ic('trending-up', 'good', 22)}<span><b>+${m(c.change.delta)}</b>, или ${c.change.percent}${NB}%, с ${c.change.since.replace(' ', NB)}</span></p>
+        groups.map((g, i) => ({ icon: GROUP[g.key][1], color: GROUP[g.key][0], value: `${gs[i]}${NB}%`, name: g.name, note: m(g.sum) })))}
+      <section class="panel" aria-label="Коротко"><p class="delta">${ic('trending-up', 'good', 22)}<span><b>+${m(c.change.delta)}</b>, или ${c.change.percent}${NB}%, с ${c.change.since.replace(' ', NB)}</span></p>
+        <button type="button" class="row line" data-jump="runway">${ic('hourglass', 'mute', 22)}<span class="t"><b data-life></b></span>${ic('chevron-down', 'dim', 18)}</button></section>
       <button type="button" class="wide thin" data-refresh><span>Цены на ${c.pricesAt.replace(/ /g, NB)}</span><span class="r">${ic('refresh-cw', 'accent', 18)}Обновить</span></button>
       <section class="panel">${strip('wallet', 'Счета и кошельки', '', String(c.accounts.length))}
         ${c.accounts.map((a, i) => `<button type="button" class="row line" ${soon('Операции счёта')}>${ic(ACC[i][0], ACC[i][1], 22)}<span class="t"><b>${a.name}</b><small>${/₽/.test(a.holds) ? a.kind : a.holds.replace(/ (?=\D*$)/, NB)}</small></span><b class="sum">${m(a.sum)}</b>${next()}</button>`).join('')}</section>
       <section class="panel cats">${strip('layers', 'Из чего состоит', '', '<small>доля</small>')}
-        ${order.map((a) => `<div class="row line">${ic(AST[a.key], `a-${a.key}`, 22)}<span class="t"><span class="nm"><b>${a.name}</b>${a.key === 'rub' && S.cur === '₽' ? '' : ` <small>${a.amount.replace(/ /g, NB)}</small>`}</span>${few(`a-${a.key}`, a.sum / size)}</span><span class="v"><b class="sum">${m(a.sum)}</b><small>${share(a.sum)}${NB}%</small></span></div>`).join('')}
+        ${order.map((a, i) => `<div class="row line">${ic(AST[a.key], `a-${a.key}`, 22)}<span class="t"><span class="nm"><b>${a.name}</b>${a.key === 'rub' && S.cur === '₽' ? '' : ` <small>${a.amount.replace(/ /g, NB)}</small>`}</span>${few(`a-${a.key}`, a.sum / size)}</span><span class="v"><b class="sum">${m(a.sum)}</b><small>${as[i]}${NB}%</small></span></div>`).join('')}
         <label class="row switch">${ic('hand-coins', '', 22)}<span class="t"><b>Считать долг вам</b><small>${m(c.debt)}, ${S.debt ? 'уже в сумме' : 'сейчас не в сумме'}</small></span><input type="checkbox" role="switch" data-debt${S.debt ? ' checked' : ''} aria-label="Считать долг вам"><i class="track" aria-hidden="true"></i></label></section>
-      <section class="panel">${strip('hourglass', 'На сколько хватит без доходов', '', '')}
+      <section class="panel" data-at="runway">${strip('hourglass', 'На сколько хватит без доходов', '', '')}
         <div class="pills" role="group" aria-label="Сколько уходит в месяц">${basis.map((k) => `<button type="button" class="pill" data-basis="${k}" aria-pressed="${S.basis === k}">${k ? `Среднее за ${k}${NB}мес` : 'Своя сумма'}</button>`).join('')}</div>
         <div class="field"><span class="t"><b>Трачу в месяц</b><small data-basis-note></small><button type="button" class="link" data-back hidden>${ic('undo-2', '', 18)}<span></span></button></span><label class="box"><input inputmode="numeric" enterkeyhint="done" autocomplete="off" data-plan aria-label="Трачу в месяц, ${S.cur}"><span>${S.cur}</span></label></div>
         <div class="runs" data-runway aria-live="polite">${runway()}</div>${keys([['a-rub', 'Деньги'], ['a-usdt', 'Стейблкоины'], ['a-btc', 'Крипта']])}</section>
@@ -347,6 +380,7 @@
         ${link('user-pen', 'accent', 'Изменить данные', '', soon('Изменить данные'))}</section>
       <nav class="panel" aria-label="Настройки">
         ${link('sliders-horizontal', 'breakfast', 'Настроить норму вручную', '', soon('Настроить норму вручную'))}
+        ${link('utensils', 'protein', 'Порция за один раз', (({ meal }) => `белки ${meal.protein}${NB}г, жиры ${meal.fat}${NB}г, углеводы ${meal.carbs}${NB}г`)(portion()), 'data-go="portion"')}
         ${link('watch', 'move', 'Apple Watch и Здоровье', '', soon('Apple Watch и Здоровье'))}
         ${link('database-backup', 'good', 'Данные и резервная копия', '', soon('Данные и резервная копия'))}
         ${link('info', 'dinner', 'О приложении', `версия ${p.version}`, soon('О приложении'))}</nav>
@@ -374,13 +408,16 @@
       ${nav('profile')}</div>`;
   };
 
+  const on = {}; // behaviour of the screens in more.js
   // ---- behaviour ------------------------------------------------------------------------------------------
   const mount = (root, screen) => {
     D = window.DATA;
     const el = root.querySelector('.scr');
     const $ = (q) => el.querySelector(q), $$ = (q) => [...el.querySelectorAll(q)];
     const again = (q) => { const y = scrollY; root.innerHTML = window.DIRECTIONS.pult.screens[screen](); root.querySelector('.scr').toggleAttribute('data-still', true); mount(root, screen); scrollTo(0, y); root.querySelector(q)?.focus({ preventScroll: true }); };
-    setTimeout(() => el.toggleAttribute('data-still', true), 900); // the segments light up once, when the screen opens: .scr:not([data-still])
+    // The segments light up once, when the app opens, not on every tab: .scr:not([data-still])
+    if (S.lit) el.toggleAttribute('data-still', true); else setTimeout(() => el.toggleAttribute('data-still', true), 900);
+    S.lit = true;
     const glide = () => (calm() ? 'auto' : 'smooth');
     const go = (at) => at.scrollIntoView({ block: 'start', behavior: glide() });
     // A pressed row never moves under the finger: other rows stay as they are, and the page scrolls only if the list opened under the bottom bar.
@@ -389,18 +426,22 @@
       sub.hidden = yes === undefined ? !sub.hidden : !yes; b.setAttribute('aria-expanded', String(!sub.hidden)); box.classList.toggle('on', !sub.hidden);
       return sub.hidden ? null : box;
     };
-    const reveal = (box) => { const r = box.getBoundingClientRect(), low = $('.bar').getBoundingClientRect().top - 10, by = Math.min(r.bottom - low, r.top - 10); if (by > 0) scrollBy({ top: by, behavior: glide() }); };
+    const reveal = (box, end = box, low = $('.bar').getBoundingClientRect().top - 10) => { const by = Math.min(end.getBoundingClientRect().bottom - low, box.getBoundingClientRect().top - 10); if (by > 0) scrollBy({ top: by, behavior: glide() }); };
+    const twoOps = (box) => { const list = box.querySelectorAll('.op'); return list[1] ?? list[0] ?? box; }; // enough to see that the list has opened
+    const aboveKeys = () => Math.min($('.bar').getBoundingClientRect().top - 10, innerHeight - 394); // the keyboard of the iPhone takes the lower 340 px
     el.addEventListener('click', (e) => {
       const at = (q) => e.target.closest(q);
       const menu = $('.menu');
       if (menu) { const b = at('[data-file]'); if (b || !at('.menu')) { menu.hidden = b ? !menu.hidden : true; $('[data-file]').setAttribute('aria-expanded', String(!menu.hidden)); } }
+      const to = at('[data-meal]'); if (to) S.meal = to.dataset.meal; // the page opens «Добавить», here only the meal is chosen
       const j = at('[data-jump]'); if (j) return go($(`[data-at="${j.dataset.jump}"]`));
       const s = at('[data-show]'); if (s) return go(open(s.dataset.show, true));
-      const o = at('[data-open]'); if (o) { const box = open(o.dataset.open); return box && reveal(box); }
+      const o = at('[data-open]'); if (o) { const box = open(o.dataset.open); return box && reveal(box, twoOps(box)); }
       const cur = at('[data-cur]'); if (cur) { S.cur = cur.dataset.cur; return again('[data-cur]'); }
     });
     el.addEventListener('keydown', (e) => { const menu = $('.menu'); if (e.key === 'Escape' && menu && !menu.hidden) { menu.hidden = true; const b = $('[data-file]'); b.setAttribute('aria-expanded', 'false'); b.focus(); } });
 
+    on[screen]?.({ el, $, $$, again, reveal, open });
     if (screen === 'diary') {
       const w = D.diary.water, log = Array.from({ length: w.ml / w.glass + 1 }, (_, i) => i * w.glass);
       const vessel = $('[data-vessel]'), sum = $('[data-water]');
@@ -427,10 +468,10 @@
       // «Своё»: an empty field with a hint; a sum outside 1–3 000 is refused with words, never cut.
       const own = $('.own'), field = own.querySelector('input'), err = own.querySelector('.err'), key = $('[data-own]');
       const wrong = (yes) => { err.hidden = !yes; field.setAttribute('aria-invalid', String(yes)); };
-      const shut = (yes) => { own.hidden = yes; key.setAttribute('aria-expanded', String(!yes)); field.value = ''; wrong(false); if (!yes) { field.focus({ preventScroll: true }); reveal(own); } };
+      const shut = (yes) => { own.hidden = yes; key.setAttribute('aria-expanded', String(!yes)); field.value = ''; wrong(false); if (!yes) { field.focus({ preventScroll: true }); reveal(vessel, own, aboveKeys()); } };
       key.onclick = () => shut(!own.hidden);
       field.oninput = () => wrong(false);
-      own.onsubmit = (e) => { e.preventDefault(); const text = field.value.replace(/\s/g, ''), v = /^\d+$/.test(text) ? +text : 0; if (v < 1 || v > 3000) { wrong(true); field.focus({ preventScroll: true }); return reveal(own); } add(v); shut(true); };
+      own.onsubmit = (e) => { e.preventDefault(); const text = field.value.replace(/\s/g, ''), v = /^\d+$/.test(text) ? +text : 0; if (v < 1 || v > 3000) { wrong(true); field.focus({ preventScroll: true }); return reveal(vessel, own, aboveKeys()); } add(v); shut(true); };
       draw();
     }
 
@@ -450,6 +491,7 @@
         note.hidden = tried; back.hidden = !tried; back.querySelector('span').textContent = `вернуть ${m(first)}`;
         note.textContent = S.basis ? `в среднем за ${S.basis} ${plural(S.basis, 'месяц', 'месяца', 'месяцев')}` : `обычно уходит ${m(c.runway.usual)}`;
         $('[data-runway]').innerHTML = runway();
+        $('[data-life]').textContent = `Без доходов хватит на ${enough()}`;
         $$('[data-basis]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.basis === S.basis)));
       };
       // The field clears on a tap (the old sum stays as a hint) and the rows change when the typing ends, not after every digit.
@@ -478,6 +520,8 @@
     }
   };
 
+  // The parts for the screens in more.js
+  window.PULT = { ICON, NB, N, S, CAT, MEAL, ORDER, SH, TOP, ic, n, n1, m, conv, plural, ops, glue, calm, strip, soon, next, link, cells, count, segs, few, unit, shares, brief, keys, nav, moneyTabs, hero, spendRow, nextMeal, portion, mealSay, on };
   window.DIRECTIONS.pult = {
     page: '#0a0a0b', scheme: 'dark',
     fonts: 'https://fonts.googleapis.com/css2?family=Golos+Text:wght@400..700&display=swap',

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Tracker «Пульт»</title>
-<meta name="claude:search" content="Макет нового вида личного трекера для iPhone: экраны «Дневник», «Траты», «Капитал», «Профиль» и «Витамины и минералы» с выдуманными данными. Экраны живые, кнопки нажимаются.">
+<meta name="claude:search" content="Макет нового вида личного трекера для iPhone: экраны «Дневник», «Добавить», «Статистика», «Траты», «Бюджет», «Капитал», «Разбор трат» и «Профиль» с выдуманными данными. Экраны живые, кнопки нажимаются.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="pult.css">
 <style>
@@ -12,7 +12,8 @@ html{scrollbar-width:none}
 body{margin:0;font:16px/normal sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;overflow-x:clip}
 #root{max-width:430px;margin:0 auto}
 #toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));z-index:200;width:max-content;max-width:calc(100vw - 40px);transform:translate(-50%,12px);padding:12px 18px;border-radius:20px;background:#2c2c31;color:#fff;font-size:15px;line-height:1.35;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
-#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast button{min-height:44px;margin:-12px -10px -12px 6px;padding:0 10px;border:0;background:none;color:#8fbcff;font:inherit;font-weight:500}
+#toast.on{pointer-events:auto;opacity:1;transform:translate(-50%,0)}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style>
 </head>
@@ -22,25 +23,32 @@ body{margin:0;font:16px/normal sans-serif;-webkit-font-smoothing:antialiased;-we
 <script src="data.js"></script>
 <script src="states.js"></script>
 <script src="pult.js"></script>
+<script src="prompt.js"></script>
+<script src="more.js"></script>
 <script>
 {
   // Address: #screen, then the hour: #diary, #diary-morning, #spending-over, #profile, #micros
   const root = document.getElementById('root'), note = document.getElementById('toast'), d = window.DIRECTIONS.pult, day = JSON.stringify(window.DATA);
-  let screen = 'diary', state = '', timer;
+  let screen = 'diary', state = '', timer, keep = false;
+  const say = (html, ms = 2200) => { note.innerHTML = html; note.classList.add('on'); clearTimeout(timer); timer = setTimeout(() => note.classList.remove('on'), ms); };
   if (d.fonts) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = d.fonts; document.head.append(l); }
   document.body.style.background = d.page; document.documentElement.style.colorScheme = d.scheme;
   const route = () => {
-    [, screen = 'diary', state = ''] = /^#(diary|spending|capital|profile|micros)(?:-(morning|evening|over))?$/.exec(location.hash) || [];
+    [, screen = 'diary', state = ''] = /^#([a-z]+)(?:-(morning|evening|over|empty))?$/.exec(location.hash) || []; if (!d.screens[screen]) screen = 'diary';
     for (const k of Object.keys(window.DATA)) delete window.DATA[k];
     Object.assign(window.DATA, JSON.parse(day)); if (state) window.applyState(state);
-    note.classList.remove('on');
+    window.applyAdded(state); // dishes written on «Добавить»
+    if (!keep) note.classList.remove('on'); keep = false;
     root.dataset.screen = screen; root.innerHTML = d.screens[screen](); d.mount?.(root, screen); scrollTo(0, 0);
     if (parent !== self) parent.postMessage({ screen }, '*'); // design/page: the frame opens other hours on the same screen
   };
   document.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-go],[data-soon]'); if (!t) return;
-    if (t.dataset.go) { const h = `#${t.dataset.go}${state ? '-' + state : ''}`; if (location.hash === h) route(); else location.hash = h; return; }
-    e.preventDefault(); note.textContent = 'Этого экрана на макете ещё нет'; note.classList.add('on'); clearTimeout(timer); timer = setTimeout(() => note.classList.remove('on'), 2200);
+    if (e.target.closest('#toast button')) { window.ADDED.pop(); note.classList.remove('on'); return route(); }
+    const t = e.target.closest('[data-go],[data-soon],[data-say]'); if (!t) return;
+    if (t.dataset.say) return say(t.dataset.say);
+    if (t.hasAttribute('data-save')) { window.ADDED.push({ state, ...JSON.parse(t.dataset.save) }); keep = true; say(`Записано ${t.dataset.into}<button type="button">Отменить</button>`, 6000); }
+    if (d.screens[t.dataset.go]) { const h = `#${t.dataset.go}${state ? '-' + state : ''}`; if (location.hash === h) route(); else location.hash = h; return; }
+    e.preventDefault(); say('Этого экрана на макете ещё нет');
   });
   addEventListener('hashchange', route); route(); window.READY = 1;
 }
