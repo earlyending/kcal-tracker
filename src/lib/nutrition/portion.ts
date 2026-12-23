@@ -1,5 +1,5 @@
 // How much protein, fat and carbs for one meal (docs/NUTRITION_MATH.md §15).
-// Not used by the screens yet: waits for the owner's «ок» on the new design (docs/PLAN.md, phase 11).
+// The diary shows it in the tray of a meal; «Добавить» and the settings in «Профиль» follow (docs/PLAN.md, phase 11).
 import type { Meal } from '../db/types';
 import { PORTION, PROTEIN_PER_MEAL_G_PER_KG } from './constants';
 import { computeNorms, type Norms } from './norms';

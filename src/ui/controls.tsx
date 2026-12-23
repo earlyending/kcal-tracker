@@ -5,23 +5,9 @@ import { inputClass } from './buttonVariants';
 import { cn } from './cn';
 
 /** The box of screens that are not rebuilt yet; new screens take <Panel>. */
-export function Card({
-  children,
-  className = '',
-  noDaySwipe,
-}: {
-  children: ReactNode;
-  className?: string;
-  /** Diary: swipes inside this card never change the day */
-  noDaySwipe?: boolean;
-}) {
+export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <section
-      className={cn('surface-card mb-3 rounded-xl p-4', className)}
-      data-no-day-swipe={noDaySwipe ? '' : undefined}
-    >
-      {children}
-    </section>
+    <section className={cn('surface-card mb-3 rounded-xl p-4', className)}>{children}</section>
   );
 }
 

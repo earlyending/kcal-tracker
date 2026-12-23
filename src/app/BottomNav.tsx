@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import { NavLink } from 'react-router';
+import { diaryQuery, useDiaryParams } from '../features/diary/diaryParams';
 import { cn } from '../ui/cn';
 import { BOTTOM_BAR_ID } from '../ui/scroll';
 import { AddIcon, DiaryIcon, MoneyIcon, ProfileIcon, StatsIcon } from './barIcons';
@@ -22,6 +23,9 @@ const TABS: Tab[] = [
 
 /** Bottom bar (DESIGN.md): own drawings, an outline at rest, filled white when open. Safe area below. */
 export function BottomNav() {
+  const { date, today } = useDiaryParams();
+  // the open day goes along: «Добавить» pressed on yesterday's diary must not write to today
+  const day = date === today ? '' : diaryQuery(date);
   return (
     <nav
       id={BOTTOM_BAR_ID}
@@ -37,7 +41,7 @@ export function BottomNav() {
         {TABS.map(({ to, label, icon: Icon, end }) => (
           <NavLink
             key={to}
-            to={to}
+            to={to === '/add' ? `${to}${day}` : to}
             end={end}
             className={({ isActive }) =>
               cn(

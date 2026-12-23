@@ -68,6 +68,14 @@ function renderAt(path: string) {
   );
 }
 
+/** The norm of the day stands beside the answer: «Осталось 962 из 2 150». */
+const findNorm = (kcal: string) => screen.findAllByText(new RegExp(`^(из|сверх) ${kcal}$`));
+/** The tray of a meal or of the day opens from its name. */
+async function openTray(user: ReturnType<typeof userEvent.setup>, name: string) {
+  const heading = await screen.findByRole('heading', { name: new RegExp(`^${name}`) });
+  await user.click(within(heading).getByRole('button'));
+}
+
 beforeEach(async () => {
   await db.delete();
   await db.open();
@@ -112,17 +120,15 @@ describe('first launch (onboarding)', () => {
     expect(screen.getByText(/−550 ккал в день/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Рассчитать норму' }));
 
-    // Saved → main app with the norm («—» for a moment while it is being calculated)
-    await waitFor(() => expect(screen.getByTestId('target')).toHaveTextContent('2210'));
-    for (const [label, max] of [
-      ['Белки', '144'],
-      ['Жиры', '64'],
-      ['Углеводы', '265'],
-    ] as const) {
-      const bar = screen.getByRole('progressbar', { name: label });
-      expect(bar).toHaveAttribute('aria-valuemax', max);
-      expect(bar).toHaveAttribute('aria-valuenow', '0');
-    }
+    // Saved → main app with the norm
+    expect(await screen.findByTestId('balance')).toHaveTextContent('2 210');
+    expect(await findNorm('2 210')).toHaveLength(1);
+    const macros = screen.getByRole('region', { name: 'Белки, жиры, углеводы' });
+    expect(
+      within(macros)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual(['Белкиещё 144\u00a0г', 'Жирыещё 64\u00a0г', 'Углеводыещё 265\u00a0г']);
     expect(await db.weights.toArray()).toEqual([{ date: localDateString(), kg: 80 }]);
   });
 
@@ -147,8 +153,8 @@ describe('with a saved profile', () => {
 
   it('shows the five tabs and the norm on the diary', async () => {
     renderAt('/');
-    expect(await screen.findByTestId('target')).toHaveTextContent('2210');
-    expect(screen.getByTestId('balance')).toHaveTextContent('2210');
+    expect(await findNorm('2 210')).toHaveLength(1);
+    expect(screen.getByTestId('balance')).toHaveTextContent('2 210');
     const nav = screen.getByRole('navigation', { name: 'Основная навигация' });
     for (const label of ['Дневник', 'Добавить', 'Статистика', 'Деньги', 'Профиль']) {
       expect(nav).toHaveTextContent(label);
@@ -249,16 +255,18 @@ describe('diary flow', () => {
 
     expect(await screen.findByRole('heading', { name: 'Сегодня' })).toBeInTheDocument();
     expect(await screen.findByText('Гречка (крупа, сухая)')).toBeInTheDocument();
-    expect(screen.getByTestId('balance')).toHaveTextContent('1691'); // 2210 − 519
+    expect(screen.getByTestId('balance')).toHaveTextContent('1 691'); // 2210 − 519
     const [entry] = await db.log.toArray();
     expect(entry).toMatchObject({ meal: 'lunch', grams: 150, date: localDateString() });
     expect(entry?.snapshot.per100g.kcal).toBe(346);
 
     // Search now lists it under «Недавние»
-    await user.click(screen.getByRole('link', { name: /^Гречка \(крупа, сухая\)150 г/ }));
+    await user.click(
+      screen.getByRole('link', { name: /^Гречка \(крупа, сухая\).*519\s?ккал.*150\sг/ }),
+    );
     await user.click(await screen.findByRole('button', { name: 'Удалить' }));
     expect(await screen.findByRole('status')).toHaveTextContent('Удалено: Гречка (крупа, сухая)');
-    await waitFor(() => expect(screen.getByTestId('balance')).toHaveTextContent('2210'));
+    await waitFor(() => expect(screen.getByTestId('balance')).toHaveTextContent('2 210'));
     await user.click(screen.getByRole('button', { name: 'Отменить' }));
     expect(await screen.findByText('Гречка (крупа, сухая)')).toBeInTheDocument();
     expect(await db.log.count()).toBe(1);
@@ -271,9 +279,10 @@ describe('diary flow', () => {
     expect(screen.getByText('Укажите калории')).toBeInTheDocument();
     await user.type(screen.getByLabelText('Калории'), '2500');
     await user.click(screen.getByRole('button', { name: 'Добавить' }));
-    expect(await screen.findByText('Перебор')).toBeInTheDocument();
+    expect(await screen.findByText('Перебор, ккал')).toBeInTheDocument();
     const balance = screen.getByTestId('balance');
-    expect(balance).toHaveTextContent('290');
+    expect(balance).toHaveTextContent('+290');
+    expect(await findNorm('2 210')).not.toHaveLength(0);
     expect(balance).toHaveClass('text-danger');
     expect(screen.getByText(/нет данных о БЖУ/)).toBeInTheDocument();
   });
@@ -290,21 +299,22 @@ describe('diary flow', () => {
       createdAt: 1,
     });
     renderAt('/');
-    await user.click(await screen.findByRole('button', { name: 'Действия: Завтрак' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Повторить как вчера' }));
+    await openTray(user, 'Завтрак');
+    await user.click(screen.getByRole('button', { name: 'Повторить как вчера' }));
     expect(await screen.findByText('Овсянка')).toBeInTheDocument();
     expect(await db.log.where('date').equals(today).count()).toBe(1);
 
     // a mistaken copy can be undone; yesterday stays as it was
     await user.click(await screen.findByRole('button', { name: 'Отменить' }));
     await waitFor(async () => expect((await db.log.toArray()).map((e) => e.id)).toEqual(['y1']));
-    await user.click(screen.getByRole('button', { name: 'Действия: Завтрак' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Повторить как вчера' }));
+    await waitFor(() => expect(screen.queryByText('Овсянка')).not.toBeInTheDocument());
+    await openTray(user, 'Завтрак');
+    await user.click(screen.getByRole('button', { name: 'Повторить как вчера' }));
     expect(await screen.findByText('Овсянка')).toBeInTheDocument();
 
     // «Очистить всё» empties the meal, «Отменить» brings it back
-    await user.click(screen.getByRole('button', { name: 'Действия: Завтрак' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Очистить всё' }));
+    await openTray(user, 'Завтрак');
+    await user.click(screen.getByRole('button', { name: 'Очистить: Завтрак' }));
     await waitFor(() =>
       expect(screen.getByRole('status')).toHaveTextContent('Очищено: Завтрак (1)'),
     );
@@ -747,7 +757,7 @@ describe('day swipe zones', () => {
   it('an empty meal card lets the day swipe through', async () => {
     renderAt('/');
     await screen.findByRole('heading', { name: 'Сегодня' });
-    swipe(screen.getByText('Ужин'), 100, 250);
+    swipe(await screen.findByText('Ужин'), 100, 250);
     expect(await screen.findByRole('heading', { name: 'Вчера' })).toBeInTheDocument();
   });
 
@@ -857,8 +867,8 @@ describe('sets «Наборы» (phase 5)', () => {
     await db.log.bulkAdd([entry('e1', 'Овсянка', 379, 50, 1), entry('e2', 'Банан', 89, 120, 2)]);
     renderAt('/');
     await screen.findByText('Овсянка');
-    await user.click(screen.getByRole('button', { name: 'Действия: Завтрак' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Сохранить как набор…' }));
+    await openTray(user, 'Завтрак');
+    await user.click(screen.getByRole('button', { name: 'Сохранить как набор' }));
     expect(screen.getByLabelText('Название набора')).toHaveValue('Мой завтрак');
     await user.click(screen.getByRole('button', { name: 'Сохранить' }));
     expect(await screen.findByRole('status')).toHaveTextContent(
@@ -1188,7 +1198,7 @@ describe('actual expenditure (phase 6)', () => {
 });
 
 describe('vitamins and minerals (phase 7)', () => {
-  it('opens from the diary, shows % of NRV, partial data and calorie coverage', async () => {
+  it('opens from the profile, shows % of NRV, partial data and calorie coverage', async () => {
     const user = userEvent.setup();
     const today = localDateString();
     await saveProfileWithWeight(db, example, 80, today);
@@ -1214,8 +1224,9 @@ describe('vitamins and minerals (phase 7)', () => {
         createdAt: 2,
       },
     ]);
-    renderAt('/');
-    await user.click(await screen.findByRole('link', { name: /Витамины и минералы/ }));
+    renderAt('/profile');
+    const group = await screen.findByRole('navigation', { name: 'В разработке' });
+    await user.click(within(group).getByRole('link', { name: /Витамины и минералы/ }));
     expect(await screen.findByTestId('micro-coverage')).toHaveTextContent(
       'Данные есть для 40 % съеденных калорий',
     );
@@ -1224,6 +1235,13 @@ describe('vitamins and minerals (phase 7)', () => {
     expect(screen.getByTestId('micro-sugar')).toHaveTextContent('≥ 100 %'); // 90 g of 90
     expect(screen.queryByTestId('micro-zinc_mg')).toBeNull(); // nobody has zinc → «нет данных»
     expect(screen.getAllByText('нет данных').length).toBeGreaterThan(0);
+
+    // the vitamins of another day stay reachable without the entrance from its diary
+    await user.click(screen.getByRole('button', { name: 'Предыдущий день' }));
+    expect(await screen.findByText('Вчера')).toBeInTheDocument();
+    expect(await screen.findByText('В этот день записей нет.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Следующий день' }));
+    expect(await screen.findByTestId('micro-coverage')).toBeInTheDocument();
   });
 
   it('an empty day says so instead of showing zeros', async () => {
@@ -1239,26 +1257,28 @@ describe('water (phase 7)', () => {
     const today = localDateString();
     await saveProfileWithWeight(db, example, 80, today);
     renderAt('/');
-    const total = await screen.findByTestId('water-total');
-    expect(total).toHaveTextContent('0 из 2000 мл');
+    const says = (text: string) =>
+      waitFor(() => expect(screen.getByTestId('water-total')).toHaveTextContent(text));
+    await says('0 из 2 000 мл');
 
-    await user.click(screen.getByRole('button', { name: '250 мл' }));
-    await waitFor(() => expect(screen.getByTestId('water-total')).toHaveTextContent('250 из 2000'));
+    await user.click(screen.getByRole('button', { name: 'Добавить 250 мл воды' }));
+    await says('250 из 2 000 мл');
 
-    await user.click(screen.getByRole('button', { name: 'Свой объём' }));
-    await user.type(screen.getByLabelText('Сколько мл воды'), '5000');
+    await user.click(screen.getByRole('button', { name: /^Вода: 250 из 2\s000\sмл/ }));
+    await user.type(screen.getByLabelText('Своё количество воды, мл'), '5000');
     await user.click(screen.getByRole('button', { name: 'Добавить' }));
-    expect(screen.getByText('Введите от 1 до 3000 мл')).toBeInTheDocument();
-    await user.clear(screen.getByLabelText('Сколько мл воды'));
-    await user.type(screen.getByLabelText('Сколько мл воды'), '330');
+    expect(screen.getByRole('alert')).toHaveTextContent('Введите от 1 до 3 000 мл');
+    await user.clear(screen.getByLabelText('Своё количество воды, мл'));
+    await user.type(screen.getByLabelText('Своё количество воды, мл'), '330');
     await user.click(screen.getByRole('button', { name: 'Добавить' }));
-    await waitFor(() => expect(screen.getByTestId('water-total')).toHaveTextContent('580 из'));
+    await says('580 из');
 
-    // «Отменить» in the toast removes the last drink
-    await user.click(await screen.findByRole('button', { name: 'Отменить' }));
-    await waitFor(() => expect(screen.getByTestId('water-total')).toHaveTextContent('250 из'));
-    await user.click(screen.getByRole('button', { name: 'Убрать последнюю запись воды' }));
-    await waitFor(() => expect(screen.getByTestId('water-total')).toHaveTextContent('0 из'));
+    // the arrow in the row takes back the presses of this visit one by one
+    await user.click(screen.getByRole('button', { name: 'Убрать последние 330 мл' }));
+    await says('250 из');
+    await user.click(screen.getByRole('button', { name: 'Убрать последние 250 мл' }));
+    await says('0 из');
+    expect(await db.water.count()).toBe(0);
     cleanup();
 
     renderAt('/profile/norms');
@@ -1291,9 +1311,14 @@ describe('about and backup reminder (phase 7)', () => {
     await saveProfileWithWeight(db, example, 80, today);
     await addQuickEntry(db, { date: addDays(today, -20), meal: 'lunch', kcal: 500 });
     renderAt('/');
-    expect(await screen.findByText('Копию данных ещё не сохраняли')).toBeInTheDocument();
+    await openTray(user, 'Копия данных');
+    expect(screen.getByText(/Копию данных ещё не сохраняли/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Сохранить копию' })).toHaveAttribute(
+      'href',
+      '/profile/data',
+    );
     await user.click(screen.getByRole('button', { name: 'Скрыть напоминание на 3 дня' }));
-    await waitFor(() => expect(screen.queryByText('Копию данных ещё не сохраняли')).toBeNull());
+    await waitFor(() => expect(screen.queryByText(/Копи[яю] данных/)).toBeNull());
     expect(typeof (await db.settings.get('backupReminderSnoozedAt'))?.value).toBe('number');
   });
 
@@ -1304,7 +1329,7 @@ describe('about and backup reminder (phase 7)', () => {
     await db.settings.put({ key: 'lastBackupAt', value: Date.now() - 2 * 86_400_000 });
     renderAt('/');
     await screen.findByTestId('water-total');
-    expect(screen.queryByText(/Копию/)).toBeNull();
+    expect(screen.queryByText(/Копи[яю]/)).toBeNull();
   });
 });
 
@@ -1318,8 +1343,9 @@ describe('page scroll (review fix)', () => {
     if (!main) throw new Error('no main');
     main.scrollTop = 300;
     main.dispatchEvent(new Event('scroll'));
-    await user.click(screen.getByRole('link', { name: /Витамины и минералы/ }));
-    await screen.findByText('Норма за день', {}, { timeout: 2000 }).catch(() => undefined);
+    await openTray(user, 'Обед');
+    await user.click(screen.getByRole('link', { name: /^Быстрая запись/ }));
+    await screen.findByLabelText('Калории');
     expect(main.scrollTop).toBe(0);
     await user.click(screen.getByRole('button', { name: 'Назад' }));
     await screen.findByTestId('water-total');
@@ -1360,10 +1386,17 @@ describe('Apple Watch activity (phase 8)', () => {
       ),
     );
 
+    expect(screen.getByTestId('activity-updated')).toHaveTextContent(/^Обновлено сегодня в \d/);
+
     cleanup();
+    await addQuickEntry(db, { date: today, meal: 'lunch', kcal: 500 });
     renderAt('/');
-    expect(await screen.findByTestId('activity-total')).toHaveTextContent('640 ккал с Apple Watch');
-    expect(screen.getByTestId('target')).toHaveTextContent('1740');
+    expect(await screen.findByRole('link', { name: /^Активность.*640/ })).toHaveAttribute(
+      'href',
+      '/profile/watch',
+    );
+    expect(await findNorm('1 740')).not.toHaveLength(0);
+    await openTray(user, 'За день');
     expect(screen.getByTestId('activity-explain')).toHaveTextContent(
       'Расход: 1780 + 640 × 80% (активность с Apple Watch) = 2292 ккал',
     );
@@ -1381,10 +1414,10 @@ describe('Apple Watch activity (phase 8)', () => {
     await db.activity.put({ date: addDays(today, -1), activeKcal: 300, updatedAt: 1 });
 
     renderAt('/');
-    expect(await screen.findByTestId('activity-total')).toHaveTextContent(
-      'нет данных за этот день',
+    expect(await screen.findByRole('link', { name: /^Активность/ })).toHaveTextContent(
+      'пока пусто',
     );
-    expect(screen.getByTestId('target')).toHaveTextContent('2210');
+    expect(await findNorm('2 210')).not.toHaveLength(0);
 
     cleanup();
     renderAt('/profile/watch');
@@ -1392,11 +1425,12 @@ describe('Apple Watch activity (phase 8)', () => {
     await waitFor(async () => expect((await db.profile.get('me'))?.watch?.enabled).toBe(false));
     cleanup();
     renderAt(`/?date=${addDays(today, -1)}`);
-    expect(await screen.findByTestId('target')).toHaveTextContent('2210');
-    expect(screen.queryByTestId('activity-total')).not.toBeInTheDocument();
+    expect(await findNorm('2 210')).not.toHaveLength(0);
+    expect(screen.queryByText('Активность')).not.toBeInTheDocument();
   });
 
   it('review fix: a manual kcal norm wins over the watch and the app says so everywhere', async () => {
+    const user = userEvent.setup();
     const today = localDateString();
     await saveProfileWithWeight(
       db,
@@ -1405,9 +1439,11 @@ describe('Apple Watch activity (phase 8)', () => {
       today,
     );
     await db.activity.put({ date: today, activeKcal: 640, updatedAt: 1 });
+    await addQuickEntry(db, { date: today, meal: 'lunch', kcal: 500 });
 
     renderAt('/');
-    expect(await screen.findByTestId('target')).toHaveTextContent('2000');
+    expect(await findNorm('2 000')).not.toHaveLength(0);
+    await openTray(user, 'За день');
     expect(screen.getByTestId('activity-explain')).toHaveTextContent(
       'Норма калорий задана вручную (2000 ккал), активность с часов на неё не влияет',
     );

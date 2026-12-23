@@ -3,7 +3,7 @@ import { Watch } from 'lucide-react';
 import { activityBetween } from '../../lib/db/activityRepo';
 import { db } from '../../lib/db/db';
 import { updateProfile } from '../../lib/db/profileRepo';
-import { addDays, formatShortDate } from '../../lib/date';
+import { addDays, formatShortDate, localDateString } from '../../lib/date';
 import { formatNum } from '../../lib/format';
 import { clampTrust, dayActivity } from '../../lib/health/activity';
 import { ACTIVITY_DAYS, SHORTCUT_NAME } from '../../lib/health/activityText';
@@ -27,6 +27,13 @@ const TRUST_OPTIONS = Array.from(
     return { value: String(v), title: `${v}%` };
   },
 );
+
+function updatedLabel(at: number, today: string): string {
+  const d = new Date(at);
+  const time = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  const day = localDateString(d);
+  return day === today ? `сегодня в ${time}` : `${formatShortDate(day)} в ${time}`;
+}
 
 export function WatchSettingsPage() {
   const data = useProfileData();
@@ -118,6 +125,11 @@ function WatchSettings({ profile, weightKg }: { profile: Profile; weightKg: numb
 
       <Card>
         <h2 className="mb-2 font-semibold">Последние 7 дней</h2>
+        {days && days.length > 0 && (
+          <p className="text-muted mb-2 text-sm" data-testid="activity-updated">
+            Обновлено {updatedLabel(Math.max(...days.map((d) => d.updatedAt)), today)}
+          </p>
+        )}
         {days && days.length > 0 ? (
           <ul className="grid gap-1.5 text-sm tabular-nums" data-testid="activity-days">
             {[...days].reverse().map((d) => {

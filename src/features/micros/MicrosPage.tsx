@@ -1,16 +1,18 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Info } from 'lucide-react';
-import { formatDayTitle } from '../../lib/date';
+import { ChevronLeft, ChevronRight, Info } from 'lucide-react';
+import { useNavigate } from 'react-router';
+import { addDays, formatDayTitle } from '../../lib/date';
 import { db } from '../../lib/db/db';
 import { entriesForDay } from '../../lib/db/diaryRepo';
 import { formatNum } from '../../lib/format';
 import { microReport, type MicroRow } from '../../lib/nutrition/micros';
 import { useDayNorms } from '../health/useDayNorms';
 import { BackButton } from '../../ui/BackButton';
+import { Button } from '../../ui/button';
 import { cn } from '../../ui/cn';
 import { Card, ProgressBar } from '../../ui/controls';
 import { PageTitle } from '../../ui/Placeholder';
-import { useDiaryParams } from '../diary/diaryParams';
+import { diaryQuery, useDiaryParams } from '../diary/diaryParams';
 
 const amountText = (v: number) => formatNum(v, v > 0 && v < 10 ? 1 : 0);
 
@@ -55,7 +57,10 @@ function Row({ row, limit }: { row: MicroRow; limit?: boolean }) {
 }
 
 export function MicrosPage() {
+  const navigate = useNavigate();
   const { date, today } = useDiaryParams();
+  const go = (d: string) =>
+    void navigate(d === today ? '/micros' : `/micros${diaryQuery(d)}`, { replace: true });
   const day = useDayNorms(date, today);
   const entries = useLiveQuery(() => entriesForDay(db, date), [date]);
   const normsResult = day.status === 'ready' ? day.result : undefined;
@@ -71,7 +76,28 @@ export function MicrosPage() {
 
   return (
     <div>
-      <BackButton />
+      <div className="flex items-center justify-between">
+        <BackButton />
+        {/* the entrance from the diary of a day is gone: other days are reached here */}
+        <div className="-mr-3 flex">
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Предыдущий день"
+            onClick={() => go(addDays(date, -1))}
+          >
+            <ChevronLeft className="size-5" aria-hidden="true" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Следующий день"
+            onClick={() => go(addDays(date, 1))}
+          >
+            <ChevronRight className="size-5" aria-hidden="true" />
+          </Button>
+        </div>
+      </div>
       <PageTitle>Витамины и минералы</PageTitle>
       <p className="text-muted -mt-3 mb-4 text-sm first-letter:uppercase">
         {formatDayTitle(date, today)}

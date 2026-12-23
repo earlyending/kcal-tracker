@@ -72,17 +72,18 @@ describe('left open overnight', () => {
   it('the diary shows the new day; food and water go to it', async () => {
     const user = userEvent.setup();
     renderAt('/');
-    expect(await screen.findByText('понедельник, 21 декабря')).toBeInTheDocument();
+    expect(await screen.findByText('21 декабря')).toBeInTheDocument();
     await screen.findByTestId('water-total');
     resumeAt(MORNING);
-    expect(await screen.findByText('вторник, 22 декабря')).toBeInTheDocument();
+    expect(await screen.findByText('22 декабря')).toBeInTheDocument();
 
-    await user.click(await screen.findByRole('button', { name: '250 мл' }));
+    await user.click(await screen.findByRole('button', { name: 'Добавить 250 мл воды' }));
     await waitFor(async () =>
       expect((await db.water.toArray()).map((w) => w.date)).toEqual(['2026-12-22']),
     );
     const main = screen.getByRole('main');
-    await user.click(within(main).getAllByRole('link', { name: 'Добавить' })[0] as HTMLElement);
+    // 08:15: the wide button follows the clock too
+    await user.click(await within(main).findByRole('link', { name: 'Записать завтрак' }));
     await user.click(await screen.findByRole('link', { name: 'Быстрая запись' }));
     expect((await quickAdd(user))?.date).toBe('2026-12-22');
     expect(await screen.findByRole('heading', { name: 'Сегодня' })).toBeInTheDocument();

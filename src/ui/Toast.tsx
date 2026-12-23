@@ -8,8 +8,10 @@ import {
   type ReactNode,
 } from 'react';
 
+import { TRAY } from './useFold';
+
 type ToastInput = { text: string; actionLabel?: string; onAction?: () => void; timeoutMs?: number };
-type ToastState = ToastInput & { id: number };
+type ToastState = ToastInput & { id: number; shownAt: number };
 
 const ToastContext = createContext<(toast: ToastInput) => void>(() => undefined);
 
@@ -21,7 +23,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const show = useCallback((input: ToastInput) => {
     counter.current += 1;
-    setToast({ ...input, id: counter.current });
+    setToast({ ...input, id: counter.current, shownAt: performance.now() });
   }, []);
 
   useEffect(() => {
@@ -45,6 +47,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               type="button"
               className="text-accent active:bg-edge text-body min-h-11 shrink-0 rounded-full px-3 font-medium transition-colors duration-150"
               onClick={() => {
+                // the second half of a double press on the button that called this message
+                if (performance.now() - toast.shownAt < TRAY.deafMs) return;
                 toast.onAction?.();
                 setToast(undefined);
               }}

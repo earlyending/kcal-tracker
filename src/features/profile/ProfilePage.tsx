@@ -3,6 +3,7 @@ import {
   ChevronRight,
   DatabaseBackup,
   Info,
+  Pill,
   SlidersHorizontal,
   UserPen,
   UserRound,
@@ -97,7 +98,9 @@ function NormWarnings({ norms, profile }: { norms: Norms; profile: Profile }) {
   );
 }
 
-const NAV: { to: string; label: string; icon: LucideIcon; tone: Tone }[] = [
+type NavItem = { to: string; label: string; icon: LucideIcon; tone: Tone };
+
+const NAV: NavItem[] = [
   { to: '/profile/edit', label: 'Изменить данные', icon: UserPen, tone: 'blue' },
   { to: '/profile/watch', label: 'Apple Watch и Здоровье', icon: Watch, tone: 'rose' },
   {
@@ -110,14 +113,19 @@ const NAV: { to: string; label: string; icon: LucideIcon; tone: Tone }[] = [
   { to: '/profile/about', label: 'О приложении', icon: Info, tone: 'violet' },
 ];
 
+/** Kept, but not finished in the new design; the owner agreed to move it out of the diary (docs/REDESIGN.md). */
+const IN_PROGRESS: NavItem[] = [
+  { to: '/micros', label: 'Витамины и минералы', icon: Pill, tone: 'emerald' },
+];
+
 /** iOS-settings-like group of links, each with its own colour (DESIGN.md «Icon tile»). */
-function NavGroup() {
+function NavGroup({ label, items }: { label: string; items: NavItem[] }) {
   return (
     <nav
-      aria-label="Настройки"
+      aria-label={label}
       className="surface-card overflow-hidden rounded-xl [&>a:last-child>span:last-child]:border-b-0"
     >
-      {NAV.map(({ to, label, icon, tone }) => (
+      {items.map(({ to, label, icon, tone }) => (
         <Link
           key={to}
           to={to}
@@ -210,7 +218,9 @@ export function ProfilePage() {
         <Warning>Не хватает данных для расчёта. Откройте «Изменить данные».</Warning>
       )}
 
-      <NavGroup />
+      <NavGroup label="Настройки" items={NAV} />
+      <h2 className="text-muted mt-5 mb-1.5 px-1 text-sm font-medium">В разработке</h2>
+      <NavGroup label="В разработке" items={IN_PROGRESS} />
       <p className="text-muted mt-6 text-center text-xs">Версия {__APP_VERSION__}</p>
     </section>
   );

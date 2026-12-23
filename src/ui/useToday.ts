@@ -20,6 +20,11 @@ export function onWake(check: () => void): () => void {
   };
 }
 
+/** The hour of the clock, 0–23: the app opened in the morning offers lunch at noon by itself. */
+export function useHour(): number {
+  return useSyncExternalStore(onWake, () => new Date().getHours());
+}
+
 /** Today's local date; the screen re-renders by itself when a new day starts. */
 export function useToday(): string {
   return useSyncExternalStore(onWake, () => localDateString());

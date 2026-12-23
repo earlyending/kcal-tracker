@@ -10,7 +10,7 @@ import { pagePosition, revealInPage, scrollPageTo } from './scroll';
 
 /**
  * A tray that opens near the bottom bar slides up under the finger, so for a moment it takes no press:
- * the second half of a double press never hits a button inside. The tests of the screens switch this off (src/test/setup.ts).
+ * the second half of a double press never hits a button inside. A message (Toast) does the same. The tests of the screens switch this off (src/test/setup.ts).
  */
 export const TRAY = { deafMs: 600 };
 

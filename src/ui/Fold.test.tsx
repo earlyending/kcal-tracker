@@ -4,7 +4,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Fold } from './Fold';
 import { Pill, Pills } from './Pills';
 import { revealShift } from './scroll';
+import { ToastProvider, useToast } from './Toast';
 import { TRAY } from './useFold';
+
+function Remove({ onUndo }: { onUndo: () => void }) {
+  const toast = useToast();
+  return (
+    <button onClick={() => toast({ text: 'Убрано', actionLabel: 'Отменить', onAction: onUndo })}>
+      Убрать
+    </button>
+  );
+}
 
 describe('Fold', () => {
   let now = 0;
@@ -33,6 +43,22 @@ describe('Fold', () => {
     expect(document.getElementById(name.getAttribute('aria-controls') ?? '')).toBeVisible();
     await userEvent.click(name);
     expect(screen.queryByText('Записано в 08:20')).not.toBeInTheDocument();
+  });
+
+  it('«Отменить» that appears under the finger ignores the second half of a double press', async () => {
+    const undo = vi.fn();
+    render(
+      <ToastProvider>
+        <Remove onUndo={undo} />
+      </ToastProvider>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Убрать' }));
+    now += 200;
+    await userEvent.click(screen.getByRole('button', { name: 'Отменить' }));
+    expect(undo).not.toHaveBeenCalled();
+    now += 400;
+    await userEvent.click(screen.getByRole('button', { name: 'Отменить' }));
+    expect(undo).toHaveBeenCalledOnce();
   });
 
   it('takes no press and gives no focus for 600 ms after opening', async () => {
