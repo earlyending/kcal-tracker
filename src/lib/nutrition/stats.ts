@@ -97,6 +97,14 @@ export function periodStats(
   };
 }
 
+/** The last `count` days up to today, but not before the first day with a record: earlier ones are no gaps. */
+export function recentDates(first: string | undefined, today: string, count: number): string[] {
+  if (first === undefined || first > today) return [];
+  const dates: string[] = [];
+  for (let d = today; dates.length < count && d >= first; d = addDays(d, -1)) dates.push(d);
+  return dates.reverse();
+}
+
 /** Monday of the week that contains `date`. */
 export function weekStart(date: string): string {
   const p = parseLocalDate(date);

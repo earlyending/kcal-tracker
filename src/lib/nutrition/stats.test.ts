@@ -3,6 +3,7 @@ import type { LogEntry } from '../db/types';
 import {
   dayStatus,
   monthDates,
+  recentDates,
   periodStats,
   shiftMonth,
   totalsByDate,
@@ -114,5 +115,27 @@ describe('periods', () => {
     expect(shiftMonth('2027-01-31', 1)).toBe('2027-02-28');
     expect(shiftMonth('2026-12-17', 1)).toBe('2027-01-17');
     expect(shiftMonth('2027-01-17', -1)).toBe('2026-12-17');
+  });
+});
+
+describe('recentDates', () => {
+  it('ends with today and has the given length', () => {
+    const dates = recentDates('2026-01-01', '2026-12-23', 45);
+    expect(dates).toHaveLength(45);
+    expect([dates[0], dates.at(-1)]).toEqual(['2026-11-09', '2026-12-23']);
+  });
+
+  it('starts with the first record: the days before it are no gaps', () => {
+    expect(recentDates('2026-12-21', '2026-12-23', 45)).toEqual([
+      '2026-12-21',
+      '2026-12-22',
+      '2026-12-23',
+    ]);
+    expect(recentDates('2026-12-23', '2026-12-23', 45)).toEqual(['2026-12-23']);
+  });
+
+  it('no records, or only planned ones: nothing', () => {
+    expect(recentDates(undefined, '2026-12-23', 45)).toEqual([]);
+    expect(recentDates('2026-12-24', '2026-12-23', 45)).toEqual([]);
   });
 });

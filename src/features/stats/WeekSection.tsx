@@ -14,6 +14,7 @@ import type { Icon } from '../../ui/icon';
 import { EmptyPanel, Panel } from '../../ui/Panel';
 import { ScreenTitle } from '../../ui/ScreenTitle';
 import { tintColor, type Tint } from '../../ui/tint';
+import { LastDays } from './LastDays';
 import { dayWord, goesOn, spanTitle } from './words';
 
 const signed = (v: number, digits: number) => {
@@ -178,6 +179,7 @@ export function WeekSection({
             )}
           </ul>
         </Panel>
+        <LastDays target={target} today={today} profile={profile} weightKg={weightKg} />
       </div>
     </>
   );
